@@ -889,3 +889,10 @@ terminal or agent) makes the first fail at random with `ENOENT … .playwright-a
 missing traces; pass `--output=<another folder>` to keep them apart. An `Lms.Api.exe` left running
 from `bin/Debug` makes `dotnet build`, `dotnet run`, and `dotnet ef migrations add` fail to copy the
 exe; build with `-c Release` (or `-o <folder>`) instead of stopping someone else's server.
+
+### L-115 · `page.goto(page.url())` is a reload and keeps the router state
+`2026-11-28` · saheejuu2 · scope: e2e · confidence: high
+Chromium treats a navigation to the current URL as a reload, which keeps `history.state`, so
+React Router's `location.state` survives it. D-073's "opened by URL" check for **Back to modules**
+passed only because both branches lead to the Modules tab. To test a page with no state, go to
+another page first (`/student`), then to the URL.

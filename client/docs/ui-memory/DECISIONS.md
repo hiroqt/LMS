@@ -1214,3 +1214,13 @@ they discuss stays on white cards with larger headings. Keep any new discussion 
 content in weight: no white card, no heading larger than the content's own card titles. On the
 Student assessment page the per-question timer reminder is the last line of the Instructions card,
 in `text-accent-700`, instead of its own tinted box, to cut the number of blocks on the page.
+
+### D-077 · An item opened from a module page goes Back to that module
+`2026-11-28` · saheejuu2 (user request) · scope: student · confidence: high
+Builds on D-073. Before, a material opened from a student's module page went Back to the class's
+Materials tab and an assessment, activity, or assignment to the Classwork tab. Now `ModulePage`
+opens every item with router state `moduleOrigin(<module title>)` (`hooks/useModuleOrigin.ts`);
+`MaterialPage` and `AssessmentPage` then label Back **Back to <module title>** and step back in
+history, so Back/Forward do not pile up. Opened any other way (a link, search, Tasks, the class
+tabs) Back is unchanged, and so is a material reached with Previous or Next, where one step back is not the module. The `submodules` spec's "opened by URL" checks now leave the page before
+reopening it (see L-115). Check: `submodules` (material and assessment from a module page).
