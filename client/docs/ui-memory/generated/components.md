@@ -141,6 +141,8 @@
 | `src/features/instructor/components/questionEditor/QuestionCard.tsx` | `QuestionCard` |
 | `src/features/instructor/components/questionEditor/QuestionEditor.tsx` | `QuestionEditor` |
 | `src/features/instructor/components/questionEditor/SaveImportDialog.tsx` | `SaveImportDialog` |
+| `src/features/instructor/components/reports/Bars.tsx` | `PercentBars`, `SpreadColumns` |
+| `src/features/instructor/components/reports/ReportTable.tsx` | `ReportTable` |
 | `src/features/instructor/pages/AssessmentBuilderPage.tsx` | `AssessmentBuilderPage` |
 | `src/features/instructor/pages/AssessmentPreviewPage.tsx` | `AssessmentPreviewPage` |
 | `src/features/instructor/pages/AssignmentBuilderPage.tsx` | `AssignmentBuilderPage` |
@@ -185,6 +187,7 @@
 | `src/features/instructor/pages/class/MaterialsTab.tsx` | `MaterialsTab` |
 | `src/features/instructor/pages/class/ModulesTab.tsx` | `ModulesTab` |
 | `src/features/instructor/pages/class/PeopleTab.tsx` | `PeopleTab` |
+| `src/features/instructor/pages/class/ReportsTab.tsx` | `ReportsTab` |
 | `src/features/instructor/pages/class/StreamTab.tsx` | `StreamTab` |
 | `src/features/instructor/pages/class/SubmissionsTab.tsx` | `GradeForm`, `SubmissionsTab` |
 | `src/features/instructor/pages/class/shared.tsx` | `ListSearch` |
