@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { startSession } from "../../shared/session/session";
 import { demoSignIn } from "./api/demoAccount";
 import { BrandMark } from "./components/BrandMark";
 import { CollegePanel } from "./components/CollegePanel";
@@ -18,10 +19,13 @@ const COPYRIGHT_YEAR = new Date().getFullYear();
 export default function LoginPage({
   onNavigateRole,
   signIn = demoSignIn,
+  notice,
 }: {
   onNavigateRole: (role: string) => void;
   /** The account service. Defaults to the demo stand-in; tests pass their own. */
   signIn?: SignIn;
+  /** Why the person is here, e.g. signed out after 5 minutes without activity (D-078). */
+  notice?: string;
 }) {
   const [workspaceRoles, setWorkspaceRoles] = useState<WorkspaceRole[] | null>(null);
 
@@ -30,6 +34,8 @@ export default function LoginPage({
   }, []);
 
   const onSignedIn = (roles: WorkspaceRole[]) => {
+    // The demo sign-in opens the workspaces (D-078); real accounts replace this with a server session.
+    startSession(roles);
     const [only] = roles;
     if (roles.length === 1 && only) onNavigateRole(only);
     else setWorkspaceRoles(roles);
@@ -43,7 +49,8 @@ export default function LoginPage({
           <BrandMark />
           {/* The form sits on the page itself, without a card (D-050). */}
           <div className="flex flex-1 items-center justify-center">
-            <div className="w-full max-w-md">
+            <div className="flex w-full max-w-md flex-col gap-6">
+              {notice && <p role="status" className="m-0 rounded-control bg-info-soft p-3 text-body text-info">{notice}</p>}
               <SignInForm signIn={signIn} onSignedIn={onSignedIn} />
             </div>
           </div>

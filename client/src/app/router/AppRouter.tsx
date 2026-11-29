@@ -1,6 +1,8 @@
-import { lazy, Suspense } from "react";
-import { BrowserRouter, Route, Routes, useLocation } from "react-router";
-import { matchRole } from "./roles";
+import { useQueryClient } from "@tanstack/react-query";
+import { lazy, Suspense, useEffect } from "react";
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from "react-router";
+import { sessionState, type LoginState } from "../../shared/session/session";
+import { isRole, matchRole, roleTitle, type Role } from "./roles";
 import { useRoleNavigation } from "./useRoleNavigation";
 
 // Each workspace loads on demand, so a visitor downloads only their own role's code (L-047).
@@ -30,6 +32,16 @@ function PageLoading() {
   );
 }
 
+/**
+ * Student and Instructor open only when signed in (D-078); Admin is unchanged. Read on every
+ * location change. The workspace's idle timer handles a sign-out while it is open.
+ */
+function signedInAs(role: Role): { ok: true } | { ok: false; expired: boolean } {
+  const state = sessionState();
+  if (state.kind === "active") return state.session.roles.includes(role) ? { ok: true } : { ok: false, expired: false };
+  return { ok: false, expired: state.kind === "expired" };
+}
+
 function RoleWorkspaceRoute() {
   const location = useLocation();
   const navigateRole = useRoleNavigation();
@@ -37,13 +49,44 @@ function RoleWorkspaceRoute() {
 
   if (unknownPath) return <UnknownRolePage unknownPath={unknownPath} onNavigateRole={navigateRole} />;
   if (role === "admin") return <AdminApp onNavigateRole={navigateRole} />;
-  if (role === "instructor") return <InstructorApp onNavigateRole={navigateRole} />;
+  const workspace = role ?? "student";
+  const access = signedInAs(workspace);
+  if (!access.ok) {
+    const state: LoginState = { next: `${location.pathname}${location.search}${location.hash}`, ...(access.expired ? { signedOut: "idle" } : {}) };
+    return <Navigate to="/login" replace state={state} />;
+  }
+  if (workspace === "instructor") return <InstructorApp onNavigateRole={navigateRole} />;
   return <StudentApp onNavigateRole={navigateRole} />;
 }
 
+const NOTICES = {
+  idle: "You were signed out after 5 minutes without activity. Sign in to continue.",
+  manual: "You signed out.",
+} as const;
+
+/**
+ * After signing in, the page that sent someone here opens again when it belongs to the workspace
+ * they chose; otherwise the workspace's home does. Arriving signed out clears the data cache, so
+ * the next person at a shared computer sees nothing of the last one's work.
+ */
 function LoginRoute() {
   const navigateRole = useRoleNavigation();
-  return <LoginPage onNavigateRole={navigateRole} />;
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const state = (useLocation().state ?? {}) as LoginState;
+  const signedOut = state.signedOut;
+
+  useEffect(() => {
+    if (signedOut) queryClient.clear();
+  }, [signedOut, queryClient]);
+
+  const open = (target: string) => {
+    if (state.next && isRole(target) && matchRole(new URL(state.next, window.location.origin)).role === target) {
+      navigate(state.next);
+      document.title = roleTitle(target);
+    } else navigateRole(target);
+  };
+  return <LoginPage onNavigateRole={open} {...(signedOut ? { notice: NOTICES[signedOut] } : {})} />;
 }
 
 /**

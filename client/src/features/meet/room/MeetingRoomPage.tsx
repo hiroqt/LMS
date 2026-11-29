@@ -25,6 +25,7 @@ import { useChat } from "./useChat";
 import { useDataSaver } from "./useDataSaver";
 import { useReactions } from "./useReactions";
 import { PreJoin } from "./PreJoin";
+import { useHoldSession } from "../../../shared/session/useHoldSession";
 import { useMeetingRoom, type MeetingPhase } from "./useMeetingRoom";
 import { useRoomVersion } from "./useRoomVersion";
 import { AudioView } from "./VideoView";
@@ -49,6 +50,8 @@ export interface MeetingRoomPageProps {
 export default function MeetingRoomPage({ viewer, viewerName, classId, meetingId, className, onExit }: MeetingRoomPageProps) {
   const meet = useMeetingRoom({ viewer, classId, meetingId });
   const { phase } = meet;
+  // In a meeting, or waiting for it to start, people are there without touching anything (D-078).
+  useHoldSession(phase.kind === "connected" || phase.kind === "waiting");
   const heading = useRef<HTMLHeadingElement>(null);
   const title = phase.kind === "loading" ? "Meeting" : phase.kind === "closed" ? phase.meeting?.title ?? "Meeting" : phase.meeting.title;
 
