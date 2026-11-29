@@ -86,6 +86,7 @@ Student: every ✔ row passed unchanged on the rebuilt UI before cutover (Phase 
 | CLOSE | Classwork "N of M graded", Close refused with the ungraded list, Reopen (D-036) | ✔ `close-activities` CLOSE → CLOSED | ✅ |
 | NHI | Submissions: grade a student who handed in nothing; Give 0 to everyone who didn't hand in (D-036) | ✔ `close-activities` CLOSE → CLOSED | ✅ |
 | B | Post announcement → class + Student Stream | ✔ `instructor-flow` B | ✅ |
+| B: Post to | Tick several current classes (this one first, Select all, Clear); one copy each, all or none (D-078) | ✔ Vitest `AnnouncementsTab.test.tsx`, server `ContentTests` (every demo instructor has one class, so no browser journey) | ✅ |
 | COMPOSE | Title ≤120 / message ≤1,200 validation; Cancel | ✔ `instructor-more` | ✅ |
 | K | Classes come from ISMS: no Create class; ISMS class opens with its class list and accepts LMS work (D-031) | ✔ `instructor-flow` K, `instructor-isms` (API mocked) | ✅ |
 | E: material | Material form → Materials list | ✔ `instructor-more` | ✅ |
