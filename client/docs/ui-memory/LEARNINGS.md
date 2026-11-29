@@ -896,14 +896,16 @@ Chromium treats a navigation to the current URL as a reload, which keeps `histor
 React Router's `location.state` survives it. D-073's "opened by URL" check for **Back to modules**
 passed only because both branches lead to the Modules tab. To test a page with no state, go to
 another page first (`/student`), then to the URL.
+
 ### L-116 · Idle sign-out in the browser tests: sign in once per tab, and use the page's clock
 `2026-11-29` · hiro (D-078) · scope: tests, shared/session · confidence: high
 - **Signed in by default:** the fixture's init script writes `tmcc-session` the first time a tab
   loads and marks the tab in `sessionStorage`. Writing it on every load would undo a sign-out on
-  the next `goto` or reload, so a spec could never see the sign-in check. A later load while
-  still signed in moves the activity time: `class-view` jumps the clock a month
-  (`setFixedTime`) and reloads, which otherwise lands on sign-in. `signedIn: false` turns it off;
-  `meetings` and `global-setup` add `signInOnce` to their own contexts.
+  the next `goto` or reload, so a spec could never see the sign-in check. `signedIn: false` turns
+  it off; `meetings` and `global-setup` add `signInOnce` to their own contexts.
+- **A clock jump signs out:** `setFixedTime` a month ahead makes the idle timer overdue, and it
+  fires at once, before any reload. Refreshing the record on reload in the fixture didn't help.
+  `class-view` now calls `signInAgain` after its jump (D-078).
 - **Two clocks:** a time worked out in Node (`Date.now()` passed to `page.evaluate`) is the real
   date, a month after the suite's pinned clock, so "6 minutes ago" looked like the future. Work
   out times inside the page.

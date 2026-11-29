@@ -1249,4 +1249,7 @@ already built and are not part of it.
   - Has SVG charts with tables, CSV, and a print layout, and uses the Gradebook's rules.
 - Alternatives rejected by the user: no warning before the sign-out, pausing the timer in
   exams, same-subject-only announcements, and a Reports page in the sidebar.
+- **Journeys that changed (PR 1):** browser tests start signed in (`e2e/fixtures.ts`).
+  `class-view` "fill it when nothing is due" jumps the clock a month; the student is signed out
+  by then, so the spec signs in again (`signInAgain`) before checking the dashboard.
 

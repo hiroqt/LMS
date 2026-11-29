@@ -1,5 +1,5 @@
 import { expectNoAxeViolations, expectReadableText } from "./a11y";
-import { expect, openRole, test } from "./fixtures";
+import { expect, openRole, signInAgain, test } from "./fixtures";
 
 // Display preferences added in D-024: cards or table for class lists, and a
 // sidebar that narrows to icons. Neither changes a journey; both must stay
@@ -182,9 +182,10 @@ test.describe("Student dashboard (D-071)", () => {
     expect((await spansTheTile()).height).toBeLessThan(60);
     expect(Math.abs((await height("Tasks & Assessments")) - (await height("Academic Calendar")))).toBeLessThan(2);
 
-    // A month on, nothing is due but the calendar still lists dates.
+    // A month on, nothing is due but the calendar still lists dates. Away that long, the student
+    // signs in again (D-078).
     await page.clock.setFixedTime(new Date("2026-11-26T09:00:00+08:00"));
-    await page.reload();
+    await signInAgain(page, "/student");
     await expect(tasks.getByText("Nothing is due.")).toBeVisible();
     await expect(main.getByRole("region", { name: "Academic Calendar", exact: true }).getByRole("listitem")).toHaveCount(4);
     // The tile still ends level with the calendar, and the buttons take the height the list left.
