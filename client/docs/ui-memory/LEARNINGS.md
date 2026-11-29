@@ -932,4 +932,7 @@ no single place to look:
   encrypted `.docx` is a compound file too (`EncryptionInfo`).
 - **Tests:** `OldOfficeFiles` builds these files for the tests. Real files from LibreOffice are
   checked only where it is installed (CI). `client/e2e/files/*.doc` were written with that builder.
+- **A record isn't the flag:** a `.ppt` may carry a VBAInfo record that says it has no macros
+  (`fHasMacros` 0). Counting the record itself refused a macro-free `.ppt` that LibreOffice saved in
+  CI. Read the flag. The CI test lists a refused file's entries, so the next surprise names itself.
 Confidence is medium: the checks follow the format documents, not a corpus of real macro files.

@@ -99,7 +99,10 @@ public sealed class DocumentConverterTests : IDisposable
             var old = Path.Combine(work.FullName, Path.ChangeExtension(name, format));
             await using var source = File.OpenRead(old);
             var sniffed = FileSniffer.Detect(source, Path.GetFileName(old), CancellationToken.None, oldOffice: true);
-            Assert.True(sniffed.Kind is not null, sniffed.Refusal);
+            // On a refusal, say what the file holds, so CI shows which check fired.
+            source.Position = 0;
+            var entries = CompoundFile.Open(source, CancellationToken.None)?.Entries.Select(e => $"{e.Type} {e.Name} ({e.Size})") ?? ["not a compound file"];
+            Assert.True(sniffed.Kind is not null, $"{sniffed.Refusal} Entries: {string.Join(", ", entries)}");
             Assert.Equal("." + format, sniffed.Kind!.Extensions[0]);
 
             await using var pdf = await Converter(program, timeoutSeconds: 120).ToPdfAsync(source, "." + format, CancellationToken.None);
