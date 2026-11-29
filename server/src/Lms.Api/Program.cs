@@ -117,6 +117,7 @@ app.MapCommentBankEndpoints();
 app.MapDownloadEndpoints();
 app.MapAccuracyEndpoints();
 app.MapGradebookEndpoints();
+app.MapReportEndpoints();
 app.MapAttendanceEndpoints();
 app.MapOverviewEndpoints();
 // Class meetings and the media server's webhooks (D-072).
