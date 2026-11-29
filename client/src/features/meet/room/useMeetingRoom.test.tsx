@@ -61,6 +61,20 @@ describe("useMeetingRoom", () => {
     expect(rooms[0]?.connect).toHaveBeenCalledWith("ws://meet.test", "pass");
   });
 
+  it("stays in the meeting when the page passes a new viewer object for the same person (L-121)", async () => {
+    const { fetchMeeting } = await import("../api/meetings");
+    const { result, rerender } = renderHook(({ who }) => useMeetingRoom({ viewer: who, classId: "biology", meetingId: 3 }), { initialProps: { who: { ...viewer } } });
+    await waitFor(() => expect(result.current.phase.kind).toBe("prejoin"));
+    act(() => void result.current.join([]));
+    await act(async () => pending.resolve(pass));
+    await waitFor(() => expect(result.current.phase.kind).toBe("connected"));
+    // The workspace re-renders (a refetch, the tab regaining focus) with an equal but new object.
+    rerender({ who: { ...viewer } });
+    rerender({ who: { ...viewer } });
+    expect(result.current.phase.kind).toBe("connected");
+    expect(fetchMeeting).toHaveBeenCalledOnce();
+  });
+
   it("doesn't join the meeting after the person left the page while the pass was on its way", async () => {
     const { result, unmount } = renderHook(() => useMeetingRoom({ viewer, classId: "biology", meetingId: 3 }));
     await waitFor(() => expect(result.current.phase.kind).toBe("prejoin"));
