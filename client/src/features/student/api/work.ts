@@ -58,7 +58,7 @@ export function splitWork(rows: Submission[]): WorkRows {
 
 /**
  * The work is handed in and no new version is under way, so the page keeps the instructions and
- * the hand-in rules out of the way (D-073). They come back with a draft: "Turn in a new version"
+ * the hand-in rules out of the way (D-074). They come back with a draft: "Turn in a new version"
  * or Take back. Until the rows load (or when they fail), the server's state decides, so the page
  * does not jump.
  */

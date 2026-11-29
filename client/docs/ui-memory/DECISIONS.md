@@ -1148,7 +1148,7 @@ time limit and real-time delay, plus screen share and chat. Plan: `docs/MEETINGS
 - Safe for demos only until real sign-in exists, like the rest of the LMS.
 
 
-### D-073 · Handed-in work hides the instructions until a new version is started
+### D-074 · Handed-in work hides the instructions until a new version is started
 `2026-11-28` · user request · scope: student · confidence: high
 The user asked that, once a student has handed in an assignment, the page stop repeating
 everything they already worked through, and show it again only when they hand in again.

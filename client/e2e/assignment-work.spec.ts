@@ -26,7 +26,7 @@ async function openWork(page: Page, courseworkId: string, title = "ER diagram") 
 
 const INSTRUCTIONS = "Draw the diagram for the enrollment system.";
 
-/** D-073: the instructions and the rules (and the header line that repeats them) show only while there is work to do. */
+/** D-074: the instructions and the rules (and the header line that repeats them) show only while there is work to do. */
 async function expectBrief(page: Page, shown: boolean) {
   await expect(page.getByRole("region", { name: "Instructions" })).toHaveCount(shown ? 1 : 0);
   await expect(page.getByRole("region", { name: "How to hand in" })).toHaveCount(shown ? 1 : 0);
@@ -121,7 +121,7 @@ test.describe("Student · Your work on an assignment", () => {
     await expect(receipt).toContainText("Version 1");
     await expect(receipt.getByRole("heading", { name: "Receipt" })).toBeFocused();
     await expect(card.getByText("Turned in", { exact: true })).toBeVisible();
-    // Handed in: the instructions step aside (D-073), also after a reload.
+    // Handed in: the instructions step aside (D-074), also after a reload.
     await expectBrief(page, false);
     const [turnedIn] = await mine(page, sandbox, courseworkId);
     const code = turnedIn!.files[0]!.code;

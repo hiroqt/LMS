@@ -68,7 +68,7 @@ export default function AssessmentPage() {
   const canStart = !isClosed && !notHandedIn && (Boolean(attempts?.openId) || attemptsLeft > 0);
   const toClasswork = () => navigate(course ? studentPaths.classPage(course.id, "Classwork") : studentPaths.tasks());
 
-  // Handed in: the instructions step aside until a new version is started (D-073).
+  // Handed in: the instructions step aside until a new version is started (D-074).
   const handedIn = Boolean(assignment) && workIsHandedIn(work.data, assessment.turnIn);
   // Without a description of its own, the header repeats the instructions (catalog), so it steps aside with them.
   const description = handedIn && assessment.description === assessment.instructions ? "" : assessment.description;

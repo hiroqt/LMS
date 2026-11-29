@@ -50,7 +50,7 @@ describe("splitWork", () => {
   });
 });
 
-describe("workIsHandedIn (D-073)", () => {
+describe("workIsHandedIn (D-074)", () => {
   it("is true for a handed-in version with no draft, and false once a new version or a take-back starts one", () => {
     expect(workIsHandedIn([row(1, "submitted")], verdict("turned_in"))).toBe(true);
     expect(workIsHandedIn([row(1, "graded")], verdict("graded"))).toBe(true);

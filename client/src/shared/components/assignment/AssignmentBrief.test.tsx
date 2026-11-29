@@ -58,7 +58,7 @@ describe("AssignmentBrief", () => {
     expect(screen.getByText("Your instructor did not add instructions.")).toBeVisible();
   });
 
-  it("keeps only the rubric once the work is handed in, and nothing without one (D-073)", async () => {
+  it("keeps only the rubric once the work is handed in, and nothing without one (D-074)", async () => {
     const rubric = { totalPoints: 5, criteria: [{ id: 8, title: "Presentation", description: null, levels: [{ id: 24, title: "Clear", description: null, points: 5 }] }] };
     const { container, rerender } = render(<AssignmentBrief instructions="Draw the diagram." settings={settings} rubric={{ rubric }} handedIn />);
     expect(screen.queryByRole("region", { name: "Instructions" })).toBeNull();

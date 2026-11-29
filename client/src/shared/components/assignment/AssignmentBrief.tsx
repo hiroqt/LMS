@@ -26,7 +26,7 @@ export interface AssignmentBriefProps {
   /** What the work is graded on, read-only (contract §12). Omit when the assignment has no rubric. */
   rubric?: BriefRubric;
   /**
-   * The student's work is handed in (D-073): the instructions and the rules step aside, and only
+   * The student's work is handed in (D-074): the instructions and the rules step aside, and only
    * the rubric stays, since the work is still graded on it. Nothing shows without a rubric.
    */
   handedIn?: boolean;

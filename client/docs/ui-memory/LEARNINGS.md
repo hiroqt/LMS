@@ -873,7 +873,7 @@ Checked against a running server, and kept true by `LiveKitContractTests` in API
   meetings at once.
 
 ### L-113 · Hiding the instructions also means the header's description line
-`2026-11-28` · D-073 · scope: student · confidence: high
+`2026-11-28` · D-074 · scope: student · confidence: high
 - The student catalog sets `description` to the instructions when the instructor gave no
   description (`catalog.ts`), so the page header repeats them. Anything that hides the
   instructions must hide that line too, but only when the two are the same text; a real
