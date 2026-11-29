@@ -103,6 +103,7 @@ There is no real account yet: `/login` lets any email and password in (D-078), a
 
 The journeys above are unchanged and are verified by `e2e/student-flow.spec.ts` and `e2e/shell.spec.ts`. The rebuilt UI adds:
 
+- **A material's file opens full screen (D-079):** a material page shows what the instructor wrote, then the file as a card with a picture of it; opening the card shows the file in a dark full-screen viewer with Print, Download, Open in a new tab, the page number, and zoom. Esc closes it.
 - **Sign-in and idle sign-out (D-078):** the workspace opens only after the demo sign-in at `/login`, which then returns to the page asked for. Profile → **Sign out**. After 4 minutes without activity (mouse, keys, touch, scrolling, in any tab), a dialog counts down 60 seconds with **Stay signed in**; at 5 minutes every tab goes to `/login`, which says why, and signing in again returns to the same page with typed work kept. A live meeting, or waiting for one to start, never times out (`e2e/idle-sign-out.spec.ts`).
 - **Every screen has a URL** (`/student/tasks?status=Missing`, `/student/classes/<id>?tab=Materials`, `/student/assessments/<id>/quiz`, …), so Back, Forward, refresh, and shared links work.
 - **Tasks** shows the four statuses as one-tap filters with counts instead of a dropdown.

@@ -952,3 +952,13 @@ Confidence is medium: the checks follow the format documents, not a corpus of re
 - **Printing:** `AppShell` hides its sidebar, top bar and bottom bar with `print:hidden` and drops
   the sidebar's padding (`print:pl-0`). A page adds `print:hidden` to its own controls (the class
   tabs, the report's buttons). Checked with `page.emulateMedia({ media: "print" })`.
+
+### L-120 · A card's visible words need a real space, and the dev build fetches twice
+`2026-11-29` · hiro (D-079) · scope: shared/materials, tests · confidence: high
+- **Spaces:** a file card's name and its "PDF · 5 KB" line are two blocks, so its text read
+  "loops.pdfPDF · 5 KB", and axe's label-in-name check failed against an `aria-label` with a
+  comma. A literal `{" "}` between the blocks, and a label that starts with exactly those words,
+  fixed both.
+- **Counting requests:** in the dev server, Strict Mode mounts the viewer twice, and React Query
+  cancels and refetches. A spec that counted exactly one file request saw two. Assert "none before
+  opening, some after" instead of an exact count.
