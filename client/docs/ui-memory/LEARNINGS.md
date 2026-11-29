@@ -940,3 +940,12 @@ no single place to look:
   (`fHasMacros` 0). Counting the record itself refused a macro-free `.ppt` that LibreOffice saved in
   CI. Read the flag. The CI test lists a refused file's entries, so the next surprise names itself.
 Confidence is medium: the checks follow the format documents, not a corpus of real macro files.
+
+### L-121 · A new `viewer` object every render reset the meeting page
+`2026-11-29` · hiro (found by D-078's waiting-meeting journey) · scope: meet · confidence: high
+Both workspaces pass `viewer={{ id, role }}` to the meeting page, a new object on every render.
+`useMeetingRoom` read the meeting in an effect keyed on that object, so any re-render of the
+workspace (a refetch, the tab regaining focus) read it again and set the page back to the
+pre-join screen: a waiting student lost their place, and a connected one saw "Ready to join?".
+The hook now keys on `viewer.id` and `viewer.role`. Test: `useMeetingRoom.test.tsx` re-renders
+with an equal new object while connected.
