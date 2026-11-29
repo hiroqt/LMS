@@ -201,6 +201,7 @@ flowchart TD
 
 The journeys above are unchanged and are verified by `e2e/instructor-flow.spec.ts`, `e2e/instructor-more.spec.ts`, and `e2e/shell.spec.ts`. The rebuilt UI adds:
 
+- **Old Office files and Make preview (D-078):** a material can be a Word, Excel or PowerPoint 97–2003 file (`.doc`, `.xls`, `.ppt`); one with macros or a password is refused with the reason. An Office file that has no preview (uploaded while the server had no converter, or the conversion failed) shows **Make preview** on its page whenever the server can make one now.
 - **One announcement to several classes (D-078):** the New announcement form lists the instructor's current classes under **Post to**, this class ticked first, with Select all and Clear. Posting puts its own copy in each ticked class (all of them or none) and the toast says how many. With one class, the form is as before.
 - **Sign-in and idle sign-out (D-078):** as for students. Profile → **Sign out** goes through the unsaved-changes check; the idle warning says when changes on the page would be lost (`e2e/idle-sign-out.spec.ts`).
 - **Every screen, tab, open form, and selected submission has a URL**, so notifications and "Review" open straight into grading.
