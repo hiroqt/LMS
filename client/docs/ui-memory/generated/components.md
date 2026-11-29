@@ -64,6 +64,7 @@
 | `src/shared/components/ViewToggle.tsx` | `ViewToggle` |
 | `src/shared/components/assignment/AssignmentBrief.tsx` | `AssignmentBrief` |
 | `src/shared/components/assignment/RubricView.tsx` | `RubricView` |
+| `src/shared/components/discussion/Comments.tsx` | `ClassDiscussion`, `PrivateComments`, `InstructorPrivateThreads`, `PrivateThreadsPanel`, `InstructorClassThread` |
 | `src/shared/components/files/AttachedFile.tsx` | `AttachedFile` |
 | `src/shared/components/files/FileTypeIcon.tsx` | `FileTypeIcon` |
 | `src/shared/components/files/UploadProgress.tsx` | `UploadProgress` |
@@ -124,6 +125,7 @@
 | `src/features/instructor/InstructorApp.tsx` | `InstructorApp` |
 | `src/features/instructor/components/AnswerBesideKey.tsx` | `QuestionPrompt`, `AnswerBesideKey` |
 | `src/features/instructor/components/AnswerKeyDialog.tsx` | `AnswerKeyDialog` |
+| `src/features/instructor/components/CommentsDialog.tsx` | `CommentsButton` |
 | `src/features/instructor/components/InstructorClassCard.tsx` | `InstructorClassCard` |
 | `src/features/instructor/components/InstructorClassList.tsx` | `InstructorClassList` |
 | `src/features/instructor/components/IsmsSourceNote.tsx` | `IsmsSourceNote` |
@@ -231,6 +233,7 @@
 | `src/features/student/pages/ClassPage.tsx` | `ClassPage` |
 | `src/features/student/pages/ClassesPage.tsx` | `ClassesPage` |
 | `src/features/student/pages/MaterialPage.tsx` | `MaterialPage` |
+| `src/features/student/pages/ModulePage.tsx` | `ModulePage` |
 | `src/features/student/pages/NewsPage.tsx` | `NewsPage` |
 | `src/features/student/pages/QuizPage.tsx` | `QuizPage` |
 | `src/features/student/pages/ResultPage.tsx` | `ResultPage` |

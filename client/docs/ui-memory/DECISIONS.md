@@ -1147,3 +1147,80 @@ time limit and real-time delay, plus screen share and chat. Plan: `docs/MEETINGS
     A real server needs its own test.
 - Safe for demos only until real sign-in exists, like the rest of the LMS.
 
+### D-073 · A student's module opens on its own page: four columns and a Submodules card
+`2026-11-28` · saheejuu2 (user request) · scope: student · confidence: high
+Supersedes D-070's in-tab topic view. The Student class page's Modules tab lists one button per
+top-level module (list "Modules"); a button opens `ModulePage` at
+`/student/classes/:classId/modules/:moduleId` (`studentPaths.module`), with the module title as its h1
+and four columns in this order: Assessments, Activities, Assignments, Materials (`TOPIC_CATEGORIES`;
+one column on phones, two from `@xl`, four from `@4xl`, so a 1280px laptop shows all four; C-017
+would say `@7xl`). What goes in each column is unchanged from D-070. In a column, the module's own
+items come first, then one group per submodule that has items there, under an `h3` with its title
+(list "<Category> in <submodule>"). When the module has submodules, a **Submodules** card above the
+columns lists every one, empty ones included, so a submodule shows before anything is posted in it.
+Each is closed by default and shows only its title: an `h3` holding a button with `aria-expanded`
+and a chevron (the `SidebarGroup` pattern). Opening it lists its items (list "Items in
+<submodule>", in column order, each a button that opens it) or "Nothing posted yet". The card's grid
+uses `items-start` so an open tile does not stretch its closed neighbours. **Back to modules**
+returns to the Modules tab: opened from that tab (router state `fromModules`) it steps back in
+history; opened by URL it navigates there. Old `?tab=Modules&topic=<id>` links redirect to the
+module page. Grouping lives in `courseTopic` (`sections`, `submodules`) in
+`student/api/selectors.ts`. Check: `submodules`.
+
+### D-074 · Handed-in work hides the instructions until a new version is started
+`2026-11-28` · user request · scope: student · confidence: high
+The user asked that, once a student has handed in an assignment, the page stop repeating
+everything they already worked through, and show it again only when they hand in again.
+- **What hides:** while the latest version is handed in and no draft is under way
+  (`workIsHandedIn` in `features/student/api/work.ts`), the brief keeps only its rubric. The
+  Instructions and How to hand in sections are gone, and so is the header line when it is the
+  instructions repeated (the catalog falls back from the description to the instructions; L-113).
+  Without a rubric the brief card is not shown at all. The editor was already closed then (D-060).
+- **What brings it back:** a draft. **Turn in a new version** and **Take back** both start one,
+  and the brief returns with the editor. Focus still moves to the editor, as before.
+- **Where no new version is possible** (one turn-in only, past the last day, closed), the
+  instructions stay hidden too; the user chose this. The receipt, grade, and details card remain.
+- **The rubric stays** while the work waits for a grade, including a grade held until returned
+  (D-065), because the work is still graded on it. It moves to the grade once one is visible.
+- **Not hidden:** a "Not handed in" grade (nothing was handed in), excused work with nothing
+  handed in, exams, and the instructor's Preview as student (`AssignmentBrief` without `handedIn`).
+- Until the student's rows load, the server's `turnIn.state` decides, so the page does not jump.
+- Journey change: `e2e/assignment-work.spec.ts` "turn in gives a receipt…" now checks the brief
+  is hidden after each turn-in (and after a reload) and back after Take back and a new version.
+
+### D-075 · Materials and coursework have class comments and private comments
+`2026-11-28` · saheejuu2 (user request) · scope: student, instructor, server · confidence: high
+Every material and every piece of coursework (assignments, quizzes, exams) has two discussions,
+stored in the LMS API's `comments` table (`server/src/Lms.Api/Discussion/CommentEndpoints.cs`).
+**Class comments** are read and written by the class's instructor and every student on its active
+class list; **private comments** are a thread between one student and the instructor, and the API
+never sends a student anyone else's thread. Students comment only on what they can open (active
+materials, published or closed coursework); comments are read-only once ISMS stops offering the
+class; authors delete their own and the instructor may delete any; deleting a material deletes its
+comments; the audit log records only "posted" or "deleted", never the text. On the Student
+assessment page the class comments sit under the content and the private comments under the
+Assessment details card (no longer sticky, so they stay reachable). Material pages, for both
+roles, put the class comments under the preview and the private comments last in the side column
+(`MaterialLayout` `discussion` and `aside`); the instructor's private panel lists students who
+wrote first and can start a thread with anyone on the class list. For coursework the instructor
+uses a **Comments** button on each Classwork row (`CommentsDialog`). New checks: `discussion`
+(e2e), `Comments.test.tsx`, `comments.test.ts`, `DiscussionTests` (server).
+
+### D-076 · The discussion panels are secondary to the item's content
+`2026-11-28` · saheejuu2 (user request) · scope: student, instructor · confidence: high
+Class and private comments (`DiscussionPanel` in `shared/components/discussion/Comments.tsx`) are
+flat `bg-canvas` panels with `p-4` and a 14px (`text-body`) semibold heading, while the content
+they discuss stays on white cards with larger headings. Keep any new discussion surface below the
+content in weight: no white card, no heading larger than the content's own card titles. On the
+Student assessment page the per-question timer reminder is the last line of the Instructions card,
+in `text-accent-700`, instead of its own tinted box, to cut the number of blocks on the page.
+
+### D-077 · An item opened from a module page goes Back to that module
+`2026-11-28` · saheejuu2 (user request) · scope: student · confidence: high
+Builds on D-073. Before, a material opened from a student's module page went Back to the class's
+Materials tab and an assessment, activity, or assignment to the Classwork tab. Now `ModulePage`
+opens every item with router state `moduleOrigin(<module title>)` (`hooks/useModuleOrigin.ts`);
+`MaterialPage` and `AssessmentPage` then label Back **Back to <module title>** and step back in
+history, so Back/Forward do not pile up. Opened any other way (a link, search, Tasks, the class
+tabs) Back is unchanged, and so is a material reached with Previous or Next, where one step back is not the module. The `submodules` spec's "opened by URL" checks now leave the page before
+reopening it (see L-115). Check: `submodules` (material and assessment from a module page).
