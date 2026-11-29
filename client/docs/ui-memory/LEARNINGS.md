@@ -906,6 +906,10 @@ another page first (`/student`), then to the URL.
 - **A clock jump signs out:** `setFixedTime` a month ahead makes the idle timer overdue, and it
   fires at once, before any reload. Refreshing the record on reload in the fixture didn't help.
   `class-view` now calls `signInAgain` after its jump (D-078).
+- **Requests time out on the page's clock:** `http.ts` aborts after 10 s with `setTimeout`, so a
+  big `runFor` cuts off any request in flight. A meeting's waiting page then closed, its hold on
+  the session ended, and the idle sign-out followed, all inside one 8-minute jump. Step the clock
+  (4 s) and let requests finish between steps.
 - **Two clocks:** a time worked out in Node (`Date.now()` passed to `page.evaluate`) is the real
   date, a month after the suite's pinned clock, so "6 minutes ago" looked like the future. Work
   out times inside the page.
@@ -932,6 +936,9 @@ no single place to look:
   encrypted `.docx` is a compound file too (`EncryptionInfo`).
 - **Tests:** `OldOfficeFiles` builds these files for the tests. Real files from LibreOffice are
   checked only where it is installed (CI). `client/e2e/files/*.doc` were written with that builder.
+- **A record isn't the flag:** a `.ppt` may carry a VBAInfo record that says it has no macros
+  (`fHasMacros` 0). Counting the record itself refused a macro-free `.ppt` that LibreOffice saved in
+  CI. Read the flag. The CI test lists a refused file's entries, so the next surprise names itself.
 Confidence is medium: the checks follow the format documents, not a corpus of real macro files.
 
 ### L-119 · A report must count what the gradebook counts, and print without the app around it

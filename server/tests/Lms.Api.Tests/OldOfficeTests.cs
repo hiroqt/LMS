@@ -15,6 +15,9 @@ public sealed class OldOfficeTests
         Assert.Equal(FileKind.Xls, Material(OldOfficeFiles.Xls(), "grades.xls").Kind);
         Assert.Equal(FileKind.Xls, Material(OldOfficeFiles.Xls(big: false), "small.xls").Kind);
         Assert.Equal(FileKind.Ppt, Material(OldOfficeFiles.Ppt(), "lecture.ppt").Kind);
+        // A VBAInfo record whose flag says "no macros" is not refused: a macro-free .ppt saved by
+        // LibreOffice was refused in CI when any VBAInfo record counted as macros.
+        Assert.Equal(FileKind.Ppt, Material(OldOfficeFiles.Ppt(vbaInfoWithoutMacros: true), "lecture.ppt").Kind);
         Assert.Equal("word", FileKind.TypeOf("application/msword"));
         Assert.Equal("excel", FileKind.TypeOf("application/vnd.ms-excel"));
         Assert.Equal("powerpoint", FileKind.TypeOf("application/vnd.ms-powerpoint"));

@@ -50,9 +50,10 @@ internal static class OldOfficeFiles
         return Build([.. entries]);
     }
 
-    /// <param name="vba">A VBAInfo container inside the document, as a macro-enabled .ppt has.</param>
+    /// <param name="vba">A VBAInfo container whose atom says the file has macros, as a macro-enabled .ppt has.</param>
+    /// <param name="vbaInfoWithoutMacros">A VBAInfo container that says there are none, as LibreOffice writes.</param>
     /// <param name="password">A CryptSession10 container, as an encrypted .ppt has.</param>
-    public static byte[] Ppt(bool vba = false, bool password = false)
+    public static byte[] Ppt(bool vba = false, bool password = false, bool vbaInfoWithoutMacros = false)
     {
         static byte[] Record(ushort version, ushort type, byte[] data)
         {
@@ -65,7 +66,17 @@ internal static class OldOfficeFiles
         }
         var children = new List<byte> { };
         children.AddRange(Record(0x0001, 0x03E9, new byte[40])); // DocumentAtom
-        if (vba) children.AddRange(Record(0x000F, 0x03FF, Record(0x0002, 0x0400, new byte[12]))); // VBAInfo container and atom
+        // VBAInfo container and atom: a reference to the VBA storage, fHasMacros, and version 2.
+        static byte[] VbaInfo(uint hasMacros)
+        {
+            var atom = new byte[12];
+            BinaryPrimitives.WriteUInt32LittleEndian(atom, 1);
+            BinaryPrimitives.WriteUInt32LittleEndian(atom.AsSpan(4), hasMacros);
+            BinaryPrimitives.WriteUInt32LittleEndian(atom.AsSpan(8), 2);
+            return Record(0x000F, 0x03FF, Record(0x0002, 0x0400, atom));
+        }
+        if (vba) children.AddRange(VbaInfo(1));
+        if (vbaInfoWithoutMacros) children.AddRange(VbaInfo(0));
         var document = Record(0x000F, 0x03E8, [.. children]); // DocumentContainer
         var stream = new List<byte>(document);
         if (password) stream.AddRange(Record(0x000F, 0x2F14, Record(0x0000, 0x0FFF, new byte[16])));

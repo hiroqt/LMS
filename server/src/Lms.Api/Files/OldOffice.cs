@@ -21,7 +21,7 @@ public static class OldOffice
     private const ushort XlsBof = 0x0809;
 
     // PowerPoint records.
-    private const ushort PptVbaInfo = 0x03FF;
+    private const ushort PptVbaInfoAtom = 0x0400;
     private const ushort PptCryptSession = 0x2F14;
 
     /// <param name="content">A compound file (it starts with <see cref="CompoundFile.Signature"/>); read from the start and left open.</param>
@@ -83,13 +83,15 @@ public static class OldOffice
         if (bytes is null || bytes.Length < 8) return new(null, FileSniffer.Damaged);
         // Records are an 8-byte header (version and instance, type, length) and their data. A
         // container (version 0xF) holds its children as its data, so stepping into it rather than
-        // over it visits every record once. A VBA project is referenced by a VBAInfo container.
+        // over it visits every record once. A VBAInfo atom says whether the file holds a VBA project
+        // (fHasMacros, after its 4-byte reference): LibreOffice writes one with 0 into files without macros.
         for (var at = 0; at + 8 <= bytes.Length;)
         {
             var version = BinaryPrimitives.ReadUInt16LittleEndian(bytes.AsSpan(at)) & 0x000F;
             var type = BinaryPrimitives.ReadUInt16LittleEndian(bytes.AsSpan(at + 2));
             var length = BinaryPrimitives.ReadUInt32LittleEndian(bytes.AsSpan(at + 4));
-            if (type == PptVbaInfo) return new(null, FileSniffer.Macros);
+            if (type == PptVbaInfoAtom && version != 0xF && length >= 8 && at + 16 <= bytes.Length
+                && BinaryPrimitives.ReadUInt32LittleEndian(bytes.AsSpan(at + 12)) != 0) return new(null, FileSniffer.Macros);
             if (type == PptCryptSession) return new(null, FileSniffer.PasswordProtected);
             if (version == 0xF) at += 8;
             else if (length > (uint)(bytes.Length - at - 8)) break; // the rest of the stream is not records
