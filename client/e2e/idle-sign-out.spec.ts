@@ -150,11 +150,21 @@ test.describe("Signed out after 5 minutes without activity", () => {
     });
     expect(created.status()).toBe(201);
     const { id } = (await created.json()) as { id: number };
+    // Requests time out on the page's clock (10 s), so jumping 8 minutes at once would cut off the
+    // waiting page's own retries. Step 4 s at a time and let each request finish.
+    let pending = 0;
+    page.on("request", () => pending++);
+    page.on("requestfinished", () => pending--);
+    page.on("requestfailed", () => pending--);
     await openRole(page, "student");
     await page.goto(`/student/meet/biology/${id}`);
     await page.getByRole("button", { name: "Join now" }).click();
     await expect(page.getByRole("heading", { name: "Waiting for the instructor" })).toBeVisible();
-    await page.clock.runFor(8 * MINUTE);
+    for (let elapsed = 0; elapsed < 8 * MINUTE; elapsed += 4_000) {
+      await page.clock.runFor(4_000);
+      await expect.poll(() => pending).toBeLessThanOrEqual(0);
+    }
+    await expect(page).toHaveURL(new RegExp(`/student/meet/biology/${id}$`));
     await expect(warning(page)).toHaveCount(0);
     await expect(page.getByRole("heading", { name: "Waiting for the instructor" })).toBeVisible();
   });
