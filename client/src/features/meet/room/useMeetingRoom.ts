@@ -1,5 +1,5 @@
 import { DisconnectReason, Room, RoomEvent, type LocalTrack } from "livekit-client";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Viewer } from "../../../shared/api/viewer";
 import { describeMeetingError, endMeeting, fetchMeeting, joinMeeting, meetingErrorCode, startMeeting, type Meeting, type MeetingJoin } from "../api/meetings";
 
@@ -27,7 +27,10 @@ const closedFor = (code: string | undefined): ClosedReason | null =>
  * chose, and turn every way of leaving into a screen. One Room per stay; leaving the page
  * disconnects it.
  */
-export function useMeetingRoom({ viewer, classId, meetingId }: { viewer: Viewer; classId: string; meetingId: number }) {
+export function useMeetingRoom({ viewer: given, classId, meetingId }: { viewer: Viewer; classId: string; meetingId: number }) {
+  // The workspaces pass a new viewer object on every render. The same person must not read the
+  // meeting again: that reset a waiting, or even connected, page to the pre-join screen (L-121).
+  const viewer = useMemo<Viewer>(() => ({ id: given.id, role: given.role }), [given.id, given.role]);
   const [phase, setPhase] = useState<MeetingPhase>({ kind: "loading" });
   const [room, setRoom] = useState<Room | null>(null);
   const [reconnecting, setReconnecting] = useState(false);
