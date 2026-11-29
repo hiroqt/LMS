@@ -14,6 +14,17 @@ function demoFile(name: string, mimeType: string, as = name) {
   return { name: as, mimeType, buffer: readFileSync(fileURLToPath(new URL(`../../server/src/Lms.Api/Demo/files/${name}`, import.meta.url))) };
 }
 
+/** The material's file card (D-079): its name, type and size, then "open in the file viewer". */
+const fileCard = (page: Page, name: string) => page.getByRole("button", { name: new RegExp(`^${name.replaceAll(".", "\\.")} .*, open in the file viewer$`) });
+
+/** Opens the file viewer from the card and returns it. */
+async function openViewer(page: Page, name: string) {
+  await fileCard(page, name).click();
+  const viewer = page.getByRole("dialog", { name });
+  await expect(viewer).toBeVisible();
+  return viewer;
+}
+
 async function openMaterial(page: Page, title: string) {
   await page.goto(`${CLASS}?tab=Materials`);
   await page.getByRole("main").getByRole("button", { name: title, exact: true }).click();
@@ -30,15 +41,22 @@ test.describe("Instructor · class material files", () => {
     await expect(page.getByRole("status").filter({ hasText: "Material published" })).toBeVisible();
 
     await openMaterial(page, "Loops guide");
-    const preview = page.getByRole("region", { name: "Preview of Loops guide" });
-    await expect(preview.getByRole("group", { name: "Page 1 of 2" })).toBeVisible();
+    // The file is a card (D-079); it opens full screen with its pages, page number, and Download.
+    const viewer = await openViewer(page, "loops-guide.pdf");
+    const pages = viewer.getByRole("region", { name: "Pages of Loops guide" });
     // The text over the drawn page can be read and selected.
-    await expect(preview.getByRole("group", { name: "Page 1 of 2" })).toContainText("What an algorithm is");
-    await expect(page.getByText("PDF · 5 KB · 2 pages")).toBeVisible();
+    await expect(pages.getByRole("group", { name: "Page 1 of 2" })).toContainText("What an algorithm is");
+    await expect(viewer.getByText("Page 1 of 2", { exact: true })).toBeVisible();
+    await viewer.getByRole("button", { name: "Next page" }).click();
+    await expect(viewer.getByText("Page 2 of 2", { exact: true })).toBeVisible();
 
     const download = page.waitForEvent("download");
-    await page.getByRole("button", { name: "Download loops-guide.pdf" }).click();
+    await viewer.getByRole("button", { name: "Download loops-guide.pdf" }).click();
     expect((await download).suggestedFilename()).toBe("loops-guide.pdf");
+    await page.keyboard.press("Escape");
+    await expect(viewer).toBeHidden();
+    await expect(fileCard(page, "loops-guide.pdf")).toBeFocused();
+    await expect(page.getByText("PDF · 5 KB · 2 pages")).toBeVisible();
   });
 
   test("a file the server refuses keeps the form open with its reason", async ({ page }) => {
@@ -59,8 +77,11 @@ test.describe("Instructor · class material files", () => {
     await expect(page.getByRole("status").filter({ hasText: "Material published" })).toBeVisible();
 
     await openMaterial(page, "Semantic HTML handout");
-    await expect(page.getByText("Previews of Word, PowerPoint, and Excel files are turned off on this server.")).toBeVisible();
     await expect(page.getByRole("button", { name: "Download semantic-html-reference.docx" })).toBeEnabled();
+    await expect(fileCard(page, "semantic-html-reference.docx")).toContainText(/Word · \d+ KB · No preview/);
+    const viewer = await openViewer(page, "semantic-html-reference.docx");
+    await expect(viewer.getByText("Previews of Word, PowerPoint, and Excel files are turned off on this server.")).toBeVisible();
+    await expect(viewer.getByRole("button", { name: "Download", exact: true })).toBeEnabled();
   });
 
   test("an old Word file (.doc) is kept; one with macros is refused; no Make preview without a converter (D-078)", async ({ page }) => {
@@ -73,7 +94,7 @@ test.describe("Instructor · class material files", () => {
     await expect(page.getByRole("status").filter({ hasText: "Material published" })).toBeVisible();
 
     await openMaterial(page, "Lab notes");
-    await expect(page.getByText("Previews of Word, PowerPoint, and Excel files are turned off on this server.")).toBeVisible();
+    await expect(fileCard(page, "lab-notes.doc")).toContainText("No preview");
     await expect(page.getByRole("button", { name: "Download lab-notes.doc" })).toBeEnabled();
     await expect(page.getByRole("button", { name: "Replace file" })).toBeVisible();
     // The server can't make previews here, so Make preview isn't offered.
@@ -92,8 +113,7 @@ test.describe("Instructor · class material files", () => {
     await page.getByRole("button", { name: "Replace file" }).click();
     await (await chooser).setFiles(demoFile("variables-and-data-types.png", "image/png", "symbols.png"));
     await expect(page.getByRole("status").filter({ hasText: "File replaced" })).toBeVisible();
-    await expect(page.getByRole("img", { name: "Programming Logic and Pseudocode" })).toBeVisible();
-    await expect(page.getByText(/^PNG · \d+ KB$/)).toBeVisible();
+    await expect(fileCard(page, "symbols.png")).toContainText(/PNG · \d+ KB/);
 
     await page.getByRole("button", { name: "Remove file" }).click();
     const dialog = page.getByRole("dialog", { name: "Remove this file?" });
@@ -108,14 +128,19 @@ test.describe("Instructor · class material files", () => {
     await page.addInitScript(() => sessionStorage.setItem("tmcc-viewing-instructor", "instructor-2"));
     await page.goto("/instructor/classes/math?tab=Materials");
     await page.getByRole("main").getByRole("button", { name: "Relational Database Design", exact: true }).click();
-    await expect(page.getByRole("region", { name: "Preview of Relational Database Design" }).getByRole("group", { name: /^Page 1 of \d+$/ })).toContainText("Relational Database");
+    const viewer = await openViewer(page, "relational-database-design.pptx");
+    await expect(viewer).toHaveAccessibleDescription("PowerPoint · 32 KB · shown as PDF");
+    await expect(viewer.getByRole("region", { name: "Pages of Relational Database Design" }).getByRole("group", { name: /^Page 1 of \d+$/ })).toContainText("Relational Database");
+    // The dark viewer is checked too: contrast, names, and focus.
+    await expectNoAxeViolations(page);
+    await viewer.getByRole("button", { name: "Close" }).click();
     await expect(page.getByText(/^PowerPoint · 32 KB · \d+ slides$/)).toBeVisible();
     await expectNoAxeViolations(page);
   });
 
   test("the material page has no axe violations, readable text, and no sideways scroll at 320px @mobile", async ({ page }) => {
     await openMaterial(page, "Programming Logic and Pseudocode");
-    await expect(page.getByRole("group", { name: "Page 1 of 2" })).toBeVisible();
+    await expect(fileCard(page, "programming-logic-and-pseudocode.pdf")).toBeVisible();
     await expectNoAxeViolations(page);
     await expectReadableText(page);
     await page.setViewportSize({ width: 320, height: 640 });
@@ -153,36 +178,44 @@ test.describe("Student · class materials", () => {
     await page.getByRole("button", { name: /^Variables and Data Types/ }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Variables and Data Types" })).toBeVisible();
     await expect(page.getByText("Introduction to Programming › Unit 1 · Foundations")).toBeVisible();
-    await expect(page.getByRole("img", { name: "Variables and Data Types" })).toBeVisible();
     await expect(page.getByRole("button", { name: /Mark as reviewed/ })).toHaveCount(0);
+    // The file is a card (D-079) that opens full screen; zoom changes the picture's size.
+    const image = await openViewer(page, "variables-and-data-types.png");
+    await expect(image.getByRole("img", { name: "Variables and Data Types" })).toBeVisible();
+    await image.getByRole("button", { name: "Zoom in" }).click();
+    await expect(image.getByRole("group", { name: "Zoom" })).toContainText("125%");
+    await page.keyboard.press("Escape");
 
     await page.getByRole("navigation", { name: "Other materials in this class" }).getByRole("button", { name: /^Next/ }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Control Flow Practice" })).toBeVisible();
-    await expect(page.getByRole("region", { name: "Preview of Control Flow Practice" })).toContainText("Trace each program by hand.");
+    const text = await openViewer(page, "control-flow-practice.txt");
+    await expect(text.getByRole("region", { name: "Text of Control Flow Practice" })).toContainText("Trace each program by hand.");
     const download = page.waitForEvent("download");
-    await page.getByRole("button", { name: "Download control-flow-practice.txt" }).click();
+    await text.getByRole("button", { name: "Download control-flow-practice.txt" }).click();
     expect((await download).suggestedFilename()).toBe("control-flow-practice.txt");
+    await text.getByRole("button", { name: "Close" }).click();
 
     await page.getByRole("navigation", { name: "Other materials in this class" }).getByRole("button", { name: /^Previous/ }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Variables and Data Types" })).toBeVisible();
 
-    // A page count stays with its own file: back to a PDF, then on to the image again.
+    // Each material shows its own file: back to a PDF, then on to the image again.
     await page.getByRole("navigation", { name: "Other materials in this class" }).getByRole("button", { name: /^Previous/ }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Programming Logic and Pseudocode" })).toBeVisible();
-    await expect(page.getByText("PDF · 5 KB · 2 pages")).toBeVisible();
+    await expect(fileCard(page, "programming-logic-and-pseudocode.pdf")).toContainText("PDF · 5 KB");
     await page.getByRole("navigation", { name: "Other materials in this class" }).getByRole("button", { name: /^Next/ }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Variables and Data Types" })).toBeVisible();
-    await expect(page.getByText("PNG · 71 KB", { exact: true })).toBeVisible();
+    await expect(fileCard(page, "variables-and-data-types.png")).toContainText("PNG · 71 KB");
   });
 
   test("an Office file shows the PDF copy the server made", async ({ page }) => {
     await page.goto("/student/classes/math?tab=Materials");
     await page.getByRole("button", { name: /^SQL Query Workbook/ }).click();
-    await expect(page.getByRole("region", { name: "Preview of SQL Query Workbook" }).getByRole("group", { name: /^Page 1 of \d+$/ })).toContainText("customer_id");
-    await expect(page.getByText(/^Excel · 6 KB · \d+ pages?$/)).toBeVisible();
+    const viewer = await openViewer(page, "sql-query-workbook.xlsx");
+    await expect(viewer.getByRole("region", { name: "Pages of SQL Query Workbook" }).getByRole("group", { name: /^Page 1 of \d+$/ })).toContainText("customer_id");
+    await expect(viewer.getByText(/^Page 1 of \d+$/)).toBeVisible();
   });
 
-  test("a file over 5 MB waits until the student asks for it", async ({ page, sandbox }) => {
+  test("a file over 5 MB loads only when the student opens it", async ({ page, sandbox }) => {
     const [module] = await callApi<Array<{ id: number }>>(page, sandbox, INSTRUCTOR, "GET", "/api/classes/biology/modules");
     // A real PNG with 6 MB after its end, which image viewers ignore.
     const png = readFileSync(fileURLToPath(new URL("../../server/src/Lms.Api/Demo/files/variables-and-data-types.png", import.meta.url)));
@@ -192,12 +225,16 @@ test.describe("Student · class materials", () => {
     });
     expect(response.status()).toBe(201);
 
+    const fetched: string[] = [];
+    page.on("request", (request) => /\/materials\/\d+\/file$/.test(request.url()) && fetched.push(request.url()));
     await page.goto(STUDENT_MATERIALS);
     await page.getByRole("button", { name: /^Big poster/ }).click();
-    await expect(page.getByText("This file is 6.1 MB.")).toBeVisible();
-    await expect(page.getByRole("img", { name: "Big poster" })).toHaveCount(0);
-    await page.getByRole("button", { name: "Load preview (6.1 MB)" }).click();
-    await expect(page.getByRole("img", { name: "Big poster" })).toBeVisible();
+    // The card shows the type and size, not a picture, so nothing is downloaded yet.
+    await expect(fileCard(page, "poster.png")).toContainText("PNG · 6.1 MB");
+    expect(fetched).toEqual([]);
+    const viewer = await openViewer(page, "poster.png");
+    await expect(viewer.getByRole("img", { name: "Big poster" })).toBeVisible();
+    expect(fetched.length).toBeGreaterThan(0);
   });
 
   test("an archived material and its file are gone for students", async ({ page, sandbox }) => {
@@ -216,11 +253,18 @@ test.describe("Student · class materials", () => {
     await expectNoAxeViolations(page);
     await expectReadableText(page);
     await page.getByRole("button", { name: /^Programming Logic and Pseudocode/ }).click();
-    await expect(page.getByRole("group", { name: "Page 1 of 2" })).toBeVisible();
+    await expect(fileCard(page, "programming-logic-and-pseudocode.pdf")).toBeVisible();
     await expectNoAxeViolations(page);
     await expectReadableText(page);
     await page.setViewportSize({ width: 320, height: 640 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
+    // The viewer fits a phone too: its controls in reach, nothing sideways.
+    const viewer = await openViewer(page, "programming-logic-and-pseudocode.pdf");
+    await expect(viewer.getByRole("group", { name: "Page 1 of 2" })).toBeVisible();
+    await expect(viewer.getByRole("button", { name: "Zoom in" })).toBeInViewport();
+    await expectNoAxeViolations(page);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
+    await page.keyboard.press("Escape");
     await page.goto(STUDENT_MATERIALS);
     await expect(page.getByRole("region", { name: /^Unit 1 · Foundations/ })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
