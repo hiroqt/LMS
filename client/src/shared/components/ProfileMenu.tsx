@@ -1,4 +1,4 @@
-import { ChevronDown, GraduationCap, LayoutDashboard, ShieldCheck } from "lucide-react";
+import { ChevronDown, GraduationCap, LayoutDashboard, LogOut, ShieldCheck } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "../ui/Popover";
 
@@ -18,6 +18,8 @@ export interface ProfileMenuProps {
   onSwitchRole: (role: Role) => void;
   /** Role-specific actions, e.g. Student "Reset demo data". */
   actions?: ProfileAction[];
+  /** Shows Sign out, last in the menu (D-078). */
+  onSignOut?: () => void;
 }
 
 const roles: Array<{ role: Role; label: string; icon: typeof LayoutDashboard }> = [
@@ -33,7 +35,7 @@ function initials(name: string) {
 }
 
 /** Profile, workspace switching, and account actions. Same structure as the classic menu. */
-export function ProfileMenu({ name, subtitle, currentRole, onSwitchRole, actions = [] }: ProfileMenuProps) {
+export function ProfileMenu({ name, subtitle, currentRole, onSwitchRole, actions = [], onSignOut }: ProfileMenuProps) {
   const [open, setOpen] = useState(false);
   const run = (action: () => void) => {
     setOpen(false);
@@ -75,6 +77,14 @@ export function ProfileMenu({ name, subtitle, currentRole, onSwitchRole, actions
                 {action.label}
               </button>
             ))}
+          </div>
+        )}
+        {onSignOut && (
+          <div className="mt-1.5 border-t border-line pt-1.5">
+            <button type="button" className={item} onClick={() => run(onSignOut)}>
+              <LogOut aria-hidden />
+              Sign out
+            </button>
           </div>
         )}
       </PopoverContent>

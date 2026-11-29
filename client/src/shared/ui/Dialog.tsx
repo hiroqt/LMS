@@ -19,6 +19,11 @@ export interface DialogContentProps {
    * focus something else when that control is gone, e.g. after the action replaced it (L-015).
    */
   onCloseAutoFocus?: (event: Event) => void;
+  /**
+   * Runs as the dialog opens, before focus moves to its first control. Call `preventDefault()` and
+   * focus the control people most likely want instead, e.g. "Stay signed in" (D-078).
+   */
+  onOpenAutoFocus?: (event: Event) => void;
 }
 
 /**
@@ -26,7 +31,7 @@ export interface DialogContentProps {
  * dismiss it, and the title and description are announced. On phones it
  * becomes a bottom sheet.
  */
-export function DialogContent({ title, description, children, footer, className, onCloseAutoFocus }: DialogContentProps) {
+export function DialogContent({ title, description, children, footer, className, onCloseAutoFocus, onOpenAutoFocus }: DialogContentProps) {
   return (
     <Primitive.Portal>
       <Primitive.Overlay className="fixed inset-0 z-40 bg-ink/40" />
@@ -39,6 +44,7 @@ export function DialogContent({ title, description, children, footer, className,
         )}
         {...(description ? {} : { "aria-describedby": undefined })}
         {...(onCloseAutoFocus ? { onCloseAutoFocus } : {})}
+        {...(onOpenAutoFocus ? { onOpenAutoFocus } : {})}
       >
         <div className="flex items-start gap-3 border-b border-line px-5 py-4">
           <div className="flex min-w-0 flex-1 flex-col gap-1">

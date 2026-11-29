@@ -51,6 +51,7 @@
 | `src/shared/components/FeaturedNewsCarousel.tsx` | `FeaturedNewsCarousel` |
 | `src/shared/components/FocusTile.tsx` | `FocusTile` |
 | `src/shared/components/HelpSupport.tsx` | `HelpSupport` |
+| `src/shared/components/IdleSignOut.tsx` | `IdleSignOut` |
 | `src/shared/components/ListRow.tsx` | `ListRow`, `RowList`, `IconTile`, `InitialsAvatar` |
 | `src/shared/components/MonthGrid.tsx` | `MonthGrid` |
 | `src/shared/components/NotificationsPopover.tsx` | `NotificationsPopover` |
