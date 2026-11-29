@@ -10,23 +10,24 @@ export interface MaterialLayoutProps {
   facts: string;
   /** Beside the facts, e.g. an "Archived" badge. */
   status?: ReactNode;
-  /** The file's preview, or a notice when there is none. */
+  /** The file card that opens the viewer, or a notice when there is no file. */
   preview: ReactNode;
-  /** The file and its Download button, then any role's own actions. */
-  file: ReactNode;
+  /** The instructor's file actions (upload, replace, remove, Make preview, archive, delete). */
+  file?: ReactNode;
   description?: string | null;
   /** Links to the materials before and after this one. */
   nav?: ReactNode;
-  /** The class comments, under the preview (D-075). */
+  /** The class comments, under the file (D-075). */
   discussion?: ReactNode;
-  /** The private comments, last in the side column (D-075). */
+  /** The private comments, in the side column (D-075). */
   aside?: ReactNode;
 }
 
 /**
- * One class material, the same for students and instructors (D-067): the preview takes the width,
- * and the file, its actions, and the description sit beside it on wide screens and below it on
- * phones. Prose keeps its reading width (D-025).
+ * One class material, the same for students and instructors (D-079): what the instructor wrote,
+ * then the file as a card that opens it full screen, then the class comments, the way a class
+ * stream item reads. The instructor's file actions and the private comments sit beside it on wide
+ * screens and below it on phones. Prose keeps its reading width (D-025).
  */
 export function MaterialLayout({ title, path, facts, status, preview, file, description, nav, discussion, aside }: MaterialLayoutProps) {
   return (
@@ -35,22 +36,21 @@ export function MaterialLayout({ title, path, facts, status, preview, file, desc
       <PageHeader title={title} description={facts} actions={status} />
       <div className="grid grid-cols-1 gap-5 @4xl:grid-cols-[minmax(0,1fr)_minmax(16rem,22rem)] @4xl:items-start">
         <div className="flex min-w-0 flex-col gap-5">
-          <section aria-label="Preview" className="min-w-0">{preview}</section>
+          {description && <p className="m-0 max-w-prose text-body-lg whitespace-pre-line text-ink">{description}</p>}
+          <section aria-label="Attached file" className="min-w-0">{preview}</section>
           {discussion}
         </div>
-        <div className="flex min-w-0 flex-col gap-4">
-          <section aria-labelledby="material-file" className="flex flex-col gap-3 rounded-card border border-line bg-surface p-4">
-            <h2 id="material-file" className="m-0 font-sans text-card-title font-semibold">File</h2>
-            {file}
-          </section>
-          {description && (
-            <section aria-labelledby="material-about" className="flex flex-col gap-2 rounded-card border border-line bg-surface p-4">
-              <h2 id="material-about" className="m-0 font-sans text-card-title font-semibold">About</h2>
-              <p className="m-0 max-w-prose text-body whitespace-pre-line text-ink">{description}</p>
-            </section>
-          )}
-          {aside}
-        </div>
+        {(file || aside) && (
+          <div className="flex min-w-0 flex-col gap-4">
+            {file && (
+              <section aria-labelledby="material-file" className="flex flex-col gap-3 rounded-card border border-line bg-surface p-4">
+                <h2 id="material-file" className="m-0 font-sans text-card-title font-semibold">File</h2>
+                {file}
+              </section>
+            )}
+            {aside}
+          </div>
+        )}
       </div>
       {nav}
     </>

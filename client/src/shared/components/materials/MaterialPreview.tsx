@@ -1,15 +1,11 @@
-import { CloudOff, FileX2, Maximize2 } from "lucide-react";
-import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
-import { formatBytes } from "../../api/assignments";
-import { describeApiError, isApiError } from "../../api/http";
-import { dataSaverOn, previewBytes, previewPlan, previewWaits, TEXT_PREVIEW_BYTES, type MaterialFile } from "../../api/materials";
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
+import { fileKindLabel, formatBytes } from "../../api/assignments";
+import { dataSaverOn, previewBytes, previewPlan, PREVIEW_AUTO_BYTES, type MaterialFile } from "../../api/materials";
 import type { Viewer } from "../../api/viewer";
 import { useMaterialFile } from "../../hooks/useMaterialFile";
 import { useObjectUrl } from "../../hooks/useObjectUrl";
-import { Button } from "../../ui/Button";
-import { Dialog, DialogContent } from "../../ui/Dialog";
-import { IconButton } from "../../ui/IconButton";
-import { Skeleton, SkeletonGroup } from "../../ui/Skeleton";
+import { FileTypeIcon } from "./FileTypeIcon";
+import { FileViewer } from "./FileViewer";
 
 const PdfPages = lazy(() => import("./PdfPages"));
 
@@ -17,143 +13,93 @@ export interface MaterialPreviewProps {
   viewer: Viewer;
   classId: string;
   materialId: number | string;
-  /** The material's title: the preview's accessible name and an image's description. */
+  /** The material's title: an image's description in the viewer. */
   title: string;
   file: MaterialFile;
-  /** Told the page count once a PDF drawn here is read. */
+  /** Told the page count once a PDF drawn in the viewer is read. */
   onPageCount?: (count: number) => void;
 }
 
 /**
- * The preview of a material's file, the same for students and instructors (D-067). PDFs, images,
- * and text are shown as they are; a Word, PowerPoint, or Excel file shows the PDF copy the server
- * made. Big files, and phones with data saver on, wait for a tap that says the size. Downloading is
- * the page's own button, beside this.
+ * A material's file as a card, the same for students and instructors (D-079, replacing D-067's
+ * inline preview): a picture of the file (the first page, the image, the start of the text), its
+ * name, type and size. Opening it shows the file full screen in the viewer. The picture loads by
+ * itself up to 5 MB, and not with data saver on; otherwise the card shows the file's type.
  */
 export function MaterialPreview({ viewer, classId, materialId, title, file, onPageCount }: MaterialPreviewProps) {
+  const [open, setOpen] = useState(false);
+  // Each opening is a fresh viewer: at the top, fitted.
+  const [opening, setOpening] = useState(0);
   const plan = previewPlan(file);
-  const [requested, setRequested] = useState(false);
   const [saveData] = useState(dataSaverOn);
-  const waits = previewWaits(file, plan, saveData) && !requested;
-  const query = useMaterialFile(viewer, classId, materialId, file.id, plan.kind === "none" ? "file" : plan.source, plan.kind !== "none" && !waits);
-  const url = useObjectUrl(query.data);
-  const [full, setFull] = useState(false);
+  const picture = plan.kind !== "none" && !saveData && previewBytes(file, plan) <= PREVIEW_AUTO_BYTES;
+  const noPreview = plan.kind === "none" && (file.type === "word" || file.type === "powerpoint" || file.type === "excel");
+  const facts = `${fileKindLabel(file)} · ${formatBytes(file.size)}${noPreview ? " · No preview" : ""}`;
+  const button = useRef<HTMLButtonElement>(null);
 
-  if (plan.kind === "none") {
-    const reason =
-      plan.reason === "off"
-        ? "Previews of Word, PowerPoint, and Excel files are turned off on this server."
-        : plan.reason === "failed"
-          ? "A preview couldn’t be made for this file."
-          : "This file type can’t be previewed.";
-    return <PreviewNotice icon={<FileX2 />} title={reason} detail="Download the file to open it." />;
-  }
-
-  if (waits) {
-    // What tapping costs: an Office file's preview is its PDF copy, not the file.
-    const size = formatBytes(previewBytes(file, plan));
-    return (
-      <PreviewNotice
-        icon={<CloudOff />}
-        title={plan.source === "preview" ? `The preview of this file is ${size}.` : `This file is ${size}.`}
-        detail={saveData ? "Data saver is on, so the preview waits until you ask for it." : "Large files wait until you ask, so they don’t use your data by surprise."}
-        action={<Button variant="secondary" onClick={() => setRequested(true)}>Load preview ({size})</Button>}
-      />
-    );
-  }
-
-  if (query.isError) {
-    const offline = isApiError(query.error) && query.error.kind === "network" && typeof navigator !== "undefined" && navigator.onLine === false;
-    const { title: problem } = describeApiError(query.error);
-    return (
-      <PreviewNotice
-        icon={<CloudOff />}
-        title={offline ? "The preview needs a connection." : "The preview didn’t load."}
-        detail={offline ? "It loads when you’re back online." : problem}
-        action={<Button variant="secondary" onClick={() => void query.refetch()}>Try again</Button>}
-      />
-    );
-  }
-
-  if (!query.data || !url) {
-    return (
-      <SkeletonGroup label="Loading the preview">
-        <Skeleton className="aspect-[4/3] w-full" />
-      </SkeletonGroup>
-    );
-  }
-
-  const content = (expanded: boolean) =>
-    plan.kind === "image" ? (
-      <img src={url} alt={title} className={`mx-auto block w-auto max-w-full rounded-control border border-line bg-surface object-contain ${expanded ? "max-h-[80dvh]" : "max-h-[75dvh]"}`} />
-    ) : plan.kind === "text" ? (
-      <TextPreview blob={query.data} title={title} />
-    ) : nativePdfViewer() ? (
-      <iframe src={url} title={`Preview of ${title}`} className={`block w-full rounded-control border border-line bg-surface ${expanded ? "h-[80dvh]" : "h-[75dvh]"}`} />
-    ) : (
-      <Suspense fallback={<SkeletonGroup label="Loading the PDF viewer"><Skeleton className="aspect-[3/4] w-full" /></SkeletonGroup>}>
-        <PdfPages blob={query.data} title={title} tall={expanded} onPageCount={expanded ? undefined : onPageCount} />
-      </Suspense>
-    );
-
-  // Text reads fine in place; a PDF drawn here and an image get more room in a full-screen view.
-  const expandable = plan.kind === "image" || (plan.kind === "pdf" && !nativePdfViewer());
   return (
-    <div className="flex flex-col gap-2">
-      {expandable && (
-        <div className="flex justify-end">
-          <IconButton label={`Open ${title} full screen`} variant="secondary" onClick={() => setFull(true)}>
-            <Maximize2 />
-          </IconButton>
-        </div>
-      )}
-      {content(false)}
-      {expandable && (
-        <Dialog open={full} onOpenChange={setFull}>
-          {full && (
-            <DialogContent title={title} className="h-[100dvh] max-h-[100dvh] sm:h-[94dvh] sm:max-h-[94dvh] sm:max-w-[min(94vw,80rem)]">
-              {content(true)}
-            </DialogContent>
-          )}
-        </Dialog>
-      )}
-    </div>
+    <>
+      <button
+        ref={button}
+        type="button"
+        // Starts with the words it shows (L-105), then says what it does.
+        aria-label={`${file.name} ${facts}, open in the file viewer`}
+        onClick={() => {
+          setOpening((count) => count + 1);
+          setOpen(true);
+        }}
+        className="group flex w-full max-w-sm flex-col overflow-hidden rounded-card border border-line bg-surface text-left text-ink hover:border-line-strong focus-visible:outline-3 focus-visible:outline-focus"
+      >
+        <span aria-hidden className="relative block aspect-[16/10] w-full overflow-hidden border-b border-line bg-canvas">
+          {picture ? <Picture viewer={viewer} classId={classId} materialId={materialId} file={file} plan={plan} /> : <TypeTile file={file} />}
+        </span>
+        <span className="flex items-center gap-3 p-3 group-hover:bg-primary-50">
+          <FileTypeIcon type={file.type} className="size-5 shrink-0 text-primary-700" />
+          <span className="flex min-w-0 flex-col">
+            <span className="truncate text-body font-semibold">{file.name}</span>{" "}
+            <span className="text-body text-muted">{facts}</span>
+          </span>
+        </span>
+      </button>
+      <FileViewer key={opening} open={open} onOpenChange={setOpen} viewer={viewer} classId={classId} materialId={materialId} title={title} file={file} onPageCount={onPageCount} onClosed={() => button.current?.focus()} />
+    </>
   );
 }
 
-/**
- * Computers' browsers show a PDF well in a frame. Phones and tablets don't (Android has no
- * viewer, and an iPhone frame shows one page as a picture), so there the pages are drawn here.
- */
-function nativePdfViewer(): boolean {
-  if (typeof navigator === "undefined" || navigator.pdfViewerEnabled !== true) return false;
-  return typeof window.matchMedia === "function" && window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+/** The file's type, large, when there is no picture to show. */
+function TypeTile({ file }: { file: MaterialFile }) {
+  return (
+    <span className="grid size-full place-items-center text-primary-700">
+      <FileTypeIcon type={file.type} className="size-12" />
+    </span>
+  );
 }
 
-/** The start of a text file, as written; the rest is a download away. */
-function TextPreview({ blob, title }: { blob: Blob; title: string }) {
-  const [text, setText] = useState<string>();
+/** The first page of a PDF (or an Office file's PDF copy), the image, or the start of the text. */
+function Picture({ viewer, classId, materialId, file, plan }: { viewer: Viewer; classId: string; materialId: number | string; file: MaterialFile; plan: ReturnType<typeof previewPlan> }) {
+  const source = plan.kind === "none" ? "file" : plan.source;
+  const query = useMaterialFile(viewer, classId, materialId, file.id, source, true);
+  const url = useObjectUrl(query.data);
+  if (!query.data || !url) return query.isError ? <TypeTile file={file} /> : null;
+  if (plan.kind === "image") return <img src={url} alt="" className="block size-full object-cover object-top" />;
+  if (plan.kind === "text") return <TextStart blob={query.data} />;
+  return (
+    <Suspense fallback={null}>
+      <PdfPages blob={query.data} title={file.name} thumbnail />
+    </Suspense>
+  );
+}
+
+function TextStart({ blob }: { blob: Blob }) {
+  const [text, setText] = useState("");
   useEffect(() => {
     let cancelled = false;
-    void blob.slice(0, TEXT_PREVIEW_BYTES).text().then((value) => !cancelled && setText(value));
+    void blob.slice(0, 1200).text().then((value) => !cancelled && setText(value));
     return () => {
       cancelled = true;
     };
   }, [blob]);
-  if (text === undefined) return null;
-  return (
-    <div className="flex flex-col gap-2">
-      <pre
-        role="region"
-        aria-label={`Preview of ${title}`}
-        tabIndex={0}
-        className="m-0 max-h-[75dvh] overflow-auto rounded-control border border-line bg-surface p-4 font-mono text-body break-words whitespace-pre-wrap text-ink focus-visible:outline-3 focus-visible:outline-focus"
-      >
-        {text}
-      </pre>
-      {blob.size > TEXT_PREVIEW_BYTES && <p className="m-0 text-body text-muted">Showing the first {formatBytes(TEXT_PREVIEW_BYTES)}. Download the file for the rest.</p>}
-    </div>
-  );
+  return <span className="block size-full overflow-hidden bg-surface p-3 font-mono text-body whitespace-pre-wrap text-muted">{text}</span>;
 }
 
 export function PreviewNotice({ icon, title, detail, action }: { icon: ReactNode; title: string; detail: string; action?: ReactNode }) {
