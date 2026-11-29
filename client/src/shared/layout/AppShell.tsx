@@ -168,7 +168,7 @@ export function AppShell({ roleLabel, navLabel: navLabelOverride, nav, activeId,
       <aside
         id="workspace-sidebar"
         aria-label="Workspace"
-        className={cn("fixed inset-y-0 left-0 hidden flex-col gap-6 border-r border-line bg-surface py-5 lg:flex", collapsed ? "w-20 px-3" : "w-72 px-4")}
+        className={cn("fixed inset-y-0 left-0 hidden flex-col gap-6 border-r border-line bg-surface py-5 lg:flex print:hidden", collapsed ? "w-20 px-3" : "w-72 px-4")}
       >
         <span className={collapsed ? "flex justify-center" : "px-1"}><Brand full sealOnly={collapsed} /></span>
         <NavList nav={nav} activeId={activeId} onNavigate={navigate} label={navLabel} layout="column" collapsed={collapsed} />
@@ -194,8 +194,9 @@ export function AppShell({ roleLabel, navLabel: navLabelOverride, nav, activeId,
         </div>
       </aside>
 
-      <div className={cn("flex min-h-dvh flex-col", collapsed ? "lg:pl-20" : "lg:pl-72")}>
-        <header className="sticky top-0 z-30 flex min-h-14 items-center gap-2 sm:min-h-16 border-b border-line bg-surface px-4 pt-[env(safe-area-inset-top)] sm:px-6">
+      {/* Printing (a class report, D-078) shows the page alone: no sidebar, top bar, or bottom bar. */}
+      <div className={cn("flex min-h-dvh flex-col print:pl-0", collapsed ? "lg:pl-20" : "lg:pl-72")}>
+        <header className="sticky top-0 z-30 print:hidden flex min-h-14 items-center gap-2 sm:min-h-16 border-b border-line bg-surface px-4 pt-[env(safe-area-inset-top)] sm:px-6">
           {mobileNav === "drawer" && (
             <Dialog.Root open={drawerVisible} onOpenChange={setDrawerOpen}>
               <Dialog.Trigger
@@ -254,7 +255,7 @@ export function AppShell({ roleLabel, navLabel: navLabelOverride, nav, activeId,
       </div>
 
       {mobileNav === "bottom" && (
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface px-2 pb-[env(safe-area-inset-bottom)] lg:hidden">
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface px-2 pb-[env(safe-area-inset-bottom)] lg:hidden print:hidden">
           <NavList nav={nav} activeId={activeId} onNavigate={navigate} label={navLabel} layout="bar" />
         </div>
       )}

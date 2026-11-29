@@ -6,7 +6,8 @@ export interface SummaryItem {
   icon: ReactNode;
   /** Tile colors, a pair from `lib/tones` (classTones) that passes AA. */
   tone: string;
-  value: number;
+  /** A count, or text such as "85%" or "—" (a class report, D-078). */
+  value: number | string;
   label: string;
   /**
    * Shown instead of the label when the cell is about 9rem wide (phones). The full label stays the
