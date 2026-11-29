@@ -1,5 +1,5 @@
 import { FILE_TYPES, MAX_FILE_BYTES } from "./assignments";
-import { getFile, sendJson } from "./http";
+import { getFile, getJson, sendJson } from "./http";
 import type { FileTypeKey } from "./overview";
 import { sendForm, type UploadOptions } from "./upload";
 import type { Viewer } from "./viewer";
@@ -42,8 +42,11 @@ export const PREVIEW_AUTO_BYTES = 5 * 1024 * 1024;
 /** Text files show this much; the rest is a download away. */
 export const TEXT_PREVIEW_BYTES = 200 * 1024;
 
-/** Every type a material may be: the same as turn-ins (decision 3). */
-export const MATERIAL_ACCEPT = Object.values(FILE_TYPES).flatMap((type) => type.extensions).join(",");
+/** Every type a turn-in may be (decision 3), and old Office files too (D-078): materials only. */
+export const MATERIAL_ACCEPT = [...Object.values(FILE_TYPES).flatMap((type) => type.extensions), ".doc", ".ppt", ".xls"].join(",");
+
+/** The types a material may be, in words. */
+export const MATERIAL_TYPES_TEXT = "PDF, Word, PowerPoint, Excel (new or 97–2003), JPEG, PNG, or text";
 
 /** What the preview shows, and where its bytes come from. */
 export type PreviewPlan =
@@ -95,11 +98,19 @@ export function materialFileRefusal(file: { name: string; size: number }): strin
   if (file.size === 0) return "This file is empty.";
   if (file.size > MAX_FILE_BYTES) return "This file is larger than 25 MB.";
   const extension = /\.[^.]+$/.exec(file.name)?.[0].toLowerCase() ?? "";
-  if (!MATERIAL_ACCEPT.split(",").includes(extension)) return "Use a PDF, Word, PowerPoint, Excel, JPEG, PNG, or text file.";
+  if (!MATERIAL_ACCEPT.split(",").includes(extension)) return `Use a ${MATERIAL_TYPES_TEXT} file.`;
   return null;
 }
 
 const materialsPath = (classId: string) => `/api/classes/${encodeURIComponent(classId)}/materials`;
+
+/** Whether the server can make PDF copies of Office files, so Make preview can be offered (D-078). */
+export const fetchPreviewSupport = (viewer: Viewer, signal?: AbortSignal) =>
+  getJson<{ enabled: boolean }>("/api/materials/previews", { identity: true, viewer, signal });
+
+/** An Office file whose PDF copy is missing: Make preview can make it (D-078). */
+export const needsPreview = (file: Pick<MaterialFile, "type" | "preview"> | null | undefined) =>
+  Boolean(file && (file.type === "word" || file.type === "powerpoint" || file.type === "excel") && file.preview !== "ready");
 
 /** The file, or the PDF copy of an Office file. Fetched with the viewer's headers (L-075). */
 export const fetchMaterialFile = (viewer: Viewer, classId: string, materialId: number | string, source: "file" | "preview", signal?: AbortSignal) =>

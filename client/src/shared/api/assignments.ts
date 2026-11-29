@@ -38,9 +38,10 @@ export const acceptFor = (types: FileTypeKey[]) => types.flatMap((type) => FILE_
 /** The type of a stored file, from the content type the server gave it. */
 export function fileTypeOf(contentType: string): FileTypeKey | undefined {
   if (contentType === "application/pdf") return "pdf";
-  if (contentType.includes("wordprocessingml")) return "word";
-  if (contentType.includes("presentationml")) return "powerpoint";
-  if (contentType.includes("spreadsheetml")) return "excel";
+  // Old Office formats (D-078) are class materials only.
+  if (contentType.includes("wordprocessingml") || contentType === "application/msword") return "word";
+  if (contentType.includes("presentationml") || contentType === "application/vnd.ms-powerpoint") return "powerpoint";
+  if (contentType.includes("spreadsheetml") || contentType === "application/vnd.ms-excel") return "excel";
   if (contentType.startsWith("image/")) return "image";
   if (contentType.startsWith("text/plain")) return "text";
   return undefined;
