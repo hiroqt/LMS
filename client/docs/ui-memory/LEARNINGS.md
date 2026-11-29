@@ -924,3 +924,12 @@ every class, so "Post to" (several classes) can't be seen or tested in a browser
 demo class would add it to every student's views and counts. Multi-class features are tested
 with a component test and server tests. To see them live, use the stand-in ISMS
 (`isms-api/db`), where `EMP-0001` to `EMP-0004` each teach two current classes.
+
+### L-121 · A new `viewer` object every render reset the meeting page
+`2026-11-29` · hiro (found by D-078's waiting-meeting journey) · scope: meet · confidence: high
+Both workspaces pass `viewer={{ id, role }}` to the meeting page, a new object on every render.
+`useMeetingRoom` read the meeting in an effect keyed on that object, so any re-render of the
+workspace (a refetch, the tab regaining focus) read it again and set the page back to the
+pre-join screen: a waiting student lost their place, and a connected one saw "Ready to join?".
+The hook now keys on `viewer.id` and `viewer.role`. Test: `useMeetingRoom.test.tsx` re-renders
+with an equal new object while connected.
