@@ -179,6 +179,7 @@ comes from.
 | GET | `/api/classes/{classId}/announcements?page=&pageSize=` | Newest first, paged; `postedBy` is the instructor's ISMS id |
 | POST | `/api/classes/{classId}/announcements` | `{ title (≤120), message (≤1,200) }` |
 | PATCH | `/api/classes/{classId}/announcements/{id}` | `{ status }`: archive or restore |
+| POST | `/api/announcements` | `{ classIds (1–20), title, message }`: one copy in each of the instructor's classes, all or none (D-078). Another instructor's class is 404; a class ISMS no longer offers is 409 with `classIds` and nothing is posted |
 
 Validation errors are 400 with field errors. Every change writes an `audit_log` row (who, action,
 what, id) in the same transaction, never the text itself. The ISMS sync gives every offered class
