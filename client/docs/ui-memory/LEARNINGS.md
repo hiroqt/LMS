@@ -872,7 +872,7 @@ Checked against a running server, and kept true by `LiveKitContractTests` in API
   instructor removed or the class list dropped; the ISMS sync removes dropped students from live
   meetings at once.
 
-### L-113 · Two Playwright runs in one checkout delete each other's results; a running API locks the Debug build
+### L-114 · Two Playwright runs in one checkout delete each other's results; a running API locks the Debug build
 `2026-11-28` · saheejuu2 · scope: e2e, server · confidence: high
 Playwright empties `test-results/` when a run starts, so a second run in the same checkout (another
 terminal or agent) makes the first fail at random with `ENOENT … .playwright-artifacts-0` and
