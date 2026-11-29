@@ -881,3 +881,11 @@ Checked against a running server, and kept true by `LiveKitContractTests` in API
 - The page and the Your work card read the same `useMyWork` query (one cache entry), so both
   agree on "handed in" the moment a write answers. `useMyWork` takes `enabled` so the page can call
   it before its early return without fetching for exams.
+
+### L-114 · Two Playwright runs in one checkout delete each other's results; a running API locks the Debug build
+`2026-11-28` · saheejuu2 · scope: e2e, server · confidence: high
+Playwright empties `test-results/` when a run starts, so a second run in the same checkout (another
+terminal or agent) makes the first fail at random with `ENOENT … .playwright-artifacts-0` and
+missing traces; pass `--output=<another folder>` to keep them apart. An `Lms.Api.exe` left running
+from `bin/Debug` makes `dotnet build`, `dotnet run`, and `dotnet ef migrations add` fail to copy the
+exe; build with `-c Release` (or `-o <folder>`) instead of stopping someone else's server.

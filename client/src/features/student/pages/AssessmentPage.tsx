@@ -7,11 +7,13 @@ import { Button } from "../../../shared/ui/Button";
 import { Card } from "../../../shared/ui/Card";
 import type { ActivitySubmission, Assessment, ExamGrade } from "../api/types";
 import { BackLink } from "../../../shared/components/BackLink";
+import { ClassDiscussion, PrivateComments } from "../../../shared/components/discussion/Comments";
 import { toneFor } from "../../../shared/lib/tones";
 import { AssessmentTypeIcon } from "../components/visuals";
 import { workIsHandedIn } from "../api/work";
 import { AssignmentWork } from "../components/work/AssignmentWork";
 import { useMyWork } from "../hooks/useMyWork";
+import { useStudentViewer } from "../hooks/useStudentCatalog";
 import { useWorkspace } from "../hooks/useWorkspace";
 import { studentPaths } from "../paths";
 
@@ -48,6 +50,7 @@ export default function AssessmentPage() {
   const { assessmentId = "" } = useParams();
   const navigate = useNavigate();
   const { catalog, completed } = useWorkspace();
+  const viewer = useStudentViewer();
   const assessment = catalog.assessments.find((item) => item.id === assessmentId);
   // The same rows as the work card (one cached query), so the header and the brief agree on "handed in".
   const assignment = assessment?.kind === "activity" && assessment.handIn ? assessment : undefined;
@@ -66,6 +69,7 @@ export default function AssessmentPage() {
   const isClosed = Boolean(assessment.closed);
   const notHandedIn = Boolean(submission?.notHandedIn || grade?.notHandedIn);
   const canStart = !isClosed && !notHandedIn && (Boolean(attempts?.openId) || attemptsLeft > 0);
+  const commentTarget = { classId: assessment.courseId, kind: "coursework" as const, id: assessment.id };
   const toClasswork = () => navigate(course ? studentPaths.classPage(course.id, "Classwork") : studentPaths.tasks());
 
   // Handed in: the instructions step aside until a new version is started (D-074).
@@ -130,19 +134,21 @@ export default function AssessmentPage() {
               {assessment.answerReview && (
                 <p className="m-0 flex items-center gap-2 text-body text-ink"><Eye aria-hidden className="size-4 shrink-0 text-muted" />{ANSWER_REVIEW_NOTES[assessment.answerReview]}</p>
               )}
+              {!isActivity && (
+                <p className="m-0 flex items-start gap-2 text-body text-accent-700">
+                  <AlarmClock aria-hidden className="mt-0.5 size-4 shrink-0" />
+                  <span><strong className="font-semibold">Each question has its own timer,</strong> one minute unless your instructor set another. Time pauses while you review other questions.</span>
+                </p>
+              )}
             </Card>
-            {!isActivity && (
-              <p className="m-0 flex items-start gap-3 rounded-card bg-accent-100 p-4 text-body text-ink">
-                <AlarmClock aria-hidden className="mt-0.5 size-5 shrink-0 text-accent-700" />
-                <span><strong className="font-semibold">Each question has its own timer,</strong> one minute unless your instructor set another. Time pauses while you review other questions.</span>
-              </p>
-            )}
             {closedNote}
             </>
           )}
+
+          <ClassDiscussion viewer={viewer} target={commentTarget} />
         </article>
 
-        <aside aria-labelledby="assessment-details" className="flex flex-col gap-4 lg:sticky lg:top-24 lg:self-start">
+        <aside aria-labelledby="assessment-details" className="flex flex-col gap-4 lg:self-start">
           <Card className="flex flex-col gap-4 p-5">
             <div className="flex items-center justify-between">
               <h2 id="assessment-details" className="m-0 font-sans text-card-title font-semibold text-ink">Assessment details</h2>
@@ -174,6 +180,7 @@ export default function AssessmentPage() {
             )}
             <p className="m-0 flex items-center gap-2 text-body text-muted"><ShieldCheck aria-hidden className="size-4" />Your answers save to your class as you go.</p>
           </Card>
+          <PrivateComments viewer={viewer} target={commentTarget} />
         </aside>
       </div>
     </>
