@@ -3,13 +3,17 @@ import { expect, test } from "./fixtures";
 
 // The sign-in page (D-044). Frontend only: a filled-in form leads to the workspace choice.
 
-test("/login shows only the sign-in form", async ({ page }) => {
+test("/login shows the sign-in form and the college's goal and core values", async ({ page }) => {
   await page.goto("/login");
   await expect(page.getByRole("heading", { level: 1, name: "Sign in" })).toBeVisible();
   await expect(page).toHaveTitle("TMCC LMS · Sign in");
-  // The college panel was removed (D-070).
-  await expect(page.getByRole("heading")).toHaveCount(1);
-  await expect(page.getByRole("navigation", { name: "Connect with us" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { level: 2, name: "Trece Martires City College" })).toBeVisible();
+  // The core values are a billboard slide (D-051): open it, then count them.
+  const billboard = page.getByRole("region", { name: "College highlights" });
+  await billboard.getByRole("button", { name: "Show Core Values" }).click();
+  await expect(billboard.getByRole("list", { name: "Core values" }).getByRole("listitem")).toHaveCount(4);
+  await expect(page.getByRole("button", { name: "Institutional profile" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Connect with us" }).getByRole("link")).toHaveCount(2);
   await expectNoAxeViolations(page);
 });
 
@@ -111,60 +115,66 @@ test("on a phone, the Student top bar's Log out returns to the login page @mobil
   await expect(page.getByRole("heading", { level: 1, name: "Sign in" })).toBeVisible();
 });
 
-// Portrait and landscape phones and tablets, plus the narrowest supported width (D-070).
-const SIZES = [
-  { name: "320px portrait", width: 320, height: 640 },
-  { name: "phone portrait", width: 390, height: 844 },
-  // Held sideways, the heading sits beside the form so the whole card fits (landscape-short).
-  { name: "phone landscape", width: 844, height: 390, fits: true },
-  { name: "small phone landscape", width: 640, height: 360, fits: true },
-  { name: "smallest phone landscape", width: 568, height: 320 },
-  { name: "tablet portrait", width: 768, height: 1024 },
-  { name: "tablet landscape", width: 1024, height: 768 },
-  { name: "desktop", width: 1440, height: 900 },
+// Supported widths from 320px phone to 2560px desktop (D-078).
+const WIDTHS = [
+  { name: "320px", width: 320, height: 640 },
+  { name: "375px", width: 375, height: 812 },
+  { name: "768px", width: 768, height: 1024 },
+  { name: "1024px", width: 1024, height: 768 },
+  { name: "1280px", width: 1280, height: 800 },
+  { name: "1440px", width: 1440, height: 900 },
+  { name: "2560px", width: 2560, height: 1440 },
 ];
 
-test("the sign-in form is centered and usable in portrait and landscape @all", async ({ page }) => {
+test("/login does not scroll sideways across 320px–2560px and keeps controls reachable @all", async ({ page }) => {
   await page.goto("/login");
   const heading = page.getByRole("heading", { level: 1, name: "Sign in" });
   await expect(heading).toBeVisible();
-  // One page load, then each size in turn, as when a phone is rotated: the layout must follow
-  // without a reload.
-  for (const size of SIZES) {
+
+  for (const size of WIDTHS) {
     await page.setViewportSize({ width: size.width, height: size.height });
     await page.evaluate(() => window.scrollTo(0, 0));
     await expect(heading, size.name).toBeVisible();
 
-    const metrics = await page.evaluate(() => {
-      const card = document.querySelector("h1")?.closest("main > div");
-      const box = card?.getBoundingClientRect();
-      // Measured against <main>: desktop Chromium's always-on scrollbar gutter makes
-      // innerWidth and even clientWidth wider than the laid-out page.
-      const main = document.querySelector("main")?.getBoundingClientRect();
-      const { scrollWidth, scrollHeight } = document.documentElement;
-      return {
-        overflow: scrollWidth - (main?.width ?? 0),
-        scrolls: scrollHeight > window.innerHeight,
-        left: box && main ? box.left - main.left : -1,
-        right: box && main ? main.right - box.right : -1,
-        top: box?.top ?? -1,
-        bottom: box ? window.innerHeight - box.bottom : -1,
-      };
-    });
-    expect(metrics.overflow, `${size.name}: no sideways scroll`).toBeLessThanOrEqual(1);
-    expect(Math.abs(metrics.left - metrics.right), `${size.name}: centered across`).toBeLessThanOrEqual(2);
-    // The card's top is never cut off; when it fits, it is centered down the page as well.
-    expect(metrics.top, `${size.name}: top in view`).toBeGreaterThanOrEqual(0);
-    if ("fits" in size) expect(metrics.scrolls, `${size.name}: fits without scrolling`).toBe(false);
-    if (!metrics.scrolls) expect(Math.abs(metrics.top - metrics.bottom), `${size.name}: centered down`).toBeLessThanOrEqual(80);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow, `${size.name}: no sideways scroll`).toBeLessThanOrEqual(1);
 
-    // Everything stays reachable, scrolling where the screen is short.
-    await page.getByLabel("Email", { exact: true }).fill("student@tmcc.edu.ph");
-    await page.getByLabel("Password", { exact: true }).fill("student123");
     const submit = page.getByRole("button", { name: "Sign in to portal" });
     await submit.scrollIntoViewIfNeeded();
     await expect(submit, size.name).toBeInViewport();
     await expect(page.getByRole("button", { name: "Demo accounts" }), size.name).toBeVisible();
+    await expect(page.getByRole("heading", { level: 2, name: "Trece Martires City College" }), size.name).toBeVisible();
+  }
+});
+
+test("every workspace has no sideways scroll and keeps Log out reachable from 320px to 2560px @all", async ({ page }) => {
+  const workspaces = [
+    { path: "/student", heading: /Good morning/, nav: "Main navigation", drawerOnPhone: false },
+    { path: "/instructor", heading: /Good morning/, nav: "instructor navigation", drawerOnPhone: true },
+    { path: "/admin", heading: /Good morning/, nav: "admin navigation", drawerOnPhone: true },
+  ];
+
+  for (const ws of workspaces) {
+    await page.goto(ws.path);
+    await expect(page.getByRole("heading", { level: 1, name: ws.heading })).toBeVisible();
+
+    for (const size of WIDTHS) {
+      await page.setViewportSize({ width: size.width, height: size.height });
+      await page.evaluate(() => window.scrollTo(0, 0));
+
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      expect(overflow, `${ws.path} @ ${size.name}: no sideways scroll`).toBeLessThanOrEqual(1);
+
+      if (size.width < 1024 && ws.drawerOnPhone) {
+        await page.getByRole("button", { name: "Open menu" }).click();
+        const logout = page.getByRole("dialog").getByRole("button", { name: "Log out" });
+        await expect(logout, `${ws.path} @ ${size.name}: Log out in drawer`).toBeInViewport();
+        await page.getByRole("button", { name: "Close menu" }).click();
+      } else {
+        const logout = page.getByRole("button", { name: "Log out" });
+        await expect(logout, `${ws.path} @ ${size.name}: Log out visible without scrolling`).toBeInViewport();
+      }
+    }
   }
 });
 

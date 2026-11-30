@@ -1,5 +1,5 @@
 import { ArrowRight, Check, ChevronDown, CircleAlert, Mail } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { Button } from "../../../shared/ui/Button";
 import { Field } from "../../../shared/ui/Field";
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuSeparator, MenuTrigger } from "../../../shared/ui/Menu";
@@ -18,12 +18,9 @@ import { ResetPasswordDialog } from "./ResetPasswordDialog";
  * and hands the account's workspaces to `onSignedIn`.
  */
 export function SignInForm({
-  brand,
   signIn,
   onSignedIn,
 }: {
-  /** Shown above the heading, e.g. the product's mark. */
-  brand?: ReactNode;
   signIn: SignIn;
   onSignedIn: (roles: WorkspaceRole[]) => void;
 }) {
@@ -39,18 +36,10 @@ export function SignInForm({
   });
 
   return (
-    // One column; on a phone held sideways (landscape-short, D-070) the brand, heading, and demo
-    // accounts sit on the left and the form on the right, so the card fits the short screen.
-    <section
-      aria-labelledby="login-title"
-      className="flex w-full flex-col gap-7 landscape-short:grid landscape-short:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] landscape-short:grid-rows-[auto_1fr] landscape-short:gap-x-6 landscape-short:gap-y-3"
-    >
-      <div className="flex flex-col gap-8 landscape-short:col-start-1 landscape-short:row-start-1 landscape-short:gap-4">
-        {brand}
-        <div className="flex flex-col gap-2 landscape-short:gap-1">
-          <h1 id="login-title" className="text-page-mobile font-semibold tracking-tight sm:text-page landscape-short:text-page-mobile">Sign in</h1>
-          <p className="text-body-lg text-muted landscape-short:text-body">Use your college email and password to open your workspace.</p>
-        </div>
+    <section aria-labelledby="login-title" className="flex w-full flex-col gap-7">
+      <div className="flex flex-col gap-2">
+        <h1 id="login-title" className="text-page-mobile font-semibold tracking-tight sm:text-page">Sign in</h1>
+        <p className="text-body-lg text-muted">Use your college email and password to open your workspace.</p>
       </div>
 
       <form
@@ -58,7 +47,7 @@ export function SignInForm({
         onSubmit={form.submit}
         aria-labelledby="login-title"
         aria-busy={form.submitting || undefined}
-        className="flex flex-col gap-5 landscape-short:col-start-2 landscape-short:row-span-2 landscape-short:row-start-1 landscape-short:gap-3"
+        className="flex flex-col gap-5"
       >
         <Field label="Email" error={form.errors.email && <FieldError message={form.errors.email} />}>
           <AuthInput
@@ -123,7 +112,7 @@ export function SignInForm({
         </Button>
       </form>
 
-      <div className="flex justify-center pt-1 landscape-short:col-start-1 landscape-short:row-start-2 landscape-short:items-end landscape-short:justify-start landscape-short:pt-0">
+      <div className="flex justify-center pt-1">
         <Menu modal={false}>
           <MenuTrigger asChild>
             {/* Every dropdown button is a secondary Button with a trailing chevron. */}
