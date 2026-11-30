@@ -48,9 +48,10 @@ export function MaterialRows({ materials, label, folderNames }: { materials: rea
 
 type Order = "module" | "newest" | "folders";
 const ORDERS = [
-  { value: "module", label: "By module", icon: <FolderTree aria-hidden />, iconOnlyOnPhone: false },
-  { value: "newest", label: "Newest first", icon: <CalendarArrowDown aria-hidden />, iconOnlyOnPhone: false },
-  { value: "folders", label: "My folders", icon: <Folder aria-hidden />, iconOnlyOnPhone: false },
+  // Three labels don't fit a 320px phone side by side: there they are icons, each still named (D-083).
+  { value: "module", label: "By module", icon: <FolderTree aria-hidden />, iconOnlyOnPhone: true },
+  { value: "newest", label: "Newest first", icon: <CalendarArrowDown aria-hidden />, iconOnlyOnPhone: true },
+  { value: "folders", label: "My folders", icon: <Folder aria-hidden />, iconOnlyOnPhone: true },
 ] as const;
 
 /**
