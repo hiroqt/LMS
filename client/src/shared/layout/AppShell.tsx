@@ -218,19 +218,21 @@ export function AppShell({ roleLabel, navLabel: navLabelOverride, nav, activeId,
                     event.preventDefault();
                     mainRef.current?.querySelector("h1")?.focus();
                   }}
-                  className="fixed inset-y-0 left-0 z-50 flex w-[min(20rem,85vw)] flex-col gap-6 overflow-y-auto bg-surface px-4 pt-[calc(env(safe-area-inset-top)+1.25rem)] pb-5 font-sans text-ink shadow-popover lg:hidden"
+                  className="fixed inset-y-0 left-0 z-50 flex w-[min(20rem,85vw)] flex-col gap-5 bg-surface px-4 pt-[calc(env(safe-area-inset-top)+1.25rem)] pb-5 font-sans text-ink shadow-popover lg:hidden"
                 >
-                  <div className="flex items-center justify-between">
+                  <div className="flex shrink-0 items-center justify-between">
                     <Dialog.Title asChild><span><Brand full /></span></Dialog.Title>
                     <Dialog.Close aria-label="Close menu" className="grid size-touch place-items-center rounded-control border-0 bg-transparent text-muted hover:bg-primary-50 focus-visible:outline-3 focus-visible:outline-focus">
                       <X aria-hidden className="size-5" />
                     </Dialog.Close>
                   </div>
                   {/* On phones the drawer is the sidebar, so it keeps the sidebar landmark. */}
-                  <aside aria-label="Workspace" className="flex flex-col gap-6">
-                    <NavList nav={nav} activeId={activeId} onNavigate={navigate} label={navLabel} layout="column" />
-                    {renderSlot(sidebarExtra, false)}
-                    {sidebarFooter && <div className="border-t border-line pt-4">{renderSlot(sidebarFooter, false)}</div>}
+                  <aside aria-label="Workspace" className="flex min-h-0 flex-1 flex-col gap-4">
+                    <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto">
+                      <NavList nav={nav} activeId={activeId} onNavigate={navigate} label={navLabel} layout="column" />
+                      {renderSlot(sidebarExtra, false)}
+                    </div>
+                    {sidebarFooter && <div className="mt-auto shrink-0 border-t border-line pt-4">{renderSlot(sidebarFooter, false)}</div>}
                   </aside>
                 </Dialog.Content>
               </Dialog.Portal>
@@ -238,7 +240,7 @@ export function AppShell({ roleLabel, navLabel: navLabelOverride, nav, activeId,
           )}
           <span className="lg:hidden"><Brand /></span>
           {topbarStart}
-          <div className="ml-auto flex items-center gap-1 sm:gap-2">{topbarActions}</div>
+          <div className="ml-auto flex min-w-0 items-center gap-1 sm:gap-2">{topbarActions}</div>
         </header>
 
         <NetworkBanner />
