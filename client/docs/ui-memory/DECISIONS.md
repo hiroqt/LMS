@@ -1224,3 +1224,29 @@ opens every item with router state `moduleOrigin(<module title>)` (`hooks/useMod
 history, so Back/Forward do not pile up. Opened any other way (a link, search, Tasks, the class
 tabs) Back is unchanged, and so is a material reached with Previous or Next, where one step back is not the module. The `submodules` spec's "opened by URL" checks now leave the page before
 reopening it (see L-115). Check: `submodules` (material and assessment from a module page).
+
+### D-078 · Class tools: idle sign-out, announcements to several sections, preview extras, class reports
+`2026-11-29` · hiro (user request, approved plan) · scope: student, instructor, shared, server · confidence: high
+Four requests, each checked against `main` and decided by the user before any code changed. Plan:
+`docs/CLASS_TOOLS_PLAN.md`. Closing schoolwork (D-036, D-054) and material previews (D-067) were
+already built and are not part of it.
+- **Sign-in and idle sign-out (Student and Instructor; Admin unchanged).**
+  - Those workspaces open only after `/login`, and the profile menu gets Sign out.
+  - After 4 minutes without activity, a dialog warns of sign-out in 60 seconds, with Stay
+    signed in. At 5 minutes, every LMS tab goes to `/login` with the reason.
+  - Mouse, click, key, scroll, and touch count as activity, shared across tabs. A live meeting,
+    or waiting for one to start, never times out.
+  - Client only until real accounts exist (D-032 still applies on the server).
+- **Announcements:** the New announcement form posts to any ticked current classes of the
+  instructor. Each class gets its own copy, saved all or none.
+- **Materials:** Make preview for an Office file without one; `.doc`, `.xls`, and `.ppt` are accepted
+  for materials, refused with macros or a password, and converted to PDF like the others.
+  LibreOffice stays off the user's machine.
+- **Reports:** a Reports tab in each class, instructor only.
+  - Shows scores per assessment, completion, students at risk, attendance, and a comparison
+    with the instructor's other sections.
+  - At risk means below the passing score, 2 or more missing works, or under 80% attendance.
+  - Has SVG charts with tables, CSV, and a print layout, and uses the Gradebook's rules.
+- Alternatives rejected by the user: no warning before the sign-out, pausing the timer in
+  exams, same-subject-only announcements, and a Reports page in the sidebar.
+
