@@ -4,7 +4,7 @@ import { PageHeader } from "../../../shared/layout/PageHeader";
 import { FilterChip, FilterChipGroup } from "../../../shared/ui/FilterChip";
 import { EmptyState } from "../../../shared/ui/EmptyState";
 import { courseCode } from "../api/catalog";
-import { isTaskStatus, taskGroups, type TaskStatus } from "../api/selectors";
+import { assessmentGrade, isTaskStatus, taskGroups, type TaskStatus } from "../api/selectors";
 import { AssessmentRow } from "../components/AssessmentRow";
 import { useWorkspace } from "../hooks/useWorkspace";
 import { studentPaths } from "../paths";
@@ -73,6 +73,7 @@ export default function TasksPage() {
                           courseCode={course ? courseCode(course) : undefined}
                           completed={completed.includes(item.id)}
                           missing={group.status === "Missing"}
+                          score={assessmentGrade(catalog, item)}
                           onOpen={() => navigate(studentPaths.assessment(item.id))}
                         />
                       </li>

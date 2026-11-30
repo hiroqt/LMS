@@ -10,6 +10,7 @@ import { BackLink } from "../../../shared/components/BackLink";
 import { ClassDiscussion, PrivateComments } from "../../../shared/components/discussion/Comments";
 import { toneFor } from "../../../shared/lib/tones";
 import { AssessmentTypeIcon } from "../components/visuals";
+import { ScoreBanner } from "../components/ScoreBanner";
 import { workIsHandedIn } from "../api/work";
 import { AssignmentWork } from "../components/work/AssignmentWork";
 import { useMyWork } from "../hooks/useMyWork";
@@ -21,15 +22,28 @@ import { studentPaths } from "../paths";
 /** Instructor grade for an exam. New in the rebuilt UI (D-015): the classic UI had no way back to it. */
 function ExamGradeNote({ grade, points }: { grade: ExamGrade; points: number }) {
   return (
-    <section aria-labelledby="exam-grade" className="flex flex-col gap-1 rounded-card border border-success/30 bg-success-soft p-4">
-      <h2 id="exam-grade" className="m-0 flex items-center gap-2 font-sans text-card-title font-semibold text-success"><Check aria-hidden className="size-4" />Your grade</h2>
-      <p className="m-0 text-body-lg font-semibold text-ink">{grade.notHandedIn && "Not handed in · "}{grade.totalScore} / {points} points</p>
-      {grade.feedback && <p className="m-0 text-body text-ink">{grade.feedback}</p>}
-    </section>
+    <ScoreBanner
+      score={grade.totalScore}
+      maxPoints={points}
+      headingId="exam-grade"
+      notHandedIn={grade.notHandedIn}
+      feedback={grade.feedback}
+    />
   );
 }
 
 function ActivityStatus({ submission, points, excused }: { submission: ActivitySubmission; points: number; excused: boolean }) {
+  if (submission.grade !== null && submission.notHandedIn) {
+    return (
+      <ScoreBanner
+        score={submission.grade}
+        maxPoints={points}
+        headingId="activity-grade"
+        notHandedIn
+        feedback={submission.feedback}
+      />
+    );
+  }
   // Excused work is not graded for the student's average, so it is not "waiting for review" (D-062).
   const result = submission.grade !== null ? `${submission.grade} / ${points} points` : excused ? "Excused" : "Waiting for instructor review";
   return (

@@ -7,7 +7,7 @@ import { formatDue } from "../../../shared/lib/format";
 import { Button } from "../../../shared/ui/Button";
 import { Card } from "../../../shared/ui/Card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../../../shared/ui/Tabs";
-import { courseModules, dueSoon } from "../api/selectors";
+import { assessmentGrade, courseModules, dueSoon } from "../api/selectors";
 import type { Course, StudentCatalog } from "../api/types";
 import { AssessmentRow } from "../components/AssessmentRow";
 import { ListSearch } from "../components/ListSearch";
@@ -128,7 +128,7 @@ function Classwork({ course, catalog, completed, courseIndex }: { course: Course
           {shownWork.length ? (
             <ul className="m-0 flex list-none flex-col gap-3 p-0">
               {shownWork.map((item) => (
-                <li key={item.id}><AssessmentRow item={item} courseIndex={courseIndex} completed={completed.includes(item.id)} onOpen={() => navigate(studentPaths.assessment(item.id))} /></li>
+                <li key={item.id}><AssessmentRow item={item} courseIndex={courseIndex} completed={completed.includes(item.id)} score={assessmentGrade(catalog, item)} onOpen={() => navigate(studentPaths.assessment(item.id))} /></li>
               ))}
             </ul>
           ) : (
