@@ -31,7 +31,7 @@ Spec: ✔ covered · ✖ not yet covered (add before rebuilding)
 | TW | "Due this week" count in Tasks & Assessments → Tasks | ✔ `shell` TW | ✅ |
 | CL, CL1, CL2 | Class opens on Stream; all tabs | ✔ `student-flow` CL → CL2 | ✅ |
 | STREAM → MD | Open material from Stream | ✔ `student-flow` STREAM → MD | ✅ |
-| MAT | Materials grouped by module and submodule; type filter; By module / Newest first; search; a material page with preview, file details, Download, Previous and Next (D-067) | ✔ `materials` | ✅ |
+| MAT | Materials grouped by module and submodule; type filter; By module / Newest first / My folders (D-083, Vitest `MaterialList.test.tsx`); search; a material page with preview, file details, Download, Previous and Next (D-067) | ✔ `materials` | ✅ |
 | PEOPLE | Roster search | ✖ (tab reachable only) | ✅ |
 | CL-AT | Attendance tab: own % per month; empty state (D-035) | ✔ `attendance` AT → CL-AT | ✅ |
 | CL-MT | Live now banner → Join meeting → pre-join (mic off to start; a right the instructor hasn't given says why) → in the meeting with the instructor → Leave → Back to class; waiting until the instructor starts; Meetings tab read-only; 320px and axe (D-072) | ✔ `meetings` MT → CL-MT | ✅ |
@@ -40,7 +40,7 @@ Spec: ✔ covered · ✖ not yet covered (add before rebuilding)
 | CL-MT: blur | Blur background on the pre-join screen and in More, kept into the meeting; no request leaves the LMS (D-072) | ✔ `meetings` | ✅ |
 | Dashboards: meetings | Student and instructor dashboards list live and coming meetings only when there are any; a live row joins, a coming one opens the class's Meetings tab (D-072) | ✔ `meetings` | ✅ |
 | CL-MT: in the meeting | Chat both ways (links, unread count, "being saved"), a raised hand first in People, a reaction on the tile and announced, a shared screen filling the stage, pin, Speaker view, Data saver pausing video, chat as a sheet on a phone at 320px; axe (D-072) | ✔ `meetings` | ✅ |
-| CLOSED | Closed activity: Closed, no hand-in or start; Not handed in grade (D-036) | ✔ `close-activities` CLOSE → CLOSED | ✅ |
+| CLOSED | Closed activity: Closed, no hand-in or start; Not handed in grade, shown as a score panel (D-036, D-082) | ✔ `close-activities` CLOSE → CLOSED | ✅ |
 | MODS | Modules tab: one button per module; each opens the module's own page (`/student/classes/:id/modules/:moduleId`) with four columns, Assessments, Activities, Assignments, Materials, grouped by submodule, and a Submodules card of closed submodules that show their items when clicked, empty ones included; item opens, and its Back returns to the module page (D-077); **Back to modules** returns to the Modules tab (D-073) | ✔ `submodules` | ✅ |
 | CW | Classwork filter | ✖ | ✅ |
 | AD | Assessment details | ✔ `student-flow` | ✅ |

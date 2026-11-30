@@ -74,7 +74,10 @@ test.describe("Close an activity @all", () => {
     await page.getByRole("combobox", { name: "Choose demo student" }).selectOption({ label: "Jamie Lee" });
     await expect(page.getByRole("heading", { level: 1, name: /Jamie/ })).toBeVisible();
     await page.goto(`/student/assessments/${id}`);
-    await expect(page.getByText("Not handed in · 0 / 10 points")).toBeVisible();
+    // The grade is a score panel (D-082): "Not handed in", then 0 of 10 points.
+    const grade = page.getByRole("region", { name: "Your grade" });
+    await expect(grade).toContainText("Not handed in");
+    await expect(grade.getByRole("progressbar", { name: "Score 0 out of 10 points" })).toBeVisible();
     await expect(page.getByRole("button", { name: /^(Turn in|Choose files|Take back)/ })).toHaveCount(0);
   });
 

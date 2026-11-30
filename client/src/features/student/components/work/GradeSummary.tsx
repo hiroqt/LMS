@@ -3,6 +3,7 @@ import type { Submission } from "../../../../shared/api/overview";
 import { chosenLevels, type Rubric } from "../../../../shared/api/rubrics";
 import { RubricView } from "../../../../shared/components/assignment/RubricView";
 import { gradeSum } from "../../api/work";
+import { ScoreMeter } from "../ScoreBanner";
 
 export interface GradeSummaryProps {
   /** The handed-in version the grade belongs to. */
@@ -21,8 +22,11 @@ export function GradeSummary({ work, rubric }: GradeSummaryProps) {
   if (!sum) return null;
   const showRubric = rubric && work.rubricScores.length > 0;
   return (
-    <section aria-labelledby="your-grade" className="flex flex-col gap-3 rounded-control border border-line p-4">
-      <h3 id="your-grade" className="m-0 flex items-center gap-2 font-sans text-card-title font-semibold"><Award aria-hidden className="size-4 text-primary-700" />Your grade</h3>
+    <section aria-labelledby="your-grade" className="flex flex-col gap-3 rounded-control border border-success/40 bg-success-soft/50 p-4">
+      <h3 id="your-grade" className="m-0 flex items-center gap-2 font-sans text-card-title font-semibold text-success">
+        <Award aria-hidden className="size-4" />Your grade
+      </h3>
+      {work.score !== null && <ScoreMeter score={work.score} maxPoints={work.maxPoints} />}
       <dl className="m-0 flex flex-col gap-1 text-body">
         {sum.lines.map((line) => (
           <div key={line.label} className="flex flex-wrap gap-x-2">
