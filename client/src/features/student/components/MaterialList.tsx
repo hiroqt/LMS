@@ -1,4 +1,4 @@
-import { CalendarArrowDown, FolderTree } from "lucide-react";
+import { CalendarArrowDown, Folder, FolderTree } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { fileKindLabel, formatBytes } from "../../../shared/api/assignments";
@@ -7,13 +7,16 @@ import { FileTypeIcon } from "../../../shared/components/files/FileTypeIcon";
 import { IconTile, ListRow, RowList } from "../../../shared/components/ListRow";
 import { SectionHeading } from "../../../shared/components/SectionHeading";
 import { usePersistentState } from "../../../shared/hooks/usePersistentState";
+import { Badge } from "../../../shared/ui/Badge";
 import { EmptyState } from "../../../shared/ui/EmptyState";
 import { FilterChip, FilterChipGroup } from "../../../shared/ui/FilterChip";
 import { SegmentedControl } from "../../../shared/ui/SegmentedControl";
 import { materialsByModule, newestFirst } from "../api/selectors";
 import type { Course, Material, StudentCatalog } from "../api/types";
+import { useMaterialFolders } from "../hooks/useMaterialFolders";
 import { studentPaths } from "../paths";
 import { ListSearch } from "./ListSearch";
+import { FolderView } from "./MaterialFolders";
 
 /** "Study guide · PDF · 1.2 MB · Nov 12", or "… · No file · …" */
 function materialFacts(item: Material): string {
@@ -22,37 +25,43 @@ function materialFacts(item: Material): string {
 }
 
 /** Materials as rows: the whole row opens the material (C-015). */
-export function MaterialRows({ materials, label }: { materials: readonly Material[]; label: string }) {
+export function MaterialRows({ materials, label, folderNames }: { materials: readonly Material[]; label: string; folderNames?: Record<string, string> }) {
   const navigate = useNavigate();
   return (
     <RowList label={label}>
-      {materials.map((item) => (
-        <ListRow
-          key={item.id}
-          lead={<IconTile tone="bg-info-soft text-info"><FileTypeIcon type={item.file?.type ?? "text"} /></IconTile>}
-          title={item.title}
-          meta={materialFacts(item)}
-          onOpen={() => navigate(studentPaths.material(item.id))}
-        />
-      ))}
+      {materials.map((item) => {
+        const folderName = folderNames?.[item.id];
+        return (
+          <ListRow
+            key={item.id}
+            lead={<IconTile tone="bg-info-soft text-info"><FileTypeIcon type={item.file?.type ?? "text"} /></IconTile>}
+            title={item.title}
+            meta={materialFacts(item)}
+            trail={folderName ? <Badge tone="brand">{folderName}</Badge> : undefined}
+            onOpen={() => navigate(studentPaths.material(item.id))}
+          />
+        );
+      })}
     </RowList>
   );
 }
 
-type Order = "module" | "newest";
+type Order = "module" | "newest" | "folders";
 const ORDERS = [
   { value: "module", label: "By module", icon: <FolderTree aria-hidden />, iconOnlyOnPhone: false },
   { value: "newest", label: "Newest first", icon: <CalendarArrowDown aria-hidden />, iconOnlyOnPhone: false },
+  { value: "folders", label: "My folders", icon: <Folder aria-hidden />, iconOnlyOnPhone: false },
 ] as const;
 
 /**
- * A class's materials (D-067): grouped by module, then submodule, in the instructor's order, or
- * newest first; narrowed by resource type and by a search of titles, descriptions, and file names.
+ * A class's materials (D-067): grouped by module, newest first, or organized into the student's
+ * personal folders; narrowed by resource type and by a search of titles, descriptions, and file names.
  */
 export function ClassMaterials({ course, catalog }: { course: Course; catalog: StudentCatalog }) {
   const [query, setQuery] = useState("");
   const [kind, setKind] = useState("all");
   const [order, setOrder] = usePersistentState<Order>("tmcc-student-materials-order", "module");
+  const { folders, assignments, addFolder, renameFolder, deleteFolder, moveMaterial, addMaterialsToFolder } = useMaterialFolders(course.id);
   const all = catalog.materials.filter((item) => item.courseId === course.id);
   const kinds = [...new Set(all.map((item) => item.kind))];
   const q = query.trim().toLowerCase();
@@ -60,6 +69,12 @@ export function ClassMaterials({ course, catalog }: { course: Course; catalog: S
     (kind === "all" || item.kind === kind) && (!q || `${item.title} ${item.kind} ${item.summary} ${item.file?.name ?? ""}`.toLowerCase().includes(q));
   const shown = all.filter(matches);
   const groups = materialsByModule({ modules: catalog.modules, materials: shown }, course.id);
+  const folderById = new Map(folders.map((folder) => [folder.id, folder.name]));
+  const materialFolderNames: Record<string, string> = {};
+  for (const [materialId, folderId] of Object.entries(assignments)) {
+    const folderName = folderById.get(folderId);
+    if (folderName) materialFolderNames[materialId] = folderName;
+  }
 
   return (
     <div className="flex flex-col gap-4">
@@ -90,9 +105,21 @@ export function ClassMaterials({ course, catalog }: { course: Course; catalog: S
         <EmptyState illustration={reading} title="No materials found." />
       ) : shown.length === 0 ? (
         <p className="m-0 rounded-card border border-dashed border-line-strong p-4 text-body text-muted">No materials found.</p>
+      ) : order === "folders" ? (
+        <FolderView
+          allMaterials={all}
+          shownMaterials={shown}
+          folders={folders}
+          assignments={assignments}
+          onCreateFolder={addFolder}
+          onRenameFolder={renameFolder}
+          onDeleteFolder={deleteFolder}
+          onMoveMaterial={moveMaterial}
+          onSetFolderMaterials={addMaterialsToFolder}
+        />
       ) : order === "newest" ? (
         <div className="rounded-card border border-line bg-surface px-3">
-          <MaterialRows materials={newestFirst(shown)} label="Materials, newest first" />
+          <MaterialRows materials={newestFirst(shown)} label="Materials, newest first" folderNames={materialFolderNames} />
         </div>
       ) : (
         groups.map((group) => (
@@ -101,11 +128,11 @@ export function ClassMaterials({ course, catalog }: { course: Course; catalog: S
               {group.title}
               <span className="text-body font-normal text-muted">{count(group.materials.length + group.submodules.reduce((sum, sub) => sum + sub.materials.length, 0))}</span>
             </h3>
-            {group.materials.length > 0 && <MaterialRows materials={group.materials} label={`Materials in ${group.title}`} />}
+            {group.materials.length > 0 && <MaterialRows materials={group.materials} label={`Materials in ${group.title}`} folderNames={materialFolderNames} />}
             {group.submodules.map((sub) => (
               <section key={sub.id} aria-labelledby={`materials-${sub.id}`} className="flex flex-col gap-1 border-t border-line pt-3 sm:pl-4">
                 <h4 id={`materials-${sub.id}`} className="m-0 font-sans text-body-lg font-semibold">{sub.title}</h4>
-                <MaterialRows materials={sub.materials} label={`Materials in ${sub.title}`} />
+                <MaterialRows materials={sub.materials} label={`Materials in ${sub.title}`} folderNames={materialFolderNames} />
               </section>
             ))}
           </section>

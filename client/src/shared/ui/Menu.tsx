@@ -2,17 +2,24 @@ import { DropdownMenu as Primitive } from "radix-ui";
 import type { ComponentProps } from "react";
 import { cn } from "../lib/cn";
 
-export const Menu = Primitive.Root;
+/**
+ * Non-modal by default so opening a menu does not lock body scroll and shift
+ * page layout on platforms with visible scrollbars.
+ */
+export function Menu({ modal = false, ...props }: ComponentProps<typeof Primitive.Root>) {
+  return <Primitive.Root modal={modal} {...props} />;
+}
 export const MenuTrigger = Primitive.Trigger;
 export const MenuGroup = Primitive.Group;
 
 /** Dropdown menu with roving focus, typeahead, and Esc to close. */
-export function MenuContent({ className, sideOffset = 8, align = "end", ...props }: ComponentProps<typeof Primitive.Content>) {
+export function MenuContent({ className, sideOffset = 8, align = "end", collisionPadding = 12, ...props }: ComponentProps<typeof Primitive.Content>) {
   return (
     <Primitive.Portal>
       <Primitive.Content
         sideOffset={sideOffset}
         align={align}
+        collisionPadding={collisionPadding}
         className={cn("z-50 min-w-56 rounded-card border border-line bg-surface p-1.5 font-sans text-ink shadow-popover", className)}
         {...props}
       />
