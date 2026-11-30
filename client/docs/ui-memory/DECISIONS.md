@@ -1322,3 +1322,29 @@ from 320px to 2560px and Student phone Log out. `e2e/global-setup.ts` also warms
 - The context menu is blocked in answer fields too, so the browser's spelling suggestions are not
   offered there. Paste still works.
 - Check: `QuizPage.test.tsx`. No journey changed.
+
+### D-082 · A graded piece of work shows its score as a panel, and lists show the points
+`2026-11-30` · saheejuu2 (PR #103) · scope: student · confidence: medium
+- **Detail page:** an exam's grade, and an activity graded "not handed in", is a `ScoreBanner`: the
+  score in large numerals, "/ N points", the percent, a progress bar named "Score S out of N
+  points", and the feedback. A handed-in assignment's `GradeSummary` gets the same `ScoreMeter`.
+  "Not handed in" is a badge in a warning-toned panel.
+- **Lists:** a graded row in Classwork and Tasks shows "S/N points" beside its title instead of
+  Submitted. On a module page, graded items are tinted green with a Graded mark.
+- **Journey changed:** `close-activities` CLOSE → CLOSED read "Not handed in · 0 / 10 points" as
+  one line of text. It now checks the "Your grade" region for "Not handed in" and the progress bar
+  "Score 0 out of 10 points".
+
+### D-083 · Students can keep class materials in personal folders, on this device
+`2026-11-30` · saheejuu2 (PR #104) · scope: student, shared/ui · confidence: medium
+- **Where:** the Materials tab gets a third order, **My folders**. It has folders per class, Add
+  materials, an Organize menu per material (move, create and move, remove), Rename, and Delete
+  (the materials stay). A material page has **Save to folder**. The other orders show a
+  material's folder as a badge.
+- **Storage:** folders live in this browser only (`localStorage`, key
+  `tmcc-student-material-folders:<student>:<class>`), not in the LMS API (D-032). They don't follow
+  the student to another device. Moving them to the server is a later step.
+- **Phones:** the three order buttons are icons below `sm`, each still named, because three
+  labels overflow a 320px screen (`materials` 320px check).
+- **Menus** (`shared/ui/Menu`) are non-modal by default, with 12px collision padding, so opening
+  one doesn't lock the page's scroll or shift its layout.

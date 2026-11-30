@@ -16,7 +16,7 @@
 | `src/shared/ui/Field.tsx` | `Field`, `Input`, `Textarea`, `Select` |
 | `src/shared/ui/FilterChip.tsx` | `FilterChipGroup`, `FilterChip` |
 | `src/shared/ui/IconButton.tsx` | `IconButton` |
-| `src/shared/ui/Menu.tsx` | `MenuContent`, `MenuItem`, `MenuLabel`, `MenuSeparator`, `Menu`, `MenuTrigger`, `MenuGroup` |
+| `src/shared/ui/Menu.tsx` | `Menu`, `MenuContent`, `MenuItem`, `MenuLabel`, `MenuSeparator`, `MenuTrigger`, `MenuGroup` |
 | `src/shared/ui/Popover.tsx` | `PopoverContent`, `Popover`, `PopoverTrigger`, `PopoverClose` |
 | `src/shared/ui/SegmentedControl.tsx` | `SegmentedControl` |
 | `src/shared/ui/Skeleton.tsx` | `Skeleton`, `SkeletonGroup` |
@@ -220,8 +220,10 @@
 | `src/features/student/components/ClassCard.tsx` | `ClassCard` |
 | `src/features/student/components/ClassList.tsx` | `ClassList` |
 | `src/features/student/components/ListSearch.tsx` | `ListSearch` |
+| `src/features/student/components/MaterialFolders.tsx` | `FolderNameDialog`, `FolderView` |
 | `src/features/student/components/MaterialList.tsx` | `MaterialRows`, `ClassMaterials` |
 | `src/features/student/components/SaveStatusNote.tsx` | `SaveStatusNote` |
+| `src/features/student/components/ScoreBanner.tsx` | `ScoreMeter`, `ScoreBanner` |
 | `src/features/student/components/visuals.tsx` | `AssessmentTypeIcon` |
 | `src/features/student/components/work/AssignmentWork.tsx` | `AssignmentWork` |
 | `src/features/student/components/work/DraftEditor.tsx` | `DraftEditor` |
