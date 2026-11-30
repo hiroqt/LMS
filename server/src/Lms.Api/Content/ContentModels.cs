@@ -18,6 +18,9 @@ public sealed record MaterialFileDto(long Id, string Name, string ContentType, s
 public sealed record MaterialDto(long Id, long ModuleId, string Title, string Kind, string? Description,
     string? FileName, string? FileType, string? FileSize, string Status, DateTime CreatedAt, MaterialFileDto? File = null);
 
+/// <summary>Whether the server can make PDF copies of Office files (D-078).</summary>
+public sealed record PreviewSupport(bool Enabled);
+
 public sealed record AnnouncementDto(long Id, string Title, string Message, string Status, DateTime PublishedAt, string? PostedBy);
 
 public sealed record MyClass(string Id, string ScheduleId, int SubjectId, string? SubjectCode, string SubjectName,
@@ -34,6 +37,11 @@ public sealed record MaterialCreate(long ModuleId, string? Title, string? Kind, 
 /// <summary>Only the sent fields change. <c>ModuleId</c> moves the material to another module or submodule of the same class.</summary>
 public sealed record MaterialUpdate(string? Title, string? Kind, string? Description, string? Status, long? ModuleId = null);
 public sealed record AnnouncementCreate(string? Title, string? Message);
+
+/// <summary>One announcement to several of the instructor's classes (D-078): a copy in each.</summary>
+public sealed record AnnouncementBatchCreate(IReadOnlyList<string?>? ClassIds, string? Title, string? Message);
+public sealed record PostedAnnouncement(string ClassId, AnnouncementDto Announcement);
+public sealed record PostedAnnouncements(IReadOnlyList<PostedAnnouncement> Items);
 public sealed record AnnouncementUpdate(string? Status);
 
 public static class ContentRules
@@ -45,6 +53,8 @@ public static class ContentRules
     public const int DescriptionMax = 10_000;
     public const int AnnouncementTitleMax = 120;
     public const int AnnouncementMessageMax = 1_200;
+    /// <summary>The most classes one announcement goes to at once (D-078).</summary>
+    public const int AnnouncementClassesMax = 20;
     public const int DefaultPageSize = 50;
     public const int MaxPageSize = 200;
 

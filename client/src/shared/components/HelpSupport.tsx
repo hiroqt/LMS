@@ -15,7 +15,7 @@ export function HelpSupport({ collapsed = false }: { collapsed?: boolean }) {
           {[
             ["Where is my work saved?", "On this device, as you answer. It keeps saving if your connection drops."],
             ["Answering quizzes from a keyboard", "Press 1–4 to pick an answer, and use Previous and Next to move between questions."],
-            ["Switching workspace", "Open your profile menu in the top bar and choose Student, Instructor, or Admin."],
+            ["Switching workspace", "Log out, then sign in with an account that has the other workspace."],
             ["Something looks wrong?", "Ask your instructor in class, or tell the school's LMS administrator what you were doing when it happened."],
           ].map(([question, answer]) => (
             <div key={question} className="flex flex-col gap-0.5">

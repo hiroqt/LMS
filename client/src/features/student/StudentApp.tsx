@@ -1,9 +1,12 @@
-import { BookOpen, CalendarDays, CloudOff, House, ListChecks, Megaphone, Search } from "lucide-react";
+import { BookOpen, CalendarDays, CloudOff, House, ListChecks, LogOut, Megaphone, Search } from "lucide-react";
 import { HelpSupport } from "../../shared/components/HelpSupport";
+import { IdleSignOut } from "../../shared/components/IdleSignOut";
+import { LogoutButton } from "../../shared/components/LogoutButton";
+import { endSession } from "../../shared/session/session";
 import { lazy, Suspense, useMemo, useState } from "react";
 import { matchPath, Navigate, Route, Routes, useLocation, useNavigate, useParams } from "react-router";
 import { NotificationsPopover } from "../../shared/components/NotificationsPopover";
-import { ProfileMenu } from "../../shared/components/ProfileMenu";
+import { ProfileSummary } from "../../shared/components/ProfileSummary";
 import { TopbarSearch } from "../../shared/components/TopbarSearch";
 import { AppShell, type NavItem } from "../../shared/layout/AppShell";
 import { SidebarGroup } from "../../shared/layout/SidebarGroup";
@@ -37,10 +40,6 @@ const QuizPage = lazy(() => import("./pages/QuizPage"));
 const ResultPage = lazy(() => import("./pages/ResultPage"));
 const MaterialPage = lazy(() => import("./pages/MaterialPage"));
 const NewsPage = lazy(() => import("./pages/NewsPage"));
-
-export interface RoleAppProps {
-  onNavigateRole: (role: string) => void;
-}
 
 // "Main navigation" and "My classes" keep the classic landmark names (D-013).
 const nav: NavItem[] = [
@@ -89,8 +88,10 @@ function MeetingDetailsRoute() {
   );
 }
 
-function Workspace({ onNavigateRole }: RoleAppProps) {
+function Workspace() {
   const navigate = useNavigate();
+  // Log out ends the session in every tab; IdleSignOut then opens /login (D-078, D-080).
+  const handleLogout = () => endSession("manual");
   const location = useLocation();
   const { catalog, completed, now } = useWorkspace();
 
@@ -176,7 +177,12 @@ function Workspace({ onNavigateRole }: RoleAppProps) {
           mobileNav="bottom"
           pageKey={location.pathname}
           sidebarExtra={myClasses}
-          sidebarFooter={(collapsed) => <HelpSupport collapsed={collapsed} />}
+          sidebarFooter={(collapsed) => (
+            <>
+              <HelpSupport collapsed={collapsed} />
+              <LogoutButton collapsed={collapsed} onLogout={handleLogout} />
+            </>
+          )}
           topbarActions={
             <>
               <div className="hidden w-80 md:block">{search}</div>
@@ -194,7 +200,9 @@ function Workspace({ onNavigateRole }: RoleAppProps) {
                 items={dueSoon(catalog.assessments, completed, now).map((item) => ({ id: item.id, title: item.title, meta: `Due ${formatDue(item.dueAt)}` }))}
                 onSelect={(item) => navigate(studentPaths.assessment(item.id))}
               />
-              <ProfileMenu name={catalog.me.name} subtitle={STUDENT_SUBTITLE} currentRole="student" onSwitchRole={onNavigateRole} />
+              <ProfileSummary name={catalog.me.name} subtitle={STUDENT_SUBTITLE} />
+              {/* Below lg Student has a bottom bar and no sidebar, so Log out lives here (D-080). */}
+              <IconButton label="Log out" className="lg:hidden" onClick={handleLogout}><LogOut /></IconButton>
             </>
           }
         >
@@ -255,7 +263,17 @@ function Gate({ query, label }: { query: { isError: boolean; error: unknown; ref
 }
 
 /** Root of the Student UI. Data comes from the LMS API (D-032). */
-export default function StudentApp(props: RoleAppProps) {
+/** The workspace, signed out after 5 minutes without activity (D-078), loading states included. */
+export default function StudentApp() {
+  return (
+    <>
+      <IdleSignOut />
+      <StudentWorkspace />
+    </>
+  );
+}
+
+function StudentWorkspace() {
   const people = useStudentPeople();
   const [chosen, setChosen] = useState(remembered);
   const students = people.data?.students ?? [];
@@ -283,7 +301,7 @@ export default function StudentApp(props: RoleAppProps) {
   return (
     <Toaster>
       <StudentSessionContext.Provider value={session}>
-        <Workspace {...props} />
+        <Workspace />
       </StudentSessionContext.Provider>
     </Toaster>
   );

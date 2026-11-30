@@ -1224,3 +1224,101 @@ opens every item with router state `moduleOrigin(<module title>)` (`hooks/useMod
 history, so Back/Forward do not pile up. Opened any other way (a link, search, Tasks, the class
 tabs) Back is unchanged, and so is a material reached with Previous or Next, where one step back is not the module. The `submodules` spec's "opened by URL" checks now leave the page before
 reopening it (see L-115). Check: `submodules` (material and assessment from a module page).
+
+### D-078 · Class tools: idle sign-out, announcements to several sections, preview extras, class reports
+`2026-11-29` · hiro (user request, approved plan) · scope: student, instructor, shared, server · confidence: high
+Four requests, each checked against `main` and decided by the user before any code changed. Plan:
+`docs/CLASS_TOOLS_PLAN.md`. Closing schoolwork (D-036, D-054) and material previews (D-067) were
+already built and are not part of it.
+- **Sign-in and idle sign-out (Student and Instructor; Admin unchanged).**
+  - Those workspaces open only after `/login`, and the profile menu gets Sign out.
+  - After 4 minutes without activity, a dialog warns of sign-out in 60 seconds, with Stay
+    signed in. At 5 minutes, every LMS tab goes to `/login` with the reason.
+  - Mouse, click, key, scroll, and touch count as activity, shared across tabs. A live meeting,
+    or waiting for one to start, never times out.
+  - Client only until real accounts exist (D-032 still applies on the server).
+- **Announcements:** the New announcement form posts to any ticked current classes of the
+  instructor. Each class gets its own copy, saved all or none.
+- **Materials:** Make preview for an Office file without one; `.doc`, `.xls`, and `.ppt` are accepted
+  for materials, refused with macros or a password, and converted to PDF like the others.
+  LibreOffice stays off the user's machine.
+- **Reports:** a Reports tab in each class, instructor only.
+  - Shows scores per assessment, completion, students at risk, attendance, and a comparison
+    with the instructor's other sections.
+  - At risk means below the passing score, 2 or more missing works, or under 80% attendance.
+  - Has SVG charts with tables, CSV, and a print layout, and uses the Gradebook's rules.
+- Alternatives rejected by the user: no warning before the sign-out, pausing the timer in
+  exams, same-subject-only announcements, and a Reports page in the sidebar.
+- **Journeys that changed (PR 1):** browser tests start signed in (`e2e/fixtures.ts`).
+  `class-view` "fill it when nothing is due" jumps the clock a month; the student is signed out
+  by then, so the spec signs in again (`signInAgain`) before checking the dashboard.
+
+
+### D-079 · A material's file is a card that opens a full-screen viewer
+`2026-11-29` · hiro (user request) · scope: student, instructor, shared · confidence: high
+Asked to make viewing a material "similar to Google Classroom". The user chose each part:
+the file as a card that opens a viewer, a dark viewer, every control offered, and one file per
+material. **Supersedes D-067's inline preview**: its "Previews" bullet, and the 5 MB tap on the
+page.
+- **The page** reads like a class stream item: the path and title, who added it and when, what
+  the instructor wrote, then the file as a card, then the class comments.
+  - **The card** shows a picture of the file (the first page of a PDF or of an Office file's PDF
+    copy, the image, or the start of the text), then its name, type and size. "No preview" is
+    added for an Office file without a copy.
+  - **Pictures** load by themselves up to 5 MB, and not with data saver on. Otherwise the card
+    shows the file type's icon.
+  - **The side column** holds the private comments, and for instructors the File panel (Download,
+    Replace, Remove, Make preview, Archive, Delete).
+- **The viewer** (`FileViewer`) is a full-screen dialog on the dark `ink` backdrop.
+  - **The top bar:** Close (or Esc; focus returns to the card), the file's name and type, Print, Download (the original), and Open in a new tab.
+  - **The bottom bar:** Page X of Y with previous and next page, then zoom out, Fit, and zoom in
+    (also the + − 0 keys).
+  - **Loading:** the file loads when the viewer opens, since opening is the person asking for it.
+- **PDFs, and Office files' PDF copies, are drawn by pdf.js on every device** in the viewer, so
+  zoom and pages behave the same everywhere. This replaces the computers' own PDF viewer in a
+  frame, so computers now download the pdf.js chunk too, as phones already did. A fitted page is
+  at most 880px wide.
+- **Journeys that changed:** `materials` and `student-flow` (STREAM → MD → MAT) open the card and
+  check the pages, picture, text, and Download inside the viewer. The 5 MB journey now checks that
+  nothing loads until the viewer opens.
+
+### D-080 · `/` lands on sign-in; the sign-in page is centered on green without the college panel; Log out replaces the workspace switcher
+`2026-11-30` · saheejuu2 (user request) · scope: auth, router, shared, e2e · confidence: high
+Supersedes the page layout of D-045 and D-049–D-053.
+- **Landing:** a URL that names no workspace (`/`, `/index.html`, the base path) redirects to
+  `/login` (`isLanding` in `app/router/roles.ts`). Every URL that names a role, including
+  `/student`, still opens that workspace (D-004), once signed in where D-078 asks for it. The build also writes `login.html`.
+- **Sign-in page:** the right-side college panel (`CollegePanel`, `ProfileBillboard`,
+  `CollegeProfileDialog`, `CoreValueList`, `SocialIcons`, `useRotation`) is removed; `collegeProfile.ts`
+  keeps only `COLLEGE_NAME`. `/login` is the brand and form in one flat white card (`max-w-md`)
+  centered on the LMS green background (`bg-primary-800`), with `text-primary-100` copyright text
+  underneath. A phone held sideways (`landscape-short`: landscape, at most 32rem tall, at least
+  34rem wide) gets a wider card (`max-w-3xl`) with the brand, heading, and Demo accounts beside
+  the form so `844×390` and `640×360` fit without scrolling.
+- **Log out and the profile:** there is no workspace switcher. The top-right profile is
+  `ProfileSummary` (initials, plus name and subtitle from xl up); it is not a button. Log out
+  (`LogoutButton`) is in the sidebar/drawer footer of every workspace and returns to `/login`,
+  where another workspace is chosen by signing in. Student below lg has no sidebar, so its top
+  bar has a Log out icon button there. The sidebar nav and phone drawer nav scroll so Log out
+  stays on screen without scrolling (L-122).
+- **With D-078 (merged together):** Log out ends the shared session (`endSession`), so every
+  open Student and Instructor tab goes to `/login`, which says "You signed out." In Instructor it
+  goes through the unsaved-changes check first. Admin opens without signing in, as before, but its
+  Log out ends the session too. This replaces D-078's Sign out in the profile menu, which is gone.
+- **Demo sign-in:** the Demo accounts (`student@`, `instructor@`, `admin@tmcc.edu.ph`) open one
+  workspace each; `alex@example.com` opens all three with any password. D-078's session keeps
+  the workspaces of the account that signed in, so a Student account can't open `/instructor`.
+Journeys changed: `routing` and `shell` ROLE switch workspace through Log out and sign-in;
+`new-shell` checks the profile opens nothing; `login` checks portrait and landscape viewports
+from 320px to 2560px and Student phone Log out. `e2e/global-setup.ts` also warms `/login`.
+
+### D-081 · No copying while an assessment attempt is open
+`2026-11-30` · saheejuu2 (PR #101) · scope: student · confidence: medium
+- While a quiz or exam attempt is open (`QuizPage`), its text can't be selected (`select-none`;
+  answer inputs and text areas stay selectable). Copy, cut, the context menu, and Ctrl/Cmd + C, X
+  and A are blocked; A still works inside an answer field. Leaving the attempt removes the listeners.
+- It discourages copying questions out. It is not a security control: browser tools, screenshots,
+  and a second device get around it.
+- The context menu is blocked in answer fields too, so the browser's spelling suggestions are not
+  offered there. Paste still works.
+- Check: `QuizPage.test.tsx`. No journey changed.

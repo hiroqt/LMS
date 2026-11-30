@@ -896,3 +896,85 @@ Chromium treats a navigation to the current URL as a reload, which keeps `histor
 React Router's `location.state` survives it. D-073's "opened by URL" check for **Back to modules**
 passed only because both branches lead to the Modules tab. To test a page with no state, go to
 another page first (`/student`), then to the URL.
+
+### L-116 · Idle sign-out in the browser tests: sign in once per tab, and use the page's clock
+`2026-11-29` · hiro (D-078) · scope: tests, shared/session · confidence: high
+- **Signed in by default:** the fixture's init script writes `tmcc-session` the first time a tab
+  loads and marks the tab in `sessionStorage`. Writing it on every load would undo a sign-out on
+  the next `goto` or reload, so a spec could never see the sign-in check. `signedIn: false` turns
+  it off; `meetings` and `global-setup` add `signInOnce` to their own contexts.
+- **A clock jump signs out:** `setFixedTime` a month ahead makes the idle timer overdue, and it
+  fires at once, before any reload. Refreshing the record on reload in the fixture didn't help.
+  `class-view` now calls `signInAgain` after its jump (D-078).
+- **Requests time out on the page's clock:** `http.ts` aborts after 10 s with `setTimeout`, so a
+  big `runFor` cuts off any request in flight. A meeting's waiting page then closed, its hold on
+  the session ended, and the idle sign-out followed, all inside one 8-minute jump. Step the clock
+  (4 s) and let requests finish between steps.
+- **Two clocks:** a time worked out in Node (`Date.now()` passed to `page.evaluate`) is the real
+  date, a month after the suite's pinned clock, so "6 minutes ago" looked like the future. Work
+  out times inside the page.
+- **Exact idle times:** the installed clock keeps running in real time between steps, so "nothing
+  at 3:59" flaked by a second or two. `freezeAndMove` pauses it and moves the mouse. axe then
+  waits for timers of its own: `clock.resume()` before `expectNoAxeViolations`.
+
+### L-117 · Every demo instructor has one class, and every demo student is in every class
+`2026-11-29` · hiro (D-078) · scope: tests, demo data · confidence: high
+Demo mode (`DemoMode.SeedAsync`) gives each instructor one class and puts every demo student in
+every class, so "Post to" (several classes) can't be seen or tested in a browser there. Adding a
+demo class would add it to every student's views and counts. Multi-class features are tested
+with a component test and server tests. To see them live, use the stand-in ISMS
+(`isms-api/db`), where `EMP-0001` to `EMP-0004` each teach two current classes.
+
+### L-118 · Old Office files hide macros and passwords in format-specific places
+`2026-11-29` · hiro (D-078) · scope: server, files · confidence: medium
+A compound file (`.doc`, `.xls`, `.ppt`) has no content-type list to read, unlike `.docx`. There is
+no single place to look:
+- **Macros:** a VBA project is a storage (`Macros`, `_VBA_PROJECT_CUR`, `VBA`); Excel 4.0 macros
+  are a sheet type in the workbook's BOUNDSHEET records; a `.ppt` points to its VBA from a VBAInfo
+  record inside the "PowerPoint Document" stream.
+- **Passwords:** Word's FIB flag; Excel's FILEPASS record; PowerPoint's CryptSession record. An
+  encrypted `.docx` is a compound file too (`EncryptionInfo`).
+- **Tests:** `OldOfficeFiles` builds these files for the tests. Real files from LibreOffice are
+  checked only where it is installed (CI). `client/e2e/files/*.doc` were written with that builder.
+- **A record isn't the flag:** a `.ppt` may carry a VBAInfo record that says it has no macros
+  (`fHasMacros` 0). Counting the record itself refused a macro-free `.ppt` that LibreOffice saved in
+  CI. Read the flag. The CI test lists a refused file's entries, so the next surprise names itself.
+Confidence is medium: the checks follow the format documents, not a corpus of real macro files.
+
+### L-119 · A report must count what the gradebook counts, and print without the app around it
+`2026-11-29` · hiro (D-078) · scope: instructor, server, shared/layout · confidence: high
+- **One source:** the class report and the Gradebook both take each student's score from
+  `GradebookEndpoints.CountedScoresAsync`: late penalties applied, excused work left out, the
+  latest assignment grade, the highest exam attempt. Working any number out again in the report,
+  or in the browser, would let the two pages disagree.
+- **Due dates:** work with no due date counts as missing only once it is closed, and a
+  "not handed in" grade (D-036) counts both as a score and as missing.
+- **Printing:** `AppShell` hides its sidebar, top bar and bottom bar with `print:hidden` and drops
+  the sidebar's padding (`print:pl-0`). A page adds `print:hidden` to its own controls (the class
+  tabs, the report's buttons). Checked with `page.emulateMedia({ media: "print" })`.
+
+### L-120 · A card's visible words need a real space, and the dev build fetches twice
+`2026-11-29` · hiro (D-079) · scope: shared/materials, tests · confidence: high
+- **Spaces:** a file card's name and its "PDF · 5 KB" line are two blocks, so its text read
+  "loops.pdfPDF · 5 KB", and axe's label-in-name check failed against an `aria-label` with a
+  comma. A literal `{" "}` between the blocks, and a label that starts with exactly those words,
+  fixed both.
+- **Counting requests:** in the dev server, Strict Mode mounts the viewer twice, and React Query
+  cancels and refetches. A spec that counted exactly one file request saw two. Assert "none before
+  opening, some after" instead of an exact count.
+
+### L-121 · A new `viewer` object every render reset the meeting page
+`2026-11-29` · hiro (found by D-078's waiting-meeting journey) · scope: meet · confidence: high
+Both workspaces pass `viewer={{ id, role }}` to the meeting page, a new object on every render.
+`useMeetingRoom` read the meeting in an effect keyed on that object, so any re-render of the
+workspace (a refetch, the tab regaining focus) read it again and set the page back to the
+pre-join screen: a waiting student lost their place, and a connected one saw "Ready to join?".
+The hook now keys on `viewer.id` and `viewer.role`. Test: `useMeetingRoom.test.tsx` re-renders
+with an equal new object while connected.
+
+### L-122 · A long sidebar pushed Log out off a short screen
+`2026-11-26` · saheejuu2 · scope: shared/layout · confidence: high
+The desktop sidebar is `fixed inset-y-0` and nothing in it scrolled except `sidebarExtra`, so
+Admin's nine-row nav pushed the footer (Log out, Collapse sidebar) below a 720px-tall window:
+`login` "logging out from the sidebar" timed out with "element is outside of the viewport".
+`AppShell` now scrolls the nav (`min-h-0 shrink overflow-y-auto`) and keeps the footer `shrink-0`.

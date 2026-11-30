@@ -174,11 +174,14 @@ comes from.
 | DELETE | `/api/classes/{classId}/materials/{id}/file` | Takes the file off; the material stays |
 | GET | `/api/classes/{classId}/materials/{id}/file` | The file, as a download. Instructor of the class, or a student on its class list while the material is active; anyone else 404 |
 | GET | `/api/classes/{classId}/materials/{id}/preview` | The PDF copy of a Word, PowerPoint or Excel file, when `file.preview` is `ready`; 404 otherwise |
+| POST | `/api/classes/{classId}/materials/{id}/file/preview` | **Make preview** (D-078): makes the missing PDF copy of an Office file, as an upload does, and returns the material (`file.preview` `ready` or `failed`). 409 when the file needs none, already has one, is being made by another request, the server has no converter, or the file was replaced meanwhile |
+| GET | `/api/materials/previews` | `{ enabled }`: whether this server can make previews, so the Instructor page offers Make preview only then |
 | PATCH | `/api/classes/{classId}/materials/{id}` | `{ title?, kind?, description?, status?, moduleId? }`, where status is `active` or `archived`; `moduleId` moves it to another module or submodule of the same class |
 | DELETE | `/api/classes/{classId}/materials/{id}` | 204. Its file and preview are deleted too. 409 when a change to its file got there first |
 | GET | `/api/classes/{classId}/announcements?page=&pageSize=` | Newest first, paged; `postedBy` is the instructor's ISMS id |
 | POST | `/api/classes/{classId}/announcements` | `{ title (≤120), message (≤1,200) }` |
 | PATCH | `/api/classes/{classId}/announcements/{id}` | `{ status }`: archive or restore |
+| POST | `/api/announcements` | `{ classIds (1–20), title, message }`: one copy in each of the instructor's classes, all or none (D-078). Another instructor's class is 404; a class ISMS no longer offers is 409 with `classIds` and nothing is posted |
 
 Validation errors are 400 with field errors. Every change writes an `audit_log` row (who, action,
 what, id) in the same transaction, never the text itself. The ISMS sync gives every offered class
@@ -269,6 +272,8 @@ including their draft and any version they took back.
 | POST | `…/coursework/{id}/grade-missing` | `{ points, feedback? }` for every active student with no submission at all, in one transaction and one audit row; returns `{ graded }`. Never overwrites |
 | GET | `/api/classes/{classId}/gradebook` | Weights and each student's averages; a student sees only their own row |
 | PUT | `/api/classes/{classId}/gradebook` | `{ activityWeight, examWeight, passingScore }`; the weights must add up to 100 |
+| GET | `/api/classes/{classId}/report` | The class report (D-078), instructor only: `summary` (average, pass rate, work handed in, attendance, at risk), `work` (per quiz, exam and assignment: average, median, highest, lowest, pass rate, a ten-band `spread`, and turned in, late, missing, to grade, excused, not due yet), `students` (overall, missing, attendance, `reasons`: `below_passing`, `missing_work` (2 or more), `low_attendance` (under 80%)), and `attendance` per month. Scores are the gradebook's (`GradebookEndpoints.CountedScoresAsync`), so the two agree. Nothing is stored |
+| GET | `/api/me/class-reports` | Each of the instructor's current classes with its report summary, to compare sections |
 
 Gradebook rules are the prototype's: graded work only, the latest graded assignment submission,
 the highest graded exam attempt, and an overall only once every weighted category has a grade.
@@ -365,7 +370,10 @@ SHA-256 are counted; its type is decided **from its bytes** (the name only has t
 assignment's settings are checked; it is sent to the virus scanner; and only then is it moved to
 its place under a random key and recorded in `stored_files`. A refused upload leaves nothing
 behind. Old Office formats, macro-enabled files, ZIP and anything unrecognized are refused with
-the reason. A file is on a draft or version through `submission_files`, so a new draft reuses the
+the reason. **Class materials** also take old Office files (`.doc`, `.xls`, `.ppt`, D-078):
+`OldOffice` reads the compound file (`CompoundFile`, bounded at every step) and refuses one that
+is not a real Word, Excel or PowerPoint document, holds macros (a VBA project, an Excel 4.0 macro
+sheet, a PowerPoint VBAInfo record), or is password-protected (also an encrypted `.docx`). A file is on a draft or version through `submission_files`, so a new draft reuses the
 files of the version it was copied from; the bytes are deleted when the last link goes, and by
 [retention](#attempt-retention-d-042).
 

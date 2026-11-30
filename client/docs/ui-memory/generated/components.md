@@ -51,12 +51,14 @@
 | `src/shared/components/FeaturedNewsCarousel.tsx` | `FeaturedNewsCarousel` |
 | `src/shared/components/FocusTile.tsx` | `FocusTile` |
 | `src/shared/components/HelpSupport.tsx` | `HelpSupport` |
+| `src/shared/components/IdleSignOut.tsx` | `IdleSignOut` |
 | `src/shared/components/ListRow.tsx` | `ListRow`, `RowList`, `IconTile`, `InitialsAvatar` |
+| `src/shared/components/LogoutButton.tsx` | `LogoutButton` |
 | `src/shared/components/MonthGrid.tsx` | `MonthGrid` |
 | `src/shared/components/NotificationsPopover.tsx` | `NotificationsPopover` |
 | `src/shared/components/Panel.tsx` | `Panel` |
 | `src/shared/components/PanelLink.tsx` | `PanelLink` |
-| `src/shared/components/ProfileMenu.tsx` | `ProfileMenu` |
+| `src/shared/components/ProfileSummary.tsx` | `ProfileSummary` |
 | `src/shared/components/SectionHeading.tsx` | `SectionHeading` |
 | `src/shared/components/SubjectIcon.tsx` | `SubjectIcon` |
 | `src/shared/components/SummaryStrip.tsx` | `SummaryStrip` |
@@ -68,6 +70,8 @@
 | `src/shared/components/files/AttachedFile.tsx` | `AttachedFile` |
 | `src/shared/components/files/FileTypeIcon.tsx` | `FileTypeIcon` |
 | `src/shared/components/files/UploadProgress.tsx` | `UploadProgress` |
+| `src/shared/components/materials/FileTypeIcon.tsx` | `FileTypeIcon` |
+| `src/shared/components/materials/FileViewer.tsx` | `FileViewer` |
 | `src/shared/components/materials/MaterialLayout.tsx` | `MaterialLayout` |
 | `src/shared/components/materials/MaterialPreview.tsx` | `MaterialPreview`, `PreviewNotice` |
 | `src/shared/components/materials/PdfPages.tsx` | `PdfPages` |
@@ -111,15 +115,10 @@
 | `src/features/auth/LoginPage.tsx` | `LoginPage` |
 | `src/features/auth/components/AuthInput.tsx` | `AuthInput` |
 | `src/features/auth/components/BrandMark.tsx` | `BrandMark` |
-| `src/features/auth/components/CollegePanel.tsx` | `CollegePanel` |
-| `src/features/auth/components/CollegeProfileDialog.tsx` | `CollegeProfileDialog` |
-| `src/features/auth/components/CoreValueList.tsx` | `CoreValueList` |
 | `src/features/auth/components/FieldError.tsx` | `FieldError` |
 | `src/features/auth/components/PasswordInput.tsx` | `PasswordInput` |
-| `src/features/auth/components/ProfileBillboard.tsx` | `ProfileBillboard` |
 | `src/features/auth/components/ResetPasswordDialog.tsx` | `ResetPasswordDialog` |
 | `src/features/auth/components/SignInForm.tsx` | `SignInForm` |
-| `src/features/auth/components/SocialIcons.tsx` | `FacebookIcon` |
 | `src/features/auth/components/WorkspaceDialog.tsx` | `WorkspaceDialog` |
 | `src/features/design-system/DesignSystemPage.tsx` | `DesignSystemPage` |
 | `src/features/instructor/InstructorApp.tsx` | `InstructorApp` |
@@ -140,6 +139,8 @@
 | `src/features/instructor/components/questionEditor/QuestionCard.tsx` | `QuestionCard` |
 | `src/features/instructor/components/questionEditor/QuestionEditor.tsx` | `QuestionEditor` |
 | `src/features/instructor/components/questionEditor/SaveImportDialog.tsx` | `SaveImportDialog` |
+| `src/features/instructor/components/reports/Bars.tsx` | `PercentBars`, `SpreadColumns` |
+| `src/features/instructor/components/reports/ReportTable.tsx` | `ReportTable` |
 | `src/features/instructor/pages/AssessmentBuilderPage.tsx` | `AssessmentBuilderPage` |
 | `src/features/instructor/pages/AssessmentPreviewPage.tsx` | `AssessmentPreviewPage` |
 | `src/features/instructor/pages/AssignmentBuilderPage.tsx` | `AssignmentBuilderPage` |
@@ -184,6 +185,7 @@
 | `src/features/instructor/pages/class/MaterialsTab.tsx` | `MaterialsTab` |
 | `src/features/instructor/pages/class/ModulesTab.tsx` | `ModulesTab` |
 | `src/features/instructor/pages/class/PeopleTab.tsx` | `PeopleTab` |
+| `src/features/instructor/pages/class/ReportsTab.tsx` | `ReportsTab` |
 | `src/features/instructor/pages/class/StreamTab.tsx` | `StreamTab` |
 | `src/features/instructor/pages/class/SubmissionsTab.tsx` | `GradeForm`, `SubmissionsTab` |
 | `src/features/instructor/pages/class/shared.tsx` | `ListSearch` |

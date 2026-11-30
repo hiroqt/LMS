@@ -11,6 +11,8 @@ export interface NavigationGuard {
   setDirty: (owner: string, dirty: boolean) => void;
   /** Navigates, or first asks when a page has unsaved changes. A function runs instead of a path. */
   navigate: (to: string | (() => void)) => void;
+  /** Whether a page has said it has unsaved changes (the idle warning says they would be lost, D-078). */
+  hasUnsaved: () => boolean;
 }
 
 export const NavigationGuardContext = createContext<NavigationGuard | null>(null);

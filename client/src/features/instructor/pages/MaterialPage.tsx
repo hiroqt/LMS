@@ -1,7 +1,7 @@
-import { Archive, ArchiveRestore, FileUp, FileX2, RefreshCw, Trash2, Unlink } from "lucide-react";
+import { Archive, ArchiveRestore, FileSearch, FileUp, FileX2, RefreshCw, Trash2, Unlink } from "lucide-react";
 import { useRef, useState } from "react";
 import { Navigate, useNavigate, useParams } from "react-router";
-import { fetchMaterialFile, MATERIAL_ACCEPT, materialFileRefusal, pageCountLabel } from "../../../shared/api/materials";
+import { fetchMaterialFile, MATERIAL_ACCEPT, materialFileRefusal, needsPreview, pageCountLabel } from "../../../shared/api/materials";
 import type { Viewer } from "../../../shared/api/viewer";
 import { BackLink } from "../../../shared/components/BackLink";
 import { ClassDiscussion, PrivateThreadsPanel } from "../../../shared/components/discussion/Comments";
@@ -9,6 +9,7 @@ import { AttachedFile } from "../../../shared/components/files/AttachedFile";
 import { UploadProgress } from "../../../shared/components/files/UploadProgress";
 import { MaterialLayout } from "../../../shared/components/materials/MaterialLayout";
 import { MaterialPreview, PreviewNotice } from "../../../shared/components/materials/MaterialPreview";
+import { usePreviewSupport } from "../../../shared/hooks/usePreviewSupport";
 import { formatDay } from "../../../shared/lib/format";
 import { modulePath } from "../../../shared/lib/moduleTree";
 import { Badge } from "../../../shared/ui/Badge";
@@ -41,6 +42,10 @@ export default function MaterialPage() {
   const room = rooms.find((item) => item.id === classId);
   const content = room ? classContent(store, room.id) : null;
   const material = content?.materials.find((item) => item.id === materialId);
+  // Make preview (D-078): offered for an Office file without a PDF copy, when the server can make one.
+  const missingPreview = needsPreview(material?.file);
+  const previewSupport = usePreviewSupport({ id: instructor.id, role: "instructor" }, missingPreview);
+  const [making, setMaking] = useState(false);
   if (!room || !content) return <Navigate to={instructorPaths.classes()} replace />;
   if (!material) return <Navigate to={instructorPaths.classPage(room.id, "Materials")} replace />;
 
@@ -59,7 +64,7 @@ export default function MaterialPage() {
       return;
     }
     upload.current = new AbortController();
-    setProgress({ name: picked.name, fraction: 0, office: /\.(docx|pptx|xlsx)$/i.test(picked.name) });
+    setProgress({ name: picked.name, fraction: 0, office: /\.(docx?|pptx?|xlsx?)$/i.test(picked.name) });
     const result = await actions.replaceMaterialFile(room.id, material.id, picked, {
       onProgress: (fraction) => setProgress((current) => (current ? { ...current, fraction } : current)),
       signal: upload.current.signal,
@@ -68,6 +73,15 @@ export default function MaterialPage() {
     upload.current = null;
     if (result.cancelled) return;
     toast.show(result.ok ? { title: file ? "File replaced" : "File added", description: picked.name, tone: "success" } : { title: "Could not add the file", description: result.message, tone: "danger" });
+  };
+
+  const makePreview = async () => {
+    setMaking(true);
+    const result = await actions.makeMaterialPreview(room.id, material.id);
+    setMaking(false);
+    if (!result.ok) toast.show({ title: "Could not make the preview", description: result.message, tone: "danger" });
+    else if (result.made) toast.show({ title: "Preview made", description: "Students see it on the material page.", tone: "success" });
+    else toast.show({ title: "A preview couldn’t be made for this file", description: "Students can still download it. A PDF of it would preview.", tone: "danger" });
   };
 
   const run = async (change: () => Promise<{ ok: boolean; message?: string }>, done: string, failed: string) => {
@@ -121,6 +135,11 @@ export default function MaterialPage() {
         <Button variant="secondary" disabled={Boolean(progress)} icon={file ? <RefreshCw aria-hidden className="size-4" /> : <FileUp aria-hidden className="size-4" />} onClick={() => picker.current?.click()}>
           {file ? "Replace file" : "Upload file"}
         </Button>
+        {file && missingPreview && previewSupport.data?.enabled && (
+          <Button variant="secondary" disabled={Boolean(progress)} loading={making} loadingLabel="Making the preview" icon={<FileSearch aria-hidden className="size-4" />} onClick={() => void makePreview()}>
+            Make preview
+          </Button>
+        )}
         {file && (
           <Button variant="ghost" disabled={Boolean(progress)} icon={<Unlink aria-hidden className="size-4" />} onClick={() => setConfirm("remove")}>Remove file</Button>
         )}

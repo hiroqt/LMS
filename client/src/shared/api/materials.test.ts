@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { materialFileRefusal, PREVIEW_AUTO_BYTES, previewBytes, previewPlan, previewWaits } from "./materials";
+import { materialFileRefusal, needsPreview, PREVIEW_AUTO_BYTES, previewBytes, previewPlan, previewWaits } from "./materials";
 
 describe("previewPlan", () => {
   it("shows PDFs, images and text as they are", () => {
@@ -44,12 +44,26 @@ describe("previewWaits", () => {
   });
 });
 
+describe("needsPreview (D-078)", () => {
+  it("is an Office file without a ready PDF copy", () => {
+    for (const type of ["word", "powerpoint", "excel"] as const) {
+      expect(needsPreview({ type, preview: "off" })).toBe(true);
+      expect(needsPreview({ type, preview: "failed" })).toBe(true);
+      expect(needsPreview({ type, preview: "ready" })).toBe(false);
+    }
+    for (const type of ["pdf", "image", "text"] as const) expect(needsPreview({ type, preview: null })).toBe(false);
+    expect(needsPreview(null)).toBe(false);
+    expect(needsPreview(undefined)).toBe(false);
+  });
+});
+
 describe("materialFileRefusal", () => {
   it("refuses empty, too large, and unaccepted files before they are sent", () => {
     expect(materialFileRefusal({ name: "notes.pdf", size: 0 })).toBe("This file is empty.");
     expect(materialFileRefusal({ name: "notes.pdf", size: 25 * 1024 * 1024 + 1 })).toBe("This file is larger than 25 MB.");
     expect(materialFileRefusal({ name: "code.zip", size: 10 })).toMatch(/Use a PDF, Word/);
-    expect(materialFileRefusal({ name: "slides.ppt", size: 10 })).toMatch(/Use a PDF, Word/);
-    for (const name of ["a.pdf", "a.DOCX", "a.pptx", "a.xlsx", "a.jpg", "a.jpeg", "a.png", "a.txt"]) expect(materialFileRefusal({ name, size: 10 })).toBeNull();
+    expect(materialFileRefusal({ name: "slides.pps", size: 10 })).toMatch(/Use a PDF, Word/);
+    // Old Office files are materials too (D-078); the server checks them for macros and passwords.
+    for (const name of ["a.pdf", "a.DOCX", "a.pptx", "a.xlsx", "a.jpg", "a.jpeg", "a.png", "a.txt", "a.doc", "a.PPT", "a.xls"]) expect(materialFileRefusal({ name, size: 10 })).toBeNull();
   });
 });

@@ -1,10 +1,7 @@
 import { ArrowLeft, ArrowRight, FileX2 } from "lucide-react";
-import { useState } from "react";
 import { Navigate, useNavigate, useParams } from "react-router";
-import { fetchMaterialFile, pageCountLabel } from "../../../shared/api/materials";
 import { BackLink } from "../../../shared/components/BackLink";
 import { ClassDiscussion, PrivateComments } from "../../../shared/components/discussion/Comments";
-import { AttachedFile } from "../../../shared/components/files/AttachedFile";
 import { MaterialLayout } from "../../../shared/components/materials/MaterialLayout";
 import { MaterialPreview, PreviewNotice } from "../../../shared/components/materials/MaterialPreview";
 import { modulePath } from "../../../shared/lib/moduleTree";
@@ -15,8 +12,8 @@ import { useStudentCatalog, useStudentViewer } from "../hooks/useStudentCatalog"
 import { studentPaths } from "../paths";
 
 /**
- * One class material: a learning guide to come back to (D-067). The file's preview, its details
- * and Download, what the instructor wrote about it, and the materials before and after it.
+ * One class material: a learning guide to come back to (D-067). What the instructor wrote, the
+ * file as a card that opens full screen (D-079), the comments, and the materials before and after it.
  */
 export default function MaterialPage() {
   const { materialId = "" } = useParams();
@@ -25,8 +22,6 @@ export default function MaterialPage() {
   const viewer = useStudentViewer();
   // Opened from a module page: Back steps back to it instead of to the Materials tab (D-077).
   const fromModule = useModuleOrigin();
-  // Kept with the file it was counted from: Previous and Next reuse this page for another material.
-  const [pages, setPages] = useState<{ file: number; count: number }>();
   const material = catalog.materials.find((item) => item.id === materialId);
   if (!material) return <Navigate to={studentPaths.classes} replace />;
 
@@ -51,22 +46,10 @@ export default function MaterialPage() {
         facts={[material.kind, `Added ${material.added}${course?.teacher ? ` by ${course.teacher}` : ""}`].join(" · ")}
         preview={
           file ? (
-            // Keyed by the file, so a replaced file starts its preview afresh.
-            <MaterialPreview key={file.id} viewer={viewer} classId={material.courseId} materialId={material.id} title={material.title} file={file} onPageCount={(count) => setPages({ file: file.id, count })} />
+            // Keyed by the file, so a replaced file starts afresh. Opening the card shows it full screen (D-079).
+            <MaterialPreview key={file.id} viewer={viewer} classId={material.courseId} materialId={material.id} title={material.title} file={file} />
           ) : (
             <PreviewNotice icon={<FileX2 />} title="No file is attached to this material." detail="Your instructor hasn’t added a file to it." />
-          )
-        }
-        file={
-          file ? (
-            <AttachedFile
-              file={file}
-              viewer={viewer}
-              fetchFile={() => fetchMaterialFile(viewer, material.courseId, material.id, "file")}
-              detail={pages?.file === file.id ? pageCountLabel(pages.count, file.type) : undefined}
-            />
-          ) : (
-            <p className="m-0 text-body text-muted">No file attached.</p>
           )
         }
         description={material.summary}

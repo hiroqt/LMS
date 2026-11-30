@@ -12,14 +12,30 @@ export const API = `http://localhost:${process.env.E2E_API_PORT ?? 5299}`;
 // The same instant on every machine: 09:00 in Manila (the suite's time zone).
 export const DEMO_NOW = new Date("2026-10-23T09:00:00+08:00");
 
-export const test = base.extend<{ page: Page; sandbox: string }>({
+/**
+ * Signs a tab in to the demo (D-078) the first time it loads. Runs as an init script, so it must
+ * stand alone. Once per tab: a reload or a goto after a sign-out stays signed out.
+ */
+export function signInOnce() {
+  try {
+    if (sessionStorage.getItem("tmcc-e2e-signed-in")) return;
+    sessionStorage.setItem("tmcc-e2e-signed-in", "1");
+    localStorage.setItem("tmcc-session", JSON.stringify({ roles: ["student", "instructor", "admin"], lastActive: Date.now() }));
+  } catch {
+    // Storage blocked (an opaque frame): nothing to sign in.
+  }
+}
+
+export const test = base.extend<{ page: Page; sandbox: string; signedIn: boolean }>({
+  /** Every page starts signed in; a spec of the sign-in check sets `test.use({ signedIn: false })`. */
+  signedIn: [true, { option: true }],
   // Each test gets its own freshly seeded database in the Demo-mode LMS API (D-032).
   // oxlint-disable-next-line no-empty-pattern -- Playwright fixtures must destructure their first argument
   sandbox: async ({}, run) => {
     await run(`t-${randomUUID()}`);
   },
   // The fixture callback is named "run" because oxlint reads "use" as a React hook.
-  page: async ({ page, sandbox }, run) => {
+  page: async ({ page, sandbox, signedIn }, run) => {
     await page.clock.install({ time: DEMO_NOW });
     await page.addInitScript((value) => {
       try {
@@ -28,6 +44,7 @@ export const test = base.extend<{ page: Page; sandbox: string }>({
         // Storage blocked: the API's default sandbox is used.
       }
     }, sandbox);
+    if (signedIn) await page.addInitScript(signInOnce);
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
     await run(page);
@@ -38,6 +55,15 @@ export const test = base.extend<{ page: Page; sandbox: string }>({
 
 export { expect };
 export type { Page };
+
+/**
+ * Signs the tab in again and opens `path` (D-078). A spec that moves the clock far ahead
+ * (`setFixedTime`) has been signed out by then, as anyone away that long would be.
+ */
+export async function signInAgain(page: Page, path: string) {
+  await page.evaluate(() => localStorage.setItem("tmcc-session", JSON.stringify({ roles: ["student", "instructor", "admin"], lastActive: Date.now() })));
+  await page.goto(path);
+}
 
 /** Opens a role workspace with fresh browser storage (seed data). */
 export async function openRole(page: Page, role: "student" | "instructor" | "admin") {

@@ -168,13 +168,16 @@ export function AppShell({ roleLabel, navLabel: navLabelOverride, nav, activeId,
       <aside
         id="workspace-sidebar"
         aria-label="Workspace"
-        className={cn("fixed inset-y-0 left-0 hidden flex-col gap-6 border-r border-line bg-surface py-5 lg:flex", collapsed ? "w-20 px-3" : "w-72 px-4")}
+        className={cn("fixed inset-y-0 left-0 hidden flex-col gap-6 border-r border-line bg-surface py-5 lg:flex print:hidden", collapsed ? "w-20 px-3" : "w-72 px-4")}
       >
-        <span className={collapsed ? "flex justify-center" : "px-1"}><Brand full sealOnly={collapsed} /></span>
-        <NavList nav={nav} activeId={activeId} onNavigate={navigate} label={navLabel} layout="column" collapsed={collapsed} />
+        <span className={cn("shrink-0", collapsed ? "flex justify-center" : "px-1")}><Brand full sealOnly={collapsed} /></span>
+        {/* A nav taller than the window scrolls, so the footer (Log out) stays on screen (D-080). -m-1 p-1 keeps focus rings unclipped. */}
+        <div className="-m-1 min-h-0 shrink overflow-y-auto p-1">
+          <NavList nav={nav} activeId={activeId} onNavigate={navigate} label={navLabel} layout="column" collapsed={collapsed} />
+        </div>
         {sidebarExtra && <div className="min-h-0 flex-1 overflow-y-auto">{renderSlot(sidebarExtra, collapsed)}</div>}
         {/* The collapse control is the last row of the sidebar it controls. */}
-        <div className="mt-auto flex flex-col gap-1 border-t border-line pt-4">
+        <div className="mt-auto flex shrink-0 flex-col gap-1 border-t border-line pt-4">
           {renderSlot(sidebarFooter, collapsed)}
           <button
             type="button"
@@ -194,8 +197,9 @@ export function AppShell({ roleLabel, navLabel: navLabelOverride, nav, activeId,
         </div>
       </aside>
 
-      <div className={cn("flex min-h-dvh flex-col", collapsed ? "lg:pl-20" : "lg:pl-72")}>
-        <header className="sticky top-0 z-30 flex min-h-14 items-center gap-2 sm:min-h-16 border-b border-line bg-surface px-4 pt-[env(safe-area-inset-top)] sm:px-6">
+      {/* Printing (a class report, D-078) shows the page alone: no sidebar, top bar, or bottom bar. */}
+      <div className={cn("flex min-h-dvh flex-col print:pl-0", collapsed ? "lg:pl-20" : "lg:pl-72")}>
+        <header className="sticky top-0 z-30 print:hidden flex min-h-14 items-center gap-2 sm:min-h-16 border-b border-line bg-surface px-4 pt-[env(safe-area-inset-top)] sm:px-6">
           {mobileNav === "drawer" && (
             <Dialog.Root open={drawerVisible} onOpenChange={setDrawerOpen}>
               <Dialog.Trigger
@@ -215,19 +219,21 @@ export function AppShell({ roleLabel, navLabel: navLabelOverride, nav, activeId,
                     event.preventDefault();
                     mainRef.current?.querySelector("h1")?.focus();
                   }}
-                  className="fixed inset-y-0 left-0 z-50 flex w-[min(20rem,85vw)] flex-col gap-6 overflow-y-auto bg-surface px-4 pt-[calc(env(safe-area-inset-top)+1.25rem)] pb-5 font-sans text-ink shadow-popover lg:hidden"
+                  className="fixed inset-y-0 left-0 z-50 flex w-[min(20rem,85vw)] flex-col gap-5 bg-surface px-4 pt-[calc(env(safe-area-inset-top)+1.25rem)] pb-5 font-sans text-ink shadow-popover lg:hidden"
                 >
-                  <div className="flex items-center justify-between">
+                  <div className="flex shrink-0 items-center justify-between">
                     <Dialog.Title asChild><span><Brand full /></span></Dialog.Title>
                     <Dialog.Close aria-label="Close menu" className="grid size-touch place-items-center rounded-control border-0 bg-transparent text-muted hover:bg-primary-50 focus-visible:outline-3 focus-visible:outline-focus">
                       <X aria-hidden className="size-5" />
                     </Dialog.Close>
                   </div>
                   {/* On phones the drawer is the sidebar, so it keeps the sidebar landmark. */}
-                  <aside aria-label="Workspace" className="flex flex-col gap-6">
-                    <NavList nav={nav} activeId={activeId} onNavigate={navigate} label={navLabel} layout="column" />
-                    {renderSlot(sidebarExtra, false)}
-                    {sidebarFooter && <div className="border-t border-line pt-4">{renderSlot(sidebarFooter, false)}</div>}
+                  <aside aria-label="Workspace" className="flex min-h-0 flex-1 flex-col gap-4">
+                    <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto">
+                      <NavList nav={nav} activeId={activeId} onNavigate={navigate} label={navLabel} layout="column" />
+                      {renderSlot(sidebarExtra, false)}
+                    </div>
+                    {sidebarFooter && <div className="mt-auto shrink-0 border-t border-line pt-4">{renderSlot(sidebarFooter, false)}</div>}
                   </aside>
                 </Dialog.Content>
               </Dialog.Portal>
@@ -235,7 +241,7 @@ export function AppShell({ roleLabel, navLabel: navLabelOverride, nav, activeId,
           )}
           <span className="lg:hidden"><Brand /></span>
           {topbarStart}
-          <div className="ml-auto flex items-center gap-1 sm:gap-2">{topbarActions}</div>
+          <div className="ml-auto flex min-w-0 items-center gap-1 sm:gap-2">{topbarActions}</div>
         </header>
 
         <NetworkBanner />
@@ -254,7 +260,7 @@ export function AppShell({ roleLabel, navLabel: navLabelOverride, nav, activeId,
       </div>
 
       {mobileNav === "bottom" && (
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface px-2 pb-[env(safe-area-inset-bottom)] lg:hidden">
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface px-2 pb-[env(safe-area-inset-bottom)] lg:hidden print:hidden">
           <NavList nav={nav} activeId={activeId} onNavigate={navigate} label={navLabel} layout="bar" />
         </div>
       )}

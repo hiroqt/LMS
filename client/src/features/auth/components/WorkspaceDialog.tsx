@@ -2,7 +2,7 @@ import { ChevronRight, GraduationCap, LayoutDashboard, ShieldCheck, type LucideI
 import { Dialog, DialogContent } from "../../../shared/ui/Dialog";
 import type { WorkspaceRole } from "../types";
 
-// Same names and icons as the workspace switch in the profile menu.
+// The workspaces an account can open after signing in (D-044, D-080).
 const WORKSPACES: { role: WorkspaceRole; label: string; detail: string; icon: LucideIcon }[] = [
   { role: "student", label: "Student workspace", detail: "Classes, tasks, calendar, and news", icon: LayoutDashboard },
   { role: "instructor", label: "Instructor workspace", detail: "Classes, assessments, and grading", icon: GraduationCap },

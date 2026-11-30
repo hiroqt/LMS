@@ -49,7 +49,11 @@ public sealed record FileKind(string Type, string Label, string ContentType, par
     public static readonly FileKind Jpeg = new(FileTypes.Image, "a JPEG image", "image/jpeg", ".jpg", ".jpeg");
     public static readonly FileKind Png = new(FileTypes.Image, "a PNG image", "image/png", ".png");
     public static readonly FileKind PlainText = new(FileTypes.Text, "a text file", "text/plain; charset=utf-8", ".txt");
-    public static readonly IReadOnlyList<FileKind> All = [Pdf, Docx, Pptx, Xlsx, Jpeg, Png, PlainText];
+    // Old Office formats: class materials only, after OldOffice's checks (D-078).
+    public static readonly FileKind Doc = new(FileTypes.Word, "a Word 97–2003 document", "application/msword", ".doc");
+    public static readonly FileKind Xls = new(FileTypes.Excel, "an Excel 97–2003 workbook", "application/vnd.ms-excel", ".xls");
+    public static readonly FileKind Ppt = new(FileTypes.PowerPoint, "a PowerPoint 97–2003 presentation", "application/vnd.ms-powerpoint", ".ppt");
+    public static readonly IReadOnlyList<FileKind> All = [Pdf, Docx, Pptx, Xlsx, Jpeg, Png, PlainText, Doc, Xls, Ppt];
 
     /// <summary>The type (<see cref="FileTypes"/>) of a stored file, from the content type the server gave it.</summary>
     public static string? TypeOf(string contentType) => All.FirstOrDefault(k => k.ContentType == contentType)?.Type;
@@ -70,9 +74,12 @@ public static class FileSniffer
     public const string Macros = "This file contains macros, so it is not accepted. Save it without macros and add it again.";
     public const string RemoteTemplate = "This document loads its template from another computer, so it is not accepted. Copy its content into a new document and add that.";
     public const string Damaged = "This file could not be read. Export it again and add the new copy.";
+    public const string PasswordProtected = "This file is protected with a password, so it can't be checked or previewed. Save a copy without the password and add that.";
+    public const string NotAcceptedForMaterials = "This file type is not accepted. Use PDF, Word (.docx or .doc), PowerPoint (.pptx or .ppt), Excel (.xlsx or .xls), JPEG, PNG, or TXT.";
 
     /// <param name="content">Seekable; read from the start and left open.</param>
-    public static Sniffed Detect(Stream content, string name, CancellationToken ct)
+    /// <param name="oldOffice">Class materials (D-078): accept .doc, .xls and .ppt that pass <see cref="OldOffice"/>'s checks.</param>
+    public static Sniffed Detect(Stream content, string name, CancellationToken ct, bool oldOffice = false)
     {
         var extension = Path.GetExtension(name).ToLowerInvariant();
         Span<byte> head = stackalloc byte[8];
@@ -84,7 +91,13 @@ public static class FileSniffer
         if (head.StartsWith("%PDF-"u8)) kind = FileKind.Pdf;
         else if (head.StartsWith<byte>([0xFF, 0xD8, 0xFF])) kind = FileKind.Jpeg;
         else if (head.StartsWith<byte>([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A])) kind = FileKind.Png;
-        else if (head.StartsWith<byte>([0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1])) return new(null, OldOffice);
+        else if (head.StartsWith(CompoundFile.Signature))
+        {
+            if (!oldOffice) return new(null, OldOffice);
+            var inspected = Files.OldOffice.Inspect(content, ct);
+            if (inspected.Kind is null) return inspected;
+            kind = inspected.Kind;
+        }
         else if (head.StartsWith<byte>([(byte)'P', (byte)'K', 3, 4]))
         {
             var (problem, types) = ZipGuard.Inspect(content, FileLimits.MaxZipEntries, FileLimits.MaxUnpackedBytes, ct);
@@ -96,10 +109,10 @@ public static class FileSniffer
                 : types.Contains("presentationml.presentation.main+xml", StringComparison.Ordinal) ? FileKind.Pptx
                 : types.Contains("spreadsheetml.sheet.main+xml", StringComparison.Ordinal) ? FileKind.Xlsx
                 : null;
-            if (kind is null) return new(null, NotAccepted);
+            if (kind is null) return new(null, oldOffice ? NotAcceptedForMaterials : NotAccepted);
         }
         else if (extension == ".txt" && IsPlainText(content, ct)) kind = FileKind.PlainText;
-        else return new(null, NotAccepted);
+        else return new(null, oldOffice ? NotAcceptedForMaterials : NotAccepted);
 
         if (!kind.Extensions.Contains(extension))
             return new(null, $"This file is {kind.Label}, but its name ends in \"{(extension.Length == 0 ? "nothing" : extension)}\". Rename it to end in {kind.Extensions[0]} and add it again.");

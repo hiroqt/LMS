@@ -70,6 +70,52 @@ public sealed class DocumentConverterTests : IDisposable
         Assert.Equal(FileKind.Pdf, FileSniffer.Detect(bytes, "preview.pdf", CancellationToken.None).Kind);
     }
 
+    /// <summary>
+    /// Real old Office files (D-078): LibreOffice saves each demo file in the 97–2003 format, then the
+    /// upload check must take it for what it is and the converter must make its PDF copy.
+    /// </summary>
+    [LibreOfficeTheory]
+    [InlineData("semantic-html-reference.docx", "doc", "MS Word 97")]
+    [InlineData("sql-query-workbook.xlsx", "xls", "MS Excel 97")]
+    [InlineData("relational-database-design.pptx", "ppt", "MS PowerPoint 97")]
+    public async Task Old_office_files_saved_by_LibreOffice_pass_the_checks_and_get_a_pdf(string name, string format, string filter)
+    {
+        var program = LibreOfficeConverter.Find(null) ?? throw new InvalidOperationException("LMS_REQUIRE_LIBREOFFICE is set, but soffice was not found.");
+        var work = Directory.CreateTempSubdirectory("lms-old-office-test-");
+        try
+        {
+            var start = new System.Diagnostics.ProcessStartInfo(program) { RedirectStandardOutput = true, RedirectStandardError = true };
+            foreach (var argument in new[]
+            {
+                $"-env:UserInstallation={new Uri(Path.Combine(work.FullName, "profile")).AbsoluteUri}",
+                "--headless", "--convert-to", $"{format}:{filter}", "--outdir", work.FullName, DemoFile(name),
+            }) start.ArgumentList.Add(argument);
+            using (var process = System.Diagnostics.Process.Start(start)!)
+            {
+                using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(120));
+                await process.WaitForExitAsync(timeout.Token);
+                Assert.Equal(0, process.ExitCode);
+            }
+            var old = Path.Combine(work.FullName, Path.ChangeExtension(name, format));
+            await using var source = File.OpenRead(old);
+            var sniffed = FileSniffer.Detect(source, Path.GetFileName(old), CancellationToken.None, oldOffice: true);
+            // On a refusal, say what the file holds, so CI shows which check fired.
+            source.Position = 0;
+            var entries = CompoundFile.Open(source, CancellationToken.None)?.Entries.Select(e => $"{e.Type} {e.Name} ({e.Size})") ?? ["not a compound file"];
+            Assert.True(sniffed.Kind is not null, $"{sniffed.Refusal} Entries: {string.Join(", ", entries)}");
+            Assert.Equal("." + format, sniffed.Kind!.Extensions[0]);
+
+            await using var pdf = await Converter(program, timeoutSeconds: 120).ToPdfAsync(source, "." + format, CancellationToken.None);
+            Assert.NotNull(pdf);
+            using var bytes = new MemoryStream(await ReadAsync(pdf));
+            Assert.Equal(FileKind.Pdf, FileSniffer.Detect(bytes, "preview.pdf", CancellationToken.None).Kind);
+        }
+        finally
+        {
+            work.Delete(recursive: true);
+        }
+    }
+
     [PosixFact]
     public async Task It_converts_a_copy_with_a_fixed_name_reads_the_result_and_cleans_up()
     {

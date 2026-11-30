@@ -25,10 +25,17 @@ export default async function globalSetup(config: FullConfig) {
   try {
     const page = await browser.newPage();
     for (const role of ["instructor", "student", "admin"]) {
-      await page.addInitScript(() => localStorage.setItem("tmcc-demo-sandbox", "warm-up"));
+      await page.addInitScript(() => {
+        localStorage.setItem("tmcc-demo-sandbox", "warm-up");
+        // Signed in (D-078), so the workspace itself compiles, not only /login.
+        localStorage.setItem("tmcc-session", JSON.stringify({ roles: ["student", "instructor", "admin"], lastActive: Date.now() }));
+      });
       await page.goto(`${baseURL}/${role}`);
       await page.getByRole("main").waitFor({ timeout: 120_000 }).catch(() => undefined);
     }
+    // The sign-in page is its own chunk too; WebKit timed out on its first visit (D-080).
+    await page.goto(`${baseURL}/login`);
+    await page.getByRole("heading", { level: 1 }).waitFor({ timeout: 120_000 }).catch(() => undefined);
   } finally {
     await browser.close();
   }

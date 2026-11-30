@@ -23,7 +23,7 @@ Spec: ✔ covered · ✖ not yet covered (add before rebuilding)
 | S1 | Search → assessment / material | ✔ `shell` S1 | ✅ |
 | NO | Notification → assessment | ✔ `shell` NO | ✅ |
 | P | Profile names the viewed student; Today switches student (D-032; Reset demo data removed) | ✔ `shell` P | ✅ |
-| ROLE | Profile menu → switch workspace | ✔ `shell` ROLE | ✅ |
+| ROLE | Sidebar Log out → sign in to another workspace; the top-bar profile opens nothing, and Student phones log out from the top bar (D-080) | ✔ `shell` ROLE, `login` @mobile | ✅ |
 | T, T2 | Tasks list → open assessment | ✔ `student-flow` T → AD | ✅ |
 | T1 | Filter dropdown (Due soon / this week / Missing / Done) | ✖ | ✅ |
 | TD | "Done" count in Tasks & Assessments → Tasks: Done (D-071; was "Assessments done") | ✔ `student-flow` (after reload) | ✅ |
@@ -77,7 +77,7 @@ Student: every ✔ row passed unchanged on the rebuilt UI before cutover (Phase 
 | TOOLS | Search → class, notifications (empty state), breadcrumb → Overview | ✔ `shell` TOOLS | ✅ |
 | TOOLS | Notification → pending review | ✔ `instructor-more` | ✅ |
 | F | "Review student work" → review queue | ✔ `instructor-more` | ✅ |
-| ROLE | Switch role (URL, title, Back) | ✔ `routing` | ✅ |
+| ROLE | Switch role through Log out and sign-in (URL, title, Back; D-080) | ✔ `routing` | ✅ |
 | A, PICK | Sidebar class; year filter | ✔ `instructor-flow` / `shell` PICK | ✅ |
 | TABS | All seven class tabs reachable (Attendance, the eighth, is covered by `attendance`) | ✔ `instructor-flow` A → TABS | ✅ |
 | PEOPLE | Roster search | ✔ `instructor-flow` People | ✅ |
@@ -86,6 +86,7 @@ Student: every ✔ row passed unchanged on the rebuilt UI before cutover (Phase 
 | CLOSE | Classwork "N of M graded", Close refused with the ungraded list, Reopen (D-036) | ✔ `close-activities` CLOSE → CLOSED | ✅ |
 | NHI | Submissions: grade a student who handed in nothing; Give 0 to everyone who didn't hand in (D-036) | ✔ `close-activities` CLOSE → CLOSED | ✅ |
 | B | Post announcement → class + Student Stream | ✔ `instructor-flow` B | ✅ |
+| B: Post to | Tick several current classes (this one first, Select all, Clear); one copy each, all or none (D-078) | ✔ Vitest `AnnouncementsTab.test.tsx`, server `ContentTests` (every demo instructor has one class, so no browser journey) | ✅ |
 | COMPOSE | Title ≤120 / message ≤1,200 validation; Cancel | ✔ `instructor-more` | ✅ |
 | K | Classes come from ISMS: no Create class; ISMS class opens with its class list and accepts LMS work (D-031) | ✔ `instructor-flow` K, `instructor-isms` (API mocked) | ✅ |
 | E: material | Material form → Materials list | ✔ `instructor-more` | ✅ |
@@ -93,6 +94,8 @@ Student: every ✔ row passed unchanged on the rebuilt UI before cutover (Phase 
 | COMMENTS | Read class and private comments on a material (its page) or coursework (Classwork's Comments); reply privately to one student (D-075) | ✔ `discussion` | ✅ |
 | E: material file | Material form with a file → upload with progress → Materials list with the real type and size; a file the server refuses keeps the form and shows why; an Office file with no converter is saved without a preview (D-067) | ✔ `materials` | ✅ |
 | MAT-I | A material's page: the same preview students get (PDF pages, image, text, an Office file's PDF copy), page or slide count, Download; Replace file and Remove file (confirmed by name); axe and 320px (D-067) | ✔ `materials` | ✅ |
+| MAT-V | A material's file as a card (picture, name, type, size) that opens the dark full-screen viewer: Close/Esc, Print, Download, Open in a new tab, Page X of Y, zoom (− Fit +), on both roles' material pages (D-079) | ✔ `materials` (`@all`: pages, picture, text, Download, zoom, 5 MB loads on open, axe in the viewer, 320px), `student-flow` STREAM → MD → MAT; Vitest `MaterialPreview.test.tsx` | ✅ |
+| MAT-I: old Office, Make preview | `.doc`, `.xls`, `.ppt` accepted (macros and passwords refused); **Make preview** for an Office file without a PDF copy, only when the server can make one (D-078) | ✔ `materials` (accepted, refused, no button without a converter); Make preview itself in server `MaterialFileTests` (the suite's API has no converter) | ✅ |
 | E: assignment | Create → assignment builder → Publish → Classwork (D-059; was the inline form) | ✔ `instructor-flow` E → I → F → J, `student-new` | ✅ |
 | E: assignment builder | Details · Hand-in · Dates and grading tabs with URLs; presets and Copy a previous assignment; a problem on a hidden tab (or a server field error) opens it and focuses the field; the last day needs late work and a due date; Save draft → Draft in Classwork → Edit draft → Publish → students see it; Preview saves first; a published one is edited with Save changes and a note when work was handed in; a closed one is read-only; leave-without-saving; 320px and axe (D-059) | ✔ `assignment-builder` | ✅ |
 | E: penalty and rubric | Late penalty only with a due date and late work (the reason when not), its sentence in the Summary, saved values; turning late work off sends 0; a rubric makes Points its read-only total and is shown; the server's refusal for graded work lands on the picker (D-063) | ✔ `assignment-builder` | ✅ |
@@ -126,6 +129,7 @@ Student: every ✔ row passed unchanged on the rebuilt UI before cutover (Phase 
 | QS | Question sets page: count, points, exams using each, Locked badge; edit an unlocked set | ✔ `question-sets`, `QuestionSetEditor.test.tsx` | ✅ |
 | QS (locked) | Locked set is read-only with an explanation; Make a copy gives an editable copy; original unchanged | ✔ `question-sets` | ✅ |
 | G | Gradebook loads | ✔ `instructor-flow` G | ✅ |
+| RPT | A class's **Reports** tab: summary, scores per assessment with the spread of a chosen one, completion, students at risk with reasons, attendance per month, compare with my other sections, Download CSV, Print or save as PDF (the app's frame hidden) (D-078) | ✔ `class-reports` `@all` (axe, 320px, CSV, print); Vitest `ReportsTab.test.tsx`; server `ReportTests` (every number) | ✅ |
 | SETTINGS | Edit weights and passing score (persisted) | ✔ `instructor-more` | ✅ |
 | Mobile | Drawer → class at phone width | ✔ `@mobile` | ✅ |
 
@@ -155,6 +159,8 @@ Specs written against the classic Admin first, then run unchanged against the re
 | Check | Spec |
 | --- | --- |
 | Every legacy URL form resolves; unknown path fallback | ✔ `routing` |
+| Student and Instructor open only after sign-in, which returns to the page asked for; Admin unchanged (D-078) | ✔ `idle-sign-out` `@all` |
+| Idle: warning at 4 minutes (countdown, Stay signed in), sign-out at 5 in every tab with the reason, typed work kept; Log out signs out every tab (D-080); unsaved changes named; a meeting holds the session | ✔ `idle-sign-out` (the meeting journey needs LiveKit) |
 | Admin landmark and URL forms | ✔ `routing` |
 | Poppins loaded on desktop, iPhone, Android | ✔ `platform` `@all` |
 | axe WCAG 2.2 AA baseline | retired at cutover (classic removed); strict checks in `student-new`, `instructor-new`, `new-shell` |

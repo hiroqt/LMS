@@ -1,19 +1,12 @@
+import { csvCell } from "../../../shared/lib/csv";
 import type { AttendancePerson, Meeting } from "./meetings";
+
+export { csvCell };
 
 const stamp = new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false });
 
 /** "2026-10-23 09:05" in the browser's time zone, or empty. */
 const when = (iso: string | null) => (iso ? stamp.format(new Date(iso)).replace(",", "") : "");
-
-/**
- * One CSV cell: quoted when needed, and a leading = + - @ (or tab) defused with an apostrophe,
- * so a name can't run as a formula when the file is opened in a spreadsheet.
- */
-export function csvCell(value: string | number | boolean): string {
-  let text = String(value);
-  if (/^[=+\-@\t\r]/.test(text)) text = `'${text}`;
-  return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
-}
 
 /** The meeting's attendance as CSV, with a byte-order mark so spreadsheet apps read it as UTF-8. */
 export function attendanceCsv(people: readonly AttendancePerson[]): string {

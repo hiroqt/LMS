@@ -11,6 +11,7 @@ import { classContent, classMark, classWork, publishedWork, subjectOf, yearOf } 
 import { useInstructorWorkspace } from "../hooks/useInstructorWorkspace";
 import { CLASS_TABS, instructorPaths, isClassTab, isContentType, type ClassTab, type ContentType } from "../paths";
 import { AnnouncementsTab } from "./class/AnnouncementsTab";
+import { ReportsTab } from "./class/ReportsTab";
 import { AttendanceTab } from "./class/AttendanceTab";
 import { ClassworkTab } from "./class/ClassworkTab";
 import { CreateContentTab } from "./class/CreateContentTab";
@@ -111,7 +112,7 @@ export default function ClassPage() {
       {/* Radix derives element ids from tab values, so values must not contain
           spaces ("Create content" broke aria-controls); labels and URLs keep them. */}
       <Tabs value={slug(tab)} onValueChange={(value) => goTab(fromSlug(value))}>
-        <TabsList aria-label="Classroom sections">
+        <TabsList aria-label="Classroom sections" className="print:hidden">
           {CLASS_TABS.map((item) => (
             <TabsTrigger key={item} value={slug(item)}>
               {item}
@@ -141,6 +142,7 @@ export default function ClassPage() {
             classroomId={room.id}
           />
         </TabsContent>
+        <TabsContent value={slug("Reports")}><ReportsTab {...props} /></TabsContent>
         <TabsContent value={slug("Create content")}><CreateContentTab {...props} open={isContentType(create) ? create : undefined} /></TabsContent>
       </Tabs>
     </>

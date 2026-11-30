@@ -1,6 +1,6 @@
 # Instructor end-to-end user flow
 
-This is the instructor prototype flow. It was traced from the classic Instructor UI and is implemented by the rebuilt UI in `src/features/instructor/` (see “Since the rebuild” below). Start at **Instructor** in the role picker or open `/instructor`. The workspace uses fictional demo identities and browser-local data; there is no sign-in screen.
+This is the instructor prototype flow. It was traced from the classic Instructor UI and is implemented by the rebuilt UI in `src/features/instructor/` (see “Since the rebuild” below). Start at **Instructor** in the role picker or open `/instructor`. The workspace uses fictional demo identities; it opens after the demo sign-in at `/login` (D-078), and there is no server account yet.
 
 **Standalone flowchart:** [Open the scalable instructor flowchart](flowcharts/tmcc-instructor-user-flow.svg). Connector letters in the SVG match the student chart convention: follow a letter to any corresponding letter elsewhere in the diagram.
 
@@ -195,12 +195,17 @@ flowchart TD
 - Classes come from ISMS through the LMS API. Admin can still create demo subjects and classrooms in its browser-local demo data; those do not reach the Instructor or Student workspaces.
 - Announcement completion means the notice is stored by the LMS API and shown in the instructor News view and the Student class Stream.
 - A grade is complete when a valid score is saved. The submission is marked graded and removed from the pending queue. The Student sees the score and optional feedback in the matching work detail after returning to or refreshing the Student workspace; there is no standalone Student Grades page.
-- There is no sign-in yet (the instructor is a demo identity), no real file upload, and no class codes. The LMS API enforces who may see and change each class.
+- There is no real account yet (`/login` takes the demo accounts, D-078 and D-080, and the instructor is a demo identity), no real file upload, and no class codes. The LMS API enforces who may see and change each class.
 
 ## Since the rebuild (2026-11-17)
 
 The journeys above are unchanged and are verified by `e2e/instructor-flow.spec.ts`, `e2e/instructor-more.spec.ts`, and `e2e/shell.spec.ts`. The rebuilt UI adds:
 
+- **A material's file opens full screen (D-079):** the material page shows the file as the card students see, which opens the same full-screen viewer; the File panel beside it keeps Download, Replace, Remove, and Make preview.
+- **Class reports (D-078):** every class has a **Reports** tab for its instructor: the class average, pass rate, work handed in, attendance, and students at risk; scores per quiz, exam and assignment with how one assessment's scores spread; completion (turned in, late, missing, to grade, excused, not due yet); students at risk with the reasons (below the passing score, 2 or more missing works, attendance under 80%); attendance per month; and the instructor's other current classes side by side. **Download CSV** saves its tables; **Print or save as PDF** prints the report without the app around it. The numbers follow the Gradebook's rules.
+- **Old Office files and Make preview (D-078):** a material can be a Word, Excel or PowerPoint 97–2003 file (`.doc`, `.xls`, `.ppt`); one with macros or a password is refused with the reason. An Office file that has no preview (uploaded while the server had no converter, or the conversion failed) shows **Make preview** on its page whenever the server can make one now.
+- **One announcement to several classes (D-078):** the New announcement form lists the instructor's current classes under **Post to**, this class ticked first, with Select all and Clear. Posting puts its own copy in each ticked class (all of them or none) and the toast says how many. With one class, the form is as before.
+- **Sign-in and idle sign-out (D-078):** as for students. Profile → **Sign out** goes through the unsaved-changes check; the idle warning says when changes on the page would be lost (`e2e/idle-sign-out.spec.ts`).
 - **Every screen, tab, open form, and selected submission has a URL**, so notifications and "Review" open straight into grading.
 - **Search results open the matching class tab** (Materials or Classwork) instead of only the Classes view (D-017).
 - **Deleting a material asks first** in a dialog that names it. Forms and the announcement composer explain missing fields inline and show character counts.

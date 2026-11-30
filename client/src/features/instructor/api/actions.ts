@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { isCancelled } from "../../../shared/api/assignments";
 import { describeApiError, isApiError, sendJson } from "../../../shared/api/http";
-import { removeMaterialFile, replaceMaterialFile, uploadMaterial, type MaterialFields } from "../../../shared/api/materials";
+import { removeMaterialFile, replaceMaterialFile, uploadMaterial, type MaterialDto, type MaterialFields } from "../../../shared/api/materials";
 import type { UploadOptions } from "../../../shared/api/upload";
 import type { Viewer } from "../../../shared/api/viewer";
 import { useInstructorSession } from "../hooks/useInstructorSession";
@@ -120,6 +120,16 @@ export function useInstructorActions() {
 
       removeMaterialFile: (classroomId: string, materialId: string) => run(() => removeMaterialFile(viewer, classroomId, materialId)),
 
+      /** Make preview (D-078): the PDF copy of an Office file that has none. Says whether one could be made. */
+      makeMaterialPreview: async (classroomId: string, materialId: string): Promise<ActionResult & { made?: boolean }> => {
+        let made = false;
+        const result = await run(async () => {
+          const saved = await send<MaterialDto>("POST", `${classPath(classroomId)}/materials/${materialId}/file/preview`);
+          made = saved?.file?.preview === "ready";
+        });
+        return result.ok ? { ...result, made } : result;
+      },
+
       createActivity: (classroomId: string, input: ActivityInput) =>
         run(() =>
           send("POST", `${classPath(classroomId)}/coursework`, {
@@ -158,6 +168,10 @@ export function useInstructorActions() {
 
       publishAnnouncement: (classroomId: string, input: { title: string; message: string }) =>
         run(() => send("POST", `${classPath(classroomId)}/announcements`, input)),
+
+      /** One announcement to several of the instructor's classes, a copy in each: all of them or none (D-078). */
+      publishAnnouncementTo: (classroomIds: string[], input: { title: string; message: string }) =>
+        run(() => send("POST", "/api/announcements", { classIds: classroomIds, ...input })),
 
       setMaterialArchived: (classroomId: string, materialId: string, archived: boolean) =>
         run(() => send("PATCH", `${classPath(classroomId)}/materials/${materialId}`, { status: archived ? "archived" : "active" })),

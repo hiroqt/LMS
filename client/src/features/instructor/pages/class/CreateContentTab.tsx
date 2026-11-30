@@ -2,7 +2,7 @@ import { BookOpen, ClipboardList, FileUp, GraduationCap, ListChecks, Pencil, Plu
 import { Navigate, useNavigate } from "react-router";
 import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { formatBytes } from "../../../../shared/api/assignments";
-import { MATERIAL_ACCEPT, materialFileRefusal } from "../../../../shared/api/materials";
+import { MATERIAL_ACCEPT, MATERIAL_TYPES_TEXT, materialFileRefusal } from "../../../../shared/api/materials";
 import { UploadProgress } from "../../../../shared/components/files/UploadProgress";
 import { SectionHeading } from "../../../../shared/components/SectionHeading";
 import { moduleChoices } from "../../../../shared/lib/moduleTree";
@@ -72,7 +72,7 @@ function MaterialForm({ room, content, onDone }: Pick<ClassTabProps, "room" | "c
     onDone(true);
   };
 
-  const office = file ? /\.(docx|pptx|xlsx)$/i.test(file.name) : false;
+  const office = file ? /\.(docx?|pptx?|xlsx?)$/i.test(file.name) : false;
   return (
     <form onSubmit={submit} noValidate aria-labelledby="content-form-title" className="flex flex-col gap-4 rounded-card border border-primary-200 bg-surface p-5">
       <div className="flex flex-col gap-1">
@@ -95,7 +95,7 @@ function MaterialForm({ room, content, onDone }: Pick<ClassTabProps, "room" | "c
       <Field label="Description & Learning Objectives">
         <Textarea value={v("description")} onChange={set("description")} rows={3} />
       </Field>
-      <Field label="Attach file / document" hint="PDF, Word, PowerPoint, Excel, JPEG, PNG, or text, up to 25 MB. Students can preview it in the LMS." error={errors.file}>
+      <Field label="Attach file / document" hint={`${MATERIAL_TYPES_TEXT}, up to 25 MB. Students can preview it in the LMS.`} error={errors.file}>
         <Input
           type="file"
           accept={MATERIAL_ACCEPT}
