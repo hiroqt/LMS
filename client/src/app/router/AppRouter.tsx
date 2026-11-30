@@ -2,7 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { lazy, Suspense, useEffect } from "react";
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from "react-router";
 import { sessionState, type LoginState } from "../../shared/session/session";
-import { isRole, matchRole, roleTitle, type Role } from "./roles";
+import { isLanding, isRole, matchRole, roleTitle, type Role } from "./roles";
 import { useRoleNavigation } from "./useRoleNavigation";
 
 // Each workspace loads on demand, so a visitor downloads only their own role's code (L-047).
@@ -47,8 +47,10 @@ function RoleWorkspaceRoute() {
   const navigateRole = useRoleNavigation();
   const { role, unknownPath } = matchRole(location);
 
+  // The landing page is sign-in (D-080); /student and the other role URLs open their workspace.
+  if (isLanding(location)) return <Navigate to="/login" replace />;
   if (unknownPath) return <UnknownRolePage unknownPath={unknownPath} onNavigateRole={navigateRole} />;
-  if (role === "admin") return <AdminApp onNavigateRole={navigateRole} />;
+  if (role === "admin") return <AdminApp />;
   const workspace = role ?? "student";
   const access = signedInAs(workspace);
   if (!access.ok) {
@@ -56,7 +58,7 @@ function RoleWorkspaceRoute() {
     return <Navigate to="/login" replace state={state} />;
   }
   if (workspace === "instructor") return <InstructorApp onNavigateRole={navigateRole} />;
-  return <StudentApp onNavigateRole={navigateRole} />;
+  return <StudentApp />;
 }
 
 const NOTICES = {
@@ -93,8 +95,9 @@ function LoginRoute() {
  * The catch-all route resolves the role exactly as the legacy router did, so
  * every old URL form still works (D-004); /ui-kit is the design-system
  * reference, /isms-link the ISMS connection check (D-030), and /login the sign-in
- * page (D-044). Since cutover (D-021), Student and Instructor always use the
- * rebuilt UI; a leftover ?ui= parameter is ignored.
+ * page (D-044), which is also where `/` lands (D-080). Since cutover (D-021),
+ * Student and Instructor always use the rebuilt UI; a leftover ?ui= parameter
+ * is ignored.
  */
 export function AppRouter() {
   return (
@@ -104,6 +107,7 @@ export function AppRouter() {
           <Route path="/ui-kit" element={<DesignSystemPage />} />
           <Route path="/isms-link" element={<IsmsLinkPage />} />
           <Route path="/login" element={<LoginRoute />} />
+          <Route path="/login.html" element={<LoginRoute />} />
           <Route path="*" element={<RoleWorkspaceRoute />} />
         </Routes>
       </Suspense>

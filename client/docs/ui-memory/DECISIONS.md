@@ -1281,3 +1281,44 @@ page.
 - **Journeys that changed:** `materials` and `student-flow` (STREAM → MD → MAT) open the card and
   check the pages, picture, text, and Download inside the viewer. The 5 MB journey now checks that
   nothing loads until the viewer opens.
+
+### D-080 · `/` lands on sign-in; the sign-in page is centered on green without the college panel; Log out replaces the workspace switcher
+`2026-11-30` · saheejuu2 (user request) · scope: auth, router, shared, e2e · confidence: high
+Supersedes the page layout of D-045 and D-049–D-053.
+- **Landing:** a URL that names no workspace (`/`, `/index.html`, the base path) redirects to
+  `/login` (`isLanding` in `app/router/roles.ts`). Every URL that names a role, including
+  `/student`, still opens that workspace (D-004), once signed in where D-078 asks for it. The build also writes `login.html`.
+- **Sign-in page:** the right-side college panel (`CollegePanel`, `ProfileBillboard`,
+  `CollegeProfileDialog`, `CoreValueList`, `SocialIcons`, `useRotation`) is removed; `collegeProfile.ts`
+  keeps only `COLLEGE_NAME`. `/login` is the brand and form in one flat white card (`max-w-md`)
+  centered on the LMS green background (`bg-primary-800`), with `text-primary-100` copyright text
+  underneath. A phone held sideways (`landscape-short`: landscape, at most 32rem tall, at least
+  34rem wide) gets a wider card (`max-w-3xl`) with the brand, heading, and Demo accounts beside
+  the form so `844×390` and `640×360` fit without scrolling.
+- **Log out and the profile:** there is no workspace switcher. The top-right profile is
+  `ProfileSummary` (initials, plus name and subtitle from xl up); it is not a button. Log out
+  (`LogoutButton`) is in the sidebar/drawer footer of every workspace and returns to `/login`,
+  where another workspace is chosen by signing in. Student below lg has no sidebar, so its top
+  bar has a Log out icon button there. The sidebar nav and phone drawer nav scroll so Log out
+  stays on screen without scrolling (L-122).
+- **With D-078 (merged together):** Log out ends the shared session (`endSession`), so every
+  open Student and Instructor tab goes to `/login`, which says "You signed out." In Instructor it
+  goes through the unsaved-changes check first. Admin opens without signing in, as before, but its
+  Log out ends the session too. This replaces D-078's Sign out in the profile menu, which is gone.
+- **Demo sign-in:** the Demo accounts (`student@`, `instructor@`, `admin@tmcc.edu.ph`) open one
+  workspace each; `alex@example.com` opens all three with any password. D-078's session keeps
+  the workspaces of the account that signed in, so a Student account can't open `/instructor`.
+Journeys changed: `routing` and `shell` ROLE switch workspace through Log out and sign-in;
+`new-shell` checks the profile opens nothing; `login` checks portrait and landscape viewports
+from 320px to 2560px and Student phone Log out. `e2e/global-setup.ts` also warms `/login`.
+
+### D-081 · No copying while an assessment attempt is open
+`2026-11-30` · saheejuu2 (PR #101) · scope: student · confidence: medium
+- While a quiz or exam attempt is open (`QuizPage`), its text can't be selected (`select-none`;
+  answer inputs and text areas stay selectable). Copy, cut, the context menu, and Ctrl/Cmd + C, X
+  and A are blocked; A still works inside an answer field. Leaving the attempt removes the listeners.
+- It discourages copying questions out. It is not a security control: browser tools, screenshots,
+  and a second device get around it.
+- The context menu is blocked in answer fields too, so the browser's spelling suggestions are not
+  offered there. Paste still works.
+- Check: `QuizPage.test.tsx`. No journey changed.

@@ -29,9 +29,9 @@ async function freezeAndMove(page: Page) {
   await page.mouse.move(60, 60);
 }
 
-async function signOutFromMenu(page: Page) {
-  await page.getByRole("button", { name: /^Profile:/ }).click();
-  await page.getByRole("button", { name: "Sign out" }).click();
+/** Log out: the sidebar's on a computer, the top bar's on a Student phone (D-080). */
+async function logOut(page: Page) {
+  await page.getByRole("button", { name: "Log out" }).click();
 }
 
 test.describe("Signing in opens the workspaces", () => {
@@ -119,7 +119,7 @@ test.describe("Signed out after 5 minutes without activity", () => {
     await expect(warning(page)).toContainText("Changes on this page that aren’t saved will be lost.");
   });
 
-  test("activity in one tab keeps the others signed in, and Sign out signs out every tab", async ({ page }) => {
+  test("activity in one tab keeps the others signed in, and Log out signs out every tab", async ({ page }) => {
     await openRole(page, "student");
     const other = await page.context().newPage();
     await other.goto("/student/tasks");
@@ -132,7 +132,7 @@ test.describe("Signed out after 5 minutes without activity", () => {
     await expect(page).toHaveURL(/\/student$/);
     await expect(warning(page)).toHaveCount(0);
 
-    await signOutFromMenu(page);
+    await logOut(page);
     for (const tab of [page, other]) {
       await expect(tab).toHaveURL(/\/login$/);
       await expect(tab.getByRole("status")).toHaveText("You signed out.");

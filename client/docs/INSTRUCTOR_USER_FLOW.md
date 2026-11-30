@@ -195,7 +195,7 @@ flowchart TD
 - Classes come from ISMS through the LMS API. Admin can still create demo subjects and classrooms in its browser-local demo data; those do not reach the Instructor or Student workspaces.
 - Announcement completion means the notice is stored by the LMS API and shown in the instructor News view and the Student class Stream.
 - A grade is complete when a valid score is saved. The submission is marked graded and removed from the pending queue. The Student sees the score and optional feedback in the matching work detail after returning to or refreshing the Student workspace; there is no standalone Student Grades page.
-- There is no real account yet (`/login` lets any email and password in, D-078, and the instructor is a demo identity), no real file upload, and no class codes. The LMS API enforces who may see and change each class.
+- There is no real account yet (`/login` takes the demo accounts, D-078 and D-080, and the instructor is a demo identity), no real file upload, and no class codes. The LMS API enforces who may see and change each class.
 
 ## Since the rebuild (2026-11-17)
 

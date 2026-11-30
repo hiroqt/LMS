@@ -3,9 +3,10 @@ import { lazy, Suspense, useCallback, useMemo, useRef, useState, type ReactNode 
 import { matchPath, Navigate, Route, Routes, useLocation, useNavigate, useParams } from "react-router";
 import { HelpSupport } from "../../shared/components/HelpSupport";
 import { IdleSignOut } from "../../shared/components/IdleSignOut";
+import { LogoutButton } from "../../shared/components/LogoutButton";
 import { endSession } from "../../shared/session/session";
 import { NotificationsPopover } from "../../shared/components/NotificationsPopover";
-import { ProfileMenu } from "../../shared/components/ProfileMenu";
+import { ProfileSummary } from "../../shared/components/ProfileSummary";
 import { TopbarSearch } from "../../shared/components/TopbarSearch";
 import { AppShell, type NavItem } from "../../shared/layout/AppShell";
 import { SidebarGroup } from "../../shared/layout/SidebarGroup";
@@ -139,6 +140,8 @@ function useNavigationGuard() {
 
 function Workspace({ onNavigateRole, guard, leaveDialog }: RoleAppProps & { guard: NavigationGuard; leaveDialog: ReactNode }) {
   const navigate = guard.navigate;
+  // Through the unsaved-changes check, then the session ends in every tab and IdleSignOut opens /login (D-078, D-080).
+  const handleLogout = () => navigate(() => endSession("manual"));
   const location = useLocation();
   const { store, instructor, rooms, queue } = useInstructorWorkspace();
   const { instructorId } = useInstructorSession();
@@ -221,7 +224,12 @@ function Workspace({ onNavigateRole, guard, leaveDialog }: RoleAppProps & { guar
       mobileNav="drawer"
       pageKey={instructorPaths.pageKey(location.pathname)}
       sidebarExtra={myClasses}
-      sidebarFooter={(collapsed) => <HelpSupport collapsed={collapsed} />}
+      sidebarFooter={(collapsed) => (
+        <>
+          <HelpSupport collapsed={collapsed} />
+          <LogoutButton collapsed={collapsed} onLogout={handleLogout} />
+        </>
+      )}
       topbarStart={
         <nav aria-label="Breadcrumb" className="hidden md:block">
           <ol className="m-0 flex list-none items-center gap-1 p-0 font-sans text-body">
@@ -249,7 +257,7 @@ function Workspace({ onNavigateRole, guard, leaveDialog }: RoleAppProps & { guar
               if (entry) navigate(instructorPaths.classPage(entry.classroomId, "Submissions", { review: entry.id }));
             }}
           />
-          <ProfileMenu name={`${instructor.firstName} ${instructor.lastName}`} subtitle="Faculty · Instructor" currentRole="instructor" onSwitchRole={(role) => navigate(() => onNavigateRole(role))} onSignOut={() => navigate(() => endSession("manual"))} />
+          <ProfileSummary name={`${instructor.firstName} ${instructor.lastName}`} subtitle="Faculty · Instructor" />
         </>
       }
     >

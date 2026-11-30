@@ -97,7 +97,7 @@ flowchart TD
 
 ## Prototype boundaries
 
-There is no real account yet: `/login` lets any email and password in (D-078), and the student is a demo identity chosen on Today, which the LMS API accepts only in Development and Demo mode. Work, attempts, grades and uploaded assignment files are saved by the LMS API (D-055, D-060). The academic calendar is sample data, not an official TMCC schedule.
+There is no real account yet: `/login` takes the demo accounts (D-078, D-080), and the student is a demo identity chosen on Today, which the LMS API accepts only in Development and Demo mode. Work, attempts, grades and uploaded assignment files are saved by the LMS API (D-055, D-060). The academic calendar is sample data, not an official TMCC schedule.
 
 ## Since the rebuild (2026-11-17)
 
