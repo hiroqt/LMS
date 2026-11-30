@@ -917,6 +917,14 @@ another page first (`/student`), then to the URL.
   at 3:59" flaked by a second or two. `freezeAndMove` pauses it and moves the mouse. axe then
   waits for timers of its own: `clock.resume()` before `expectNoAxeViolations`.
 
+### L-117 · Every demo instructor has one class, and every demo student is in every class
+`2026-11-29` · hiro (D-078) · scope: tests, demo data · confidence: high
+Demo mode (`DemoMode.SeedAsync`) gives each instructor one class and puts every demo student in
+every class, so "Post to" (several classes) can't be seen or tested in a browser there. Adding a
+demo class would add it to every student's views and counts. Multi-class features are tested
+with a component test and server tests. To see them live, use the stand-in ISMS
+(`isms-api/db`), where `EMP-0001` to `EMP-0004` each teach two current classes.
+
 ### L-121 · A new `viewer` object every render reset the meeting page
 `2026-11-29` · hiro (found by D-078's waiting-meeting journey) · scope: meet · confidence: high
 Both workspaces pass `viewer={{ id, role }}` to the meeting page, a new object on every render.

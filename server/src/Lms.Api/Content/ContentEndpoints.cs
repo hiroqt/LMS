@@ -206,8 +206,52 @@ public static class ContentEndpoints
             return TypedResults.Ok(row.ToDto());
         }).WithName("UpdateAnnouncement");
 
+        // One announcement to several of the instructor's classes (D-078). Each class gets its own
+        // copy, checked as for one class and saved together: all of them, or none.
+        app.MapGroup("/api/announcements").RequireDemoUser()
+            .MapPost("", async Task<IResult> (AnnouncementBatchCreate input, HttpContext http, LmsDbContext db, TimeProvider time, CancellationToken ct) =>
+            {
+                var user = http.CurrentUser();
+                if (!user.IsInstructor)
+                    return TypedResults.Problem(statusCode: StatusCodes.Status403Forbidden, title: "Only the class's instructor can change its content.");
+                var errors = new Errors();
+                var title = errors.Required("title", input.Title, ContentRules.AnnouncementTitleMax, "a title");
+                var message = errors.Required("message", input.Message, ContentRules.AnnouncementMessageMax, "a message");
+                var ids = (input.ClassIds ?? []).Select(id => id?.Trim() ?? "").Where(id => id.Length > 0).Distinct(StringComparer.Ordinal).ToList();
+                if (ids.Count == 0) errors.Add("classIds", "Choose at least one class.");
+                else if (ids.Count > ContentRules.AnnouncementClassesMax) errors.Add("classIds", $"Choose at most {ContentRules.AnnouncementClassesMax} classes.");
+                if (errors.Any) return errors.Result();
+
+                var rooms = await db.IsmsClasses.AsNoTracking().Where(c => ids.Contains(c.Id)).ToListAsync(ct);
+                // Another instructor's class reads as missing, as it does for one class, so ids can't be probed.
+                if (rooms.Count != ids.Count || rooms.Any(c => c.InstructorId != user.Id))
+                    return TypedResults.Problem(statusCode: StatusCodes.Status404NotFound, title: "Class not found", detail: "One of the chosen classes doesn't exist for you.");
+                var closed = rooms.Where(c => !c.IsActive).OrderBy(c => c.SubjectName).ThenBy(c => c.SectionName).ToList();
+                if (closed.Count > 0)
+                    return TypedResults.Problem(statusCode: StatusCodes.Status409Conflict,
+                        title: "Some classes are no longer offered in ISMS, so their content is read-only.",
+                        detail: $"Not posted to: {string.Join("; ", closed.Select(ClassName))}. Nothing was posted.",
+                        extensions: new Dictionary<string, object?> { ["classIds"] = closed.Select(c => c.Id).ToList() });
+
+                db.Actor = user.Id;
+                var now = time.GetUtcNow().UtcDateTime;
+                var rows = rooms.OrderBy(c => c.SubjectName).ThenBy(c => c.SectionName)
+                    .Select(c => new Announcement { ClassId = c.Id, Title = title!, Message = message!, PublishedAt = now }).ToList();
+                db.Announcements.AddRange(rows);
+                await using var transaction = await db.Database.BeginTransactionAsync(ct);
+                await db.SaveChangesAsync(ct);
+                db.AuditLog.AddRange(rows.Select(row => Audit(user, "published", "Announcement", row.Id)));
+                await db.SaveChangesAsync(ct);
+                await transaction.CommitAsync(ct);
+                return TypedResults.Created((string?)null, new PostedAnnouncements(rows.Select(row => new PostedAnnouncement(row.ClassId, row.ToDto())).ToList()));
+            }).WithName("CreateAnnouncements");
+
         return app;
     }
+
+    /// <summary>"IT101 Introduction to Programming (BSIT · Year 1 · Section A)".</summary>
+    private static string ClassName(IsmsClass c) =>
+        $"{(string.IsNullOrEmpty(c.SubjectCode) ? "" : c.SubjectCode + " ")}{c.SubjectName}{(string.IsNullOrEmpty(c.SectionName) ? "" : $" ({c.SectionName})")}";
 
     private static MyClass ToClass(IsmsClass c) => new(
         c.Id, c.ScheduleId, c.SubjectId, c.SubjectCode, c.SubjectName, c.SectionId, c.SectionName,
@@ -257,17 +301,20 @@ public static class ContentEndpoints
         if (added is not null && db.Entry(added).State == EntityState.Detached) db.Add(added);
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         await db.SaveChangesAsync(ct);
-        db.AuditLog.Add(new AuditLogEntry
-        {
-            ActorId = user.Id,
-            ActorRole = user.Role,
-            Category = category,
-            Action = action,
-            Target = target,
-            TargetId = id().ToString(System.Globalization.CultureInfo.InvariantCulture),
-            Summary = $"{target} {action}",
-        });
+        db.AuditLog.Add(Audit(user, action, target, id(), category));
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
     }
+
+    /// <summary>A metadata-only audit row: who, what, and which record; never the content.</summary>
+    private static AuditLogEntry Audit(CurrentUser user, string action, string target, long id, string category = "content") => new()
+    {
+        ActorId = user.Id,
+        ActorRole = user.Role,
+        Category = category,
+        Action = action,
+        Target = target,
+        TargetId = id.ToString(System.Globalization.CultureInfo.InvariantCulture),
+        Summary = $"{target} {action}",
+    };
 }

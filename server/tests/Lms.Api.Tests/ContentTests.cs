@@ -241,6 +241,95 @@ public sealed class ContentTests : IDisposable
         Assert.Equal(Teacher, material.UpdatedBy);
     }
 
+    // ------------------------------------------------- one announcement, several classes (D-078)
+
+    /// <summary>Two more classes of the teacher: one with its own student, one ISMS no longer offers.</summary>
+    private async Task SeedMoreClassesAsync() => await _factory.WithDbAsync(async db =>
+    {
+        db.IsmsClasses.AddRange(
+            new IsmsClass { Id = "class-c", ScheduleId = "SCH-3", SubjectCode = "IT101", SubjectName = "Database Systems 1", SectionName = "Section B", InstructorId = Teacher, InstructorName = "Ana Reyes", IsActive = true },
+            new IsmsClass { Id = "class-old", ScheduleId = "SCH-4", SubjectCode = "IT090", SubjectName = "Old Subject", SectionName = "Section Z", InstructorId = Teacher, InstructorName = "Ana Reyes", IsActive = false });
+        db.IsmsClassStudents.Add(new IsmsClassStudent { ClassId = "class-c", StudentId = "STU-3", EnrollmentId = "E-3", FirstName = "Noa", LastName = "Cruz", IsActive = true });
+        return await db.SaveChangesAsync();
+    });
+
+    private Task<HttpResponseMessage> PostToClasses(HttpClient client, object classIds, string title = "No class Friday", string message = "Read chapter 4 instead.") =>
+        client.PostAsJsonAsync("/api/announcements", new { classIds, title, message });
+
+    [Fact]
+    public async Task One_announcement_goes_to_each_chosen_class_as_its_own_copy_with_an_audit_row_each()
+    {
+        await SeedAsync();
+        await SeedMoreClassesAsync();
+        var response = await PostToClasses(AsInstructor(), new[] { "class-a", "class-c", "class-a", " " });
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var items = (await Json(response)).GetProperty("items").EnumerateArray().ToList();
+        Assert.Equal(["class-a", "class-c"], items.Select(i => i.GetProperty("classId").GetString()!).Order().ToArray());
+        Assert.All(items, i => Assert.Equal("No class Friday", i.GetProperty("announcement").GetProperty("title").GetString()));
+        Assert.All(items, i => Assert.Equal(Teacher, i.GetProperty("announcement").GetProperty("postedBy").GetString()));
+
+        // Each class's students see it in their own class, and the copies are separate rows.
+        var mine = await Json(await AsStudent().GetAsync("/api/classes/class-a/announcements"));
+        Assert.Equal("No class Friday", mine.GetProperty("items")[0].GetProperty("title").GetString());
+        var theirs = await Json(await AsStudent("STU-3").GetAsync("/api/classes/class-c/announcements"));
+        Assert.Equal("Read chapter 4 instead.", theirs.GetProperty("items")[0].GetProperty("message").GetString());
+        Assert.Equal(HttpStatusCode.NotFound, (await AsStudent("STU-3").GetAsync("/api/classes/class-a/announcements")).StatusCode);
+
+        var rows = await _factory.WithDbAsync(db => db.Announcements.OrderBy(a => a.ClassId).ToListAsync());
+        Assert.Equal(2, rows.Select(r => r.Id).Distinct().Count());
+        Assert.All(rows, r => Assert.Equal(_factory.Time.Now.UtcDateTime, r.PublishedAt));
+        var audit = await _factory.WithDbAsync(db => db.AuditLog.OrderBy(a => a.Id).ToListAsync());
+        Assert.Equal(rows.Select(r => r.Id.ToString(System.Globalization.CultureInfo.InvariantCulture)).Order(), audit.Select(a => a.TargetId).Order());
+        Assert.All(audit, a => Assert.Equal(("published", "Announcement", Teacher), (a.Action, a.Target, a.ActorId)));
+        Assert.All(audit, a => Assert.DoesNotContain("chapter", a.Summary));
+
+        // Archiving one copy leaves the other as it was.
+        var first = rows.First(r => r.ClassId == "class-a");
+        await AsInstructor().PatchAsJsonAsync($"/api/classes/class-a/announcements/{first.Id}", new { status = "archived" });
+        Assert.Equal(["archived", "active"], await _factory.WithDbAsync(db => db.Announcements.OrderBy(a => a.ClassId).Select(a => a.Status).ToArrayAsync()));
+    }
+
+    [Fact]
+    public async Task Posting_to_several_classes_is_all_or_none()
+    {
+        await SeedAsync();
+        await SeedMoreClassesAsync();
+
+        // Another teacher's class reads as missing, as for one class, and nothing is posted.
+        var other = await PostToClasses(AsInstructor(), new[] { "class-a", "class-b" });
+        Assert.Equal(HttpStatusCode.NotFound, other.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await PostToClasses(AsInstructor(), new[] { "class-a", "no-such-class" })).StatusCode);
+
+        // A class ISMS no longer offers is named, and nothing is posted to the others either.
+        var closed = await PostToClasses(AsInstructor(), new[] { "class-a", "class-old", "class-c" });
+        Assert.Equal(HttpStatusCode.Conflict, closed.StatusCode);
+        var problem = await Json(closed);
+        Assert.Contains("IT090 Old Subject (Section Z)", problem.GetProperty("detail").GetString());
+        Assert.Equal(["class-old"], problem.GetProperty("classIds").EnumerateArray().Select(e => e.GetString()!).ToArray());
+
+        Assert.Equal(0, await _factory.WithDbAsync(db => db.Announcements.CountAsync()));
+        Assert.Equal(0, await _factory.WithDbAsync(db => db.AuditLog.CountAsync()));
+    }
+
+    [Fact]
+    public async Task Posting_to_several_classes_needs_an_instructor_a_title_a_message_and_one_to_twenty_classes()
+    {
+        await SeedAsync();
+        Assert.Equal(HttpStatusCode.Forbidden, (await PostToClasses(AsStudent(), new[] { "class-a" })).StatusCode);
+
+        async Task<string[]> Fields(HttpResponseMessage response)
+        {
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+            return (await Json(response)).GetProperty("errors").EnumerateObject().Select(e => e.Name).Order().ToArray();
+        }
+        Assert.Equal(["classIds"], await Fields(await PostToClasses(AsInstructor(), Array.Empty<string>())));
+        Assert.Equal(["classIds"], await Fields(await PostToClasses(AsInstructor(), new[] { " ", "" })));
+        Assert.Equal(["classIds"], await Fields(await PostToClasses(AsInstructor(), Enumerable.Range(1, 21).Select(i => $"class-{i}").ToArray())));
+        Assert.Equal(["classIds", "message", "title"], await Fields(await AsInstructor().PostAsJsonAsync("/api/announcements", new { title = " ", message = "" })));
+        Assert.Equal(["title"], await Fields(await PostToClasses(AsInstructor(), new[] { "class-a" }, title: new string('x', ContentRules.AnnouncementTitleMax + 1))));
+        Assert.Equal(0, await _factory.WithDbAsync(db => db.Announcements.CountAsync()));
+    }
+
     [Fact]
     public async Task Browsers_may_send_content_changes_from_the_allowed_origin_only()
     {

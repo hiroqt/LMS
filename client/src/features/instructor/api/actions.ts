@@ -159,6 +159,10 @@ export function useInstructorActions() {
       publishAnnouncement: (classroomId: string, input: { title: string; message: string }) =>
         run(() => send("POST", `${classPath(classroomId)}/announcements`, input)),
 
+      /** One announcement to several of the instructor's classes, a copy in each: all of them or none (D-078). */
+      publishAnnouncementTo: (classroomIds: string[], input: { title: string; message: string }) =>
+        run(() => send("POST", "/api/announcements", { classIds: classroomIds, ...input })),
+
       setMaterialArchived: (classroomId: string, materialId: string, archived: boolean) =>
         run(() => send("PATCH", `${classPath(classroomId)}/materials/${materialId}`, { status: archived ? "archived" : "active" })),
 
