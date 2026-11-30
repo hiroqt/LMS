@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calendarEntries, courseModules, courseTopic, dueSoon, dueThisWeek, greeting, inMonth, materialSequence, materialsByModule, monthGrid, needsWork, newestFirst, scoreAttempt, searchWorkspace, taskGroups, weekBounds } from "./selectors";
+import { calendarEntries, courseModules, courseTopic, dueSoon, dueThisWeek, assessmentGrade, greeting, inMonth, materialSequence, materialsByModule, monthGrid, needsWork, newestFirst, scoreAttempt, searchWorkspace, taskGroups, weekBounds } from "./selectors";
 import type { Assessment, Material } from "./types";
 
 const NOW = new Date("2026-10-23T09:00:00").getTime(); // Friday
@@ -179,5 +179,25 @@ describe("courseTopic", () => {
     expect(courseTopic(catalog, "c", "2")).toBeUndefined();
     expect(courseTopic(catalog, "c", "9")).toBeUndefined();
     expect(courseTopic(catalog, "c", "nope")).toBeUndefined();
+  });
+});
+
+describe("assessmentGrade", () => {
+  it("returns the visible score for graded activities and exams, and null when ungraded", () => {
+    const activity = { ...item("a1", ""), kind: "activity" as const };
+    const ungraded = { ...item("a2", ""), kind: "activity" as const };
+    const exam = { ...item("e1", ""), kind: undefined };
+    const catalog = {
+      activitySubmissions: {
+        a1: { id: "s1", activityId: "a1", submissionText: "", fileAttachmentUrl: "", status: "graded", submittedAt: "", grade: 18, feedback: "" },
+        a2: { id: "s2", activityId: "a2", submissionText: "", fileAttachmentUrl: "", status: "submitted", submittedAt: "", grade: null, feedback: "" },
+      },
+      examGrades: {
+        e1: { examId: "e1", totalScore: 16 },
+      },
+    };
+    expect(assessmentGrade(catalog, activity)).toBe(18);
+    expect(assessmentGrade(catalog, ungraded)).toBeNull();
+    expect(assessmentGrade(catalog, exam)).toBe(16);
   });
 });

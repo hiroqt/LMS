@@ -246,3 +246,14 @@ export function courseTopic(catalog: Pick<StudentCatalog, "modules" | "materials
     }),
   };
 }
+
+/** Visible instructor score for an assessment, or null when ungraded / held. */
+export function assessmentGrade(
+  catalog: Pick<StudentCatalog, "activitySubmissions" | "examGrades">,
+  assessment: Pick<Assessment, "id" | "kind">,
+): number | null {
+  if (assessment.kind === "activity") {
+    return catalog.activitySubmissions[assessment.id]?.grade ?? null;
+  }
+  return catalog.examGrades[assessment.id]?.totalScore ?? null;
+}
