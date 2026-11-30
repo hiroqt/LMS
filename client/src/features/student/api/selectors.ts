@@ -59,7 +59,7 @@ export function taskGroups(assessments: Assessment[], completed: string[], now: 
     { status: "Due soon", description: "Work with a future due date", items: assessments.filter((item) => open(item) && due(item) >= now) },
     { status: "Due this week", description: "Unfinished work due before the week ends", items: dueThisWeek(assessments, completed, now) },
     { status: "Missing", description: "Work past its due date that has not been submitted", items: assessments.filter((item) => open(item) && due(item) < now) },
-    { status: "Done", description: "Assessments you have submitted", items: assessments.filter((item) => completed.includes(item.id)) },
+    { status: "Done", description: "Work you have submitted: assessments, activities, and assignments", items: assessments.filter((item) => completed.includes(item.id)) },
   ].map((group) => ({ ...group, items: [...group.items].sort(byDue) })) as TaskGroup[];
 }
 
@@ -180,4 +180,69 @@ export function courseModules(catalog: Pick<StudentCatalog, "modules" | "materia
     entries: entriesOf(module.id),
     submodules: submodules.map((sub) => ({ module: sub, entries: entriesOf(sub.id) })),
   }));
+}
+
+/** The module page's columns, in order (D-073). */
+export const TOPIC_CATEGORIES = ["Assessments", "Activities", "Assignments", "Materials"] as const;
+export type TopicCategory = (typeof TOPIC_CATEGORIES)[number];
+
+export type TopicEntry = ModuleEntry;
+
+/** A column's items from one place: the module itself (no `submodule`) or one of its submodules. */
+export interface TopicSection {
+  submodule?: CourseModule;
+  entries: TopicEntry[];
+}
+
+export interface Topic {
+  module: CourseModule;
+  /** Every submodule in order, empty ones included, with its items in column order (D-073). */
+  submodules: Array<{ module: CourseModule; entries: Array<TopicEntry & { category: TopicCategory }> }>;
+  /**
+   * One per category in column order. `entries` is everything in the category; `sections` splits
+   * it into the module's own items first, then each submodule that has some, in submodule order.
+   */
+  groups: Array<{ category: TopicCategory; entries: TopicEntry[]; sections: TopicSection[] }>;
+}
+
+/**
+ * Where a piece of coursework is listed in a topic (D-070): a category label
+ * that names an activity wins, then hand-in work (assignments), then the rest
+ * (quizzes and exams) are assessments.
+ */
+export function topicCategory(item: Pick<Assessment, "type" | "kind">): Exclude<TopicCategory, "Materials"> {
+  if (/activit/i.test(item.type)) return "Activities";
+  return item.kind === "activity" ? "Assignments" : "Assessments";
+}
+
+/**
+ * One top-level module of a class (a "topic" on the student's Modules tab)
+ * with everything placed in it or its submodules, grouped by category and,
+ * inside each category, by submodule (D-073).
+ * Undefined when the module is not a topic of that class.
+ */
+export function courseTopic(catalog: Pick<StudentCatalog, "modules" | "materials" | "assessments">, courseId: string, topicId: string): Topic | undefined {
+  const section = courseModules(catalog, courseId).find((item) => item.module.id === topicId);
+  if (!section) return undefined;
+  const categoryOf = (entry: TopicEntry): TopicCategory => {
+    if (entry.kind === "material") return "Materials";
+    const work = catalog.assessments.find((item) => item.id === entry.id);
+    return work ? topicCategory(work) : "Assessments";
+  };
+  const places: TopicSection[] = [{ entries: section.entries }, ...section.submodules.map((sub) => ({ submodule: sub.module, entries: sub.entries }))];
+  return {
+    module: section.module,
+    submodules: section.submodules.map((sub) => ({
+      module: sub.module,
+      entries: sub.entries
+        .map((entry) => ({ ...entry, category: categoryOf(entry) }))
+        .sort((a, b) => TOPIC_CATEGORIES.indexOf(a.category) - TOPIC_CATEGORIES.indexOf(b.category)),
+    })),
+    groups: TOPIC_CATEGORIES.map((category) => {
+      const sections = places
+        .map((place) => ({ ...place, entries: place.entries.filter((entry) => categoryOf(entry) === category) }))
+        .filter((place) => place.entries.length > 0);
+      return { category, entries: sections.flatMap((place) => place.entries), sections };
+    }),
+  };
 }

@@ -3,12 +3,14 @@ import { useState } from "react";
 import { Navigate, useNavigate, useParams } from "react-router";
 import { fetchMaterialFile, pageCountLabel } from "../../../shared/api/materials";
 import { BackLink } from "../../../shared/components/BackLink";
+import { ClassDiscussion, PrivateComments } from "../../../shared/components/discussion/Comments";
 import { AttachedFile } from "../../../shared/components/files/AttachedFile";
 import { MaterialLayout } from "../../../shared/components/materials/MaterialLayout";
 import { MaterialPreview, PreviewNotice } from "../../../shared/components/materials/MaterialPreview";
 import { modulePath } from "../../../shared/lib/moduleTree";
 import { materialSequence } from "../api/selectors";
 import type { Material } from "../api/types";
+import { useModuleOrigin } from "../hooks/useModuleOrigin";
 import { useStudentCatalog, useStudentViewer } from "../hooks/useStudentCatalog";
 import { studentPaths } from "../paths";
 
@@ -21,6 +23,8 @@ export default function MaterialPage() {
   const navigate = useNavigate();
   const catalog = useStudentCatalog();
   const viewer = useStudentViewer();
+  // Opened from a module page: Back steps back to it instead of to the Materials tab (D-077).
+  const fromModule = useModuleOrigin();
   // Kept with the file it was counted from: Previous and Next reuse this page for another material.
   const [pages, setPages] = useState<{ file: number; count: number }>();
   const material = catalog.materials.find((item) => item.id === materialId);
@@ -33,10 +37,14 @@ export default function MaterialPage() {
   const previous = at > 0 ? sequence[at - 1] : undefined;
   const next = at >= 0 ? sequence[at + 1] : undefined;
   const file = material.file;
+  const commentTarget = { classId: material.courseId, kind: "material" as const, id: material.id };
 
   return (
     <>
-      <BackLink label={`Back to ${course?.name ?? "class"}`} onBack={() => navigate(course ? studentPaths.classPage(course.id, "Materials") : studentPaths.classes)} />
+      <BackLink
+        label={`Back to ${fromModule ?? course?.name ?? "class"}`}
+        onBack={() => (fromModule ? navigate(-1) : navigate(course ? studentPaths.classPage(course.id, "Materials") : studentPaths.classes))}
+      />
       <MaterialLayout
         title={material.title}
         path={[course?.name, material.moduleId ? modulePath(modules, material.moduleId) : undefined].filter(Boolean).join(" › ")}
@@ -62,6 +70,8 @@ export default function MaterialPage() {
           )
         }
         description={material.summary}
+        discussion={<ClassDiscussion viewer={viewer} target={commentTarget} />}
+        aside={<PrivateComments viewer={viewer} target={commentTarget} />}
         nav={(previous || next) && <SiblingLinks previous={previous} next={next} onOpen={(item) => navigate(studentPaths.material(item.id))} />}
       />
     </>

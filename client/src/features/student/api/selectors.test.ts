@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calendarEntries, courseModules, dueSoon, dueThisWeek, greeting, inMonth, materialSequence, materialsByModule, monthGrid, needsWork, newestFirst, scoreAttempt, searchWorkspace, taskGroups, weekBounds } from "./selectors";
+import { calendarEntries, courseModules, courseTopic, dueSoon, dueThisWeek, greeting, inMonth, materialSequence, materialsByModule, monthGrid, needsWork, newestFirst, scoreAttempt, searchWorkspace, taskGroups, weekBounds } from "./selectors";
 import type { Assessment, Material } from "./types";
 
 const NOW = new Date("2026-10-23T09:00:00").getTime(); // Friday
@@ -124,3 +124,60 @@ describe("materials by module (D-067)", () => {
   });
 });
 
+describe("courseTopic", () => {
+  const work = (id: string, type: string, moduleId: string, kind?: "activity"): Assessment => ({ ...item(id, "", type), title: id, moduleId, ...(kind ? { kind } : {}) });
+  const catalog = {
+    modules: [
+      { id: "4", courseId: "c", parentId: "1", title: "1.2 Views", order: 2 },
+      { id: "2", courseId: "c", parentId: "1", title: "1.1 Joins", order: 1 },
+      { id: "1", courseId: "c", title: "Unit 1", order: 1 },
+      { id: "3", courseId: "c", title: "Unit 2", order: 2 },
+      { id: "9", courseId: "other", title: "Elsewhere", order: 1 },
+    ],
+    materials: [
+      material("m1", "2", "Join notes"),
+      material("m2", "3", "Unit 2 notes"),
+    ],
+    assessments: [
+      work("essay", "Assignment", "1", "activity"),
+      work("lab", "Lab activity", "2", "activity"),
+      work("quiz", "Quiz", "1"),
+      work("exam", "Exam", "2"),
+      work("later", "Quiz", "3"),
+    ],
+  };
+  const titles = (topicId: string) => Object.fromEntries(courseTopic(catalog, "c", topicId)?.groups.map((group) => [group.category, group.entries.map((entry) => entry.title)]) ?? []);
+
+  it("groups a topic's own and its submodules' content by category, and nothing from other topics", () => {
+    expect(titles("1")).toEqual({ Assignments: ["essay"], Activities: ["lab"], Assessments: ["quiz", "exam"], Materials: ["Join notes"] });
+    expect(titles("3")).toEqual({ Assignments: [], Activities: [], Assessments: ["later"], Materials: ["Unit 2 notes"] });
+  });
+
+  it("lists the columns in the module page's order (D-073)", () => {
+    expect(courseTopic(catalog, "c", "1")?.groups.map((group) => group.category)).toEqual(["Assessments", "Activities", "Assignments", "Materials"]);
+  });
+
+  it("splits each column into the module's own items, then one group per submodule that has some (D-073)", () => {
+    const sections = (category: string) =>
+      courseTopic(catalog, "c", "1")
+        ?.groups.find((group) => group.category === category)
+        ?.sections.map((section) => [section.submodule?.title ?? "own", section.entries.map((entry) => entry.title)]);
+    expect(sections("Assessments")).toEqual([["own", ["quiz"]], ["1.1 Joins", ["exam"]]]);
+    expect(sections("Materials")).toEqual([["1.1 Joins", ["Join notes"]]]);
+    expect(sections("Assignments")).toEqual([["own", ["essay"]]]);
+  });
+
+  it("lists every submodule in order with its items in column order, empty ones included (D-073)", () => {
+    expect(courseTopic(catalog, "c", "1")?.submodules.map((sub) => [sub.module.title, sub.entries.map((entry) => `${entry.category}:${entry.title}`)])).toEqual([
+      ["1.1 Joins", ["Assessments:exam", "Activities:lab", "Materials:Join notes"]],
+      ["1.2 Views", []],
+    ]);
+    expect(courseTopic(catalog, "c", "3")?.submodules).toEqual([]);
+  });
+
+  it("is undefined for a submodule, another class's module, or an unknown id", () => {
+    expect(courseTopic(catalog, "c", "2")).toBeUndefined();
+    expect(courseTopic(catalog, "c", "9")).toBeUndefined();
+    expect(courseTopic(catalog, "c", "nope")).toBeUndefined();
+  });
+});

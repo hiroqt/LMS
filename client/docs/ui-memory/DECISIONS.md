@@ -993,26 +993,250 @@ for faculty, courses, and users. The Student "Due this week" cell's phone label 
 "Due soon", a word of its full label. `admin-flow`'s OVERVIEW spec selects `/^\d+ Total Students/`;
 no journey changed. Found when jsdom gained a canvas (L-105). D-068 is held by the offline plan.
 
-### D-070 · `/` lands on sign-in; the sign-in page is the form alone; the profile is not a menu
-`2026-11-27` · saheejuu2 (user request) · scope: auth, router, shared, e2e · confidence: high
-Supersedes the page layout of D-045 and D-049–D-053.
+### D-070 · The student's Modules tab is topic buttons; a topic groups its content by category
+`2026-11-27` · saheejuu2 (user request) · scope: student · confidence: medium
+Supersedes D-033 for the Student class page only (the Instructor Modules tab keeps the tree). The
+tab lists one button per top-level module, a "topic", and nothing else. Each is a full-width row
+shaped like Classwork's `AssessmentRow` (class-tone icon tile, chevron, `min-h-27` so it is as tall
+as an assessment row on desktop). A button opens the topic on
+the same tab (`?tab=Modules&topic=<id>`, its own history entry; **All topics** goes back) with four
+sections in this order: Assignments, Activities, Assessments, Materials, each with its count and an
+empty line when nothing is in it. A topic holds what is placed in the module and in its submodules;
+a submodule's item names it in its meta line. Coursework whose category label mentions "activity" is
+an Activity, other hand-in work (`kind: "activity"`, category "Assignment") is an Assignment, and
+quizzes and exams are Assessments (`topicCategory` and `courseTopic` in `student/api/selectors.ts`).
+Focus moves to the topic's h2 when it opens and back to its button on All topics. The student part
+of `submodules` changed to this journey (node MODS); the instructor part is unchanged.
+
+### D-071 · Student dashboard: announcements beside Next due, status buttons in Tasks, classes in one row
+`2026-11-27` · saheejuu2 (user request) · scope: student, shared · confidence: high
+Amends D-066 for the Student dashboard only; the heading, the Next due tile, panels, and rows
+are still the shared pieces. Announcements are what a student must see first, and the
+dashboard had no count of missing work.
+- **Layout:** Next due 5 | Announcements 7, then Tasks & Assessments 7 | Academic Calendar 5,
+  then My Classes across. One column on a phone, in that order. The Student no longer has a
+  `SummaryStrip` (Instructor and Admin keep theirs); the Active classes count is dropped.
+- **Announcements:** always stacked, two lines each (the title and who posted it), so three
+  fit beside the Next due tile. The message is in News & Announcements.
+- **Status buttons:** Tasks & Assessments opens with three buttons, a number and the status
+  name: Due this week (yellow), Missing (red), Done (green) (`STATUS_BUTTONS` in
+  `TodayPage.tsx`, in a group named "Work by status"). Each opens Tasks on that status, and
+  its number is the size of that Tasks group (`taskGroups`). They share the tile's width; with
+  fewer than three tasks listed they grow into the tile's height instead of leaving it blank.
+  The name stays ink and is always written, so color is never the only signal (C-004); numbers
+  are at least 4.5:1 on their tint and its hover tint (`tokens.test.ts`).
+- **Wording:** "Assessments done" is "Done", since the count covers assignments and activities
+  too. The Done group reads "Work you have submitted: assessments, activities, and assignments".
+- **Short tiles:** Calendar (under three dates) and Announcements (under two) are sized to
+  their content with `@4xl:self-start`; a full tile still stretches to its row.
+- **Calendar:** it skips the deadlines Next due and Tasks already list and shows what comes
+  after them and the school's dates.
+- **Classes:** the dashboard has no cards-or-table switch; its classes are a `CardRow`, one
+  row of tiles that scrolls sideways instead of wrapping (L-107). My classes keeps the switch.
+Journeys changed: `student-flow` TD and `shell` P look for "Done"; `shell` TM is new;
+`class-view` moved the cards-or-table check to My classes and covers the layout, the status
+buttons, the calendar, and the class row.
+
+### D-072 · Class meetings: live video in the LMS on our own LiveKit server
+`2026-11-26` · hiro (user request, approved plan) · scope: student, instructor, shared, server · confidence: high
+The user asked for a separate video-meeting page like Google Meet, used inside the LMS, with no
+time limit and real-time delay, plus screen share and chat. Plan: `docs/MEETINGS_PLAN.md`.
+- **Media:** a self-hosted LiveKit SFU (`meet-server/`). No vendor and no code sets a time limit.
+  Simulcast, adaptive streams, and a Data saver mode serve weak phones. The meeting page is a
+  lazy, full-screen route, `/meet/{meetingId}`, outside `AppShell`. `livekit-client` (about 140
+  KB gzipped) is a recorded budget exception there only, like pdf.js (D-067).
+- **Who:** only the class's instructor starts a meeting. Only that instructor and students on
+  the class list can join, and there are no guest links. The LMS API checks this and issues a
+  10-minute join pass. Host actions go through the LMS API.
+- **Mic:** students join with the mic off by default. The instructor's meeting settings decide
+  whether students may turn on their mic and camera, share their screen, and chat, and the media
+  server enforces them. The instructor can mute, let speak, and ask to unmute. Nobody can switch
+  on someone else's mic (`enable_remote_unmute: false`).
+- **Chat** goes through the LMS API. It is saved only while the instructor's "Save the chat" is
+  on, and everyone sees that it is on.
+- **Recording** isn't in v1. It is designed now and built in Phase 4. It is optional and only the
+  instructor controls it. It records the whole meeting until the instructor pauses or stops it, or
+  the meeting ends, and a meeting can be set to record from its start. Paused stretches are never
+  captured, and the stretches become one video per meeting. Everyone sees a notice and a REC sign.
+- **Attendance** from the media server's webhooks is a report for the instructor. It doesn't
+  change monthly attendance (D-035).
+- **Phase 1 (API, 2026-11-26).** The endpoints are in "Class meetings" in `server/README.md`.
+  - A student with no source to publish gets `canPublish: false`, never an empty source list,
+    which LiveKit reads as "everything".
+  - The page trusts `lms.chat` and `lms.ask-unmute` only as server messages, with no sender.
+  - A locked meeting still lets back in anyone who was in it before. A removed student can't
+    rejoin that meeting.
+  - "Let speak" lasts until the student leaves.
+  - Ending works even when the media server can't be reached.
+  - One class has one live meeting at a time.
+  - The entity is `OnlineMeeting`, because `Classes.ClassMeeting` is an ISMS timetable slot.
+  - Join passes and webhook checks use the real clock, which LiveKit checks them by. Webhook
+    times are moved onto the API's clock, so Demo mode's shifted clock still lines up.
+- **Phase 2a (the page, 2026-11-26).**
+  - **The meeting page opens in the same tab, not a new one.** The demo identity is kept in
+    `sessionStorage`, which a new tab doesn't inherit (checked in Chromium and WebKit), so a new
+    tab would join as the wrong person. Leave goes back to the class's Meetings tab. With real
+    sign-in a new tab would work.
+  - **Routes:** `/instructor/meet/{classId}/{id}` and `/student/meet/{classId}/{id}`. Each role
+    app renders them full screen, outside `AppShell`: an exception to C-010. The page focuses its
+    own h1 and has one control per action: Back to class before joining, Leave in the controls,
+    and its own way back after.
+  - **Entry points:** the instructor's **Start meeting** sits in the class header and is hidden
+    while a meeting is on. A **Live now** banner above both roles' tabs holds the one Join. The
+    **Meetings** tab lists upcoming and past meetings. The student class page's Discord link is
+    gone.
+  - **Budget:** `MeetingRoomPage-*` (about 145 KB gzipped, mostly LiveKit's client) has its own
+    175 KB limit, leaving room for 2b and 2c. It is kept out of the install cache, like pdf.js.
+  - **Mic and camera:** a control the person may not use is `aria-disabled`, not `disabled`, so
+    pressing it says why. Students start with the mic off unless the meeting says otherwise. The
+    tracks made on the pre-join screen are the ones published.
+- **Phase 2b (in the meeting, 2026-11-26).**
+  - **Chat** arrives only as data messages from the server (topic `lms.chat`, no sender). A
+    person's own message on that topic is ignored. Sending goes through the API. Saved chat
+    loads on joining as history, not unread, and the Chat button counts unread messages.
+  - **Raised hands** are the `lms.hand` attribute, set by `POST …/hand`. Late joiners see them,
+    the order uses the API's clock, and rights are untouched. Hands come first in People, in the
+    order they went up.
+  - **Reactions** are the person's own data messages (`lms.reaction`). Only the six on the list
+    are shown, on the sender's tile for 4 s, with no animation (C-019), and announced once.
+  - **The stage:** a shared screen fills it, with everyone in a strip. Otherwise the pinned
+    person, or the last speaker in Speaker view, fills it; otherwise everyone is in a grid.
+    Share screen shows only where the browser can (not Android or iOS).
+  - **Data saver** stops receiving other people's cameras (`setSubscribed(false)`) and keeps
+    their sound and shared screens. It is suggested when the connection is 2G or data saver is
+    on.
+  - **Panels:** Chat and People are a column at 64 rem and wider, and a sheet below that (C-010).
+    The meeting page's messages are a line above the stage, not toasts, which on phones cover
+    the controls.
+  - **Pre-join:** Join waits while a camera or mic is starting. A device that finishes starting
+    after the screen has gone is stopped, so the camera light doesn't stay on.
+- **Phase 2c (the instructor's controls, 2026-11-26).**
+  - **People:** each person has an "Actions for {name}" menu offering what applies now: Mute,
+    Ask to unmute, Let speak or Stop letting speak (only when students may not turn on their
+    mic), Lower hand, Stop their screen share, and Remove from the meeting (confirmed by name).
+    There is also **Mute everyone**.
+  - **Host controls:** a third panel with the lock and the meeting's settings as checkboxes. Each
+    is saved at once and shows the room's own state, so it follows a change made elsewhere. The
+    same settings can be chosen when scheduling.
+  - **Leave:** for the instructor, Leave is a menu: Leave the meeting, or End the meeting for
+    everyone (confirmed).
+  - **Students are told** in the line above the stage when their mic, camera, or screen is
+    allowed or taken away, the meeting is locked, or the chat starts being saved. "Ask to unmute"
+    is a prompt with Turn on mic and Not now. It is trusted only from the server, like chat.
+  - **Dashboards:** a full-width **Meetings** panel after the summary on both roles' dashboards
+    (`GET /api/me/meetings`, every 20 s): live meetings join from their row, coming ones open the
+    class's Meetings tab. There is no panel when there are none, so dashboards without meetings
+    are unchanged.
+- **Phase 3 (after a meeting, blur, sizing; 2026-11-26).**
+  - **A meeting's own page:** `/instructor|student/classes/{classId}/meetings/{id}`, inside the
+    shell, opened from a past meeting in the Meetings tab.
+    - The instructor sees **Attendance**: everyone on the class list, joined or not, with first
+      join, last leave, times joined, and minutes. It has **Download CSV** and is not counted in
+      monthly attendance.
+    - The class sees the **Saved chat**; only the instructor can delete it (confirmed).
+    - A live meeting's page offers Join.
+  - **CSV:** UTF-8 with a byte-order mark, local times, and any cell starting with `= + - @` given
+    a leading apostrophe so a spreadsheet can't run it.
+  - **Background blur:** LiveKit's processor with Google's MediaPipe, offered on computers whose
+    browser can run it (WebGL2, OffscreenCanvas, VideoFrame); not on phones.
+    - Its code is the `meetingBlur-*` chunk, with its own 60 KB budget. The WebAssembly (about
+      2.9 MB gzipped) and the selfie-segmentation model are served from the LMS's own
+      `/meeting-blur/`, never a CDN, and none of it is in the install cache.
+    - The choice is remembered (`tmcc-meeting-blur`), and Join waits while blur loads.
+  - **Sizing:** a local load test on an Apple M5, rough numbers, in MEETINGS_PLAN's "Going live".
+    A real server needs its own test.
+- Safe for demos only until real sign-in exists, like the rest of the LMS.
+
+### D-073 · A student's module opens on its own page: four columns and a Submodules card
+`2026-11-28` · saheejuu2 (user request) · scope: student · confidence: high
+Supersedes D-070's in-tab topic view. The Student class page's Modules tab lists one button per
+top-level module (list "Modules"); a button opens `ModulePage` at
+`/student/classes/:classId/modules/:moduleId` (`studentPaths.module`), with the module title as its h1
+and four columns in this order: Assessments, Activities, Assignments, Materials (`TOPIC_CATEGORIES`;
+one column on phones, two from `@xl`, four from `@4xl`, so a 1280px laptop shows all four; C-017
+would say `@7xl`). What goes in each column is unchanged from D-070. In a column, the module's own
+items come first, then one group per submodule that has items there, under an `h3` with its title
+(list "<Category> in <submodule>"). When the module has submodules, a **Submodules** card above the
+columns lists every one, empty ones included, so a submodule shows before anything is posted in it.
+Each is closed by default and shows only its title: an `h3` holding a button with `aria-expanded`
+and a chevron (the `SidebarGroup` pattern). Opening it lists its items (list "Items in
+<submodule>", in column order, each a button that opens it) or "Nothing posted yet". The card's grid
+uses `items-start` so an open tile does not stretch its closed neighbours. **Back to modules**
+returns to the Modules tab: opened from that tab (router state `fromModules`) it steps back in
+history; opened by URL it navigates there. Old `?tab=Modules&topic=<id>` links redirect to the
+module page. Grouping lives in `courseTopic` (`sections`, `submodules`) in
+`student/api/selectors.ts`. Check: `submodules`.
+
+### D-074 · Handed-in work hides the instructions until a new version is started
+`2026-11-28` · user request · scope: student · confidence: high
+The user asked that, once a student has handed in an assignment, the page stop repeating
+everything they already worked through, and show it again only when they hand in again.
+- **What hides:** while the latest version is handed in and no draft is under way
+  (`workIsHandedIn` in `features/student/api/work.ts`), the brief keeps only its rubric. The
+  Instructions and How to hand in sections are gone, and so is the header line when it is the
+  instructions repeated (the catalog falls back from the description to the instructions; L-113).
+  Without a rubric the brief card is not shown at all. The editor was already closed then (D-060).
+- **What brings it back:** a draft. **Turn in a new version** and **Take back** both start one,
+  and the brief returns with the editor. Focus still moves to the editor, as before.
+- **Where no new version is possible** (one turn-in only, past the last day, closed), the
+  instructions stay hidden too; the user chose this. The receipt, grade, and details card remain.
+- **The rubric stays** while the work waits for a grade, including a grade held until returned
+  (D-065), because the work is still graded on it. It moves to the grade once one is visible.
+- **Not hidden:** a "Not handed in" grade (nothing was handed in), excused work with nothing
+  handed in, exams, and the instructor's Preview as student (`AssignmentBrief` without `handedIn`).
+- Until the student's rows load, the server's `turnIn.state` decides, so the page does not jump.
+- Journey change: `e2e/assignment-work.spec.ts` "turn in gives a receipt…" now checks the brief
+  is hidden after each turn-in (and after a reload) and back after Take back and a new version.
+
+### D-075 · Materials and coursework have class comments and private comments
+`2026-11-28` · saheejuu2 (user request) · scope: student, instructor, server · confidence: high
+Every material and every piece of coursework (assignments, quizzes, exams) has two discussions,
+stored in the LMS API's `comments` table (`server/src/Lms.Api/Discussion/CommentEndpoints.cs`).
+**Class comments** are read and written by the class's instructor and every student on its active
+class list; **private comments** are a thread between one student and the instructor, and the API
+never sends a student anyone else's thread. Students comment only on what they can open (active
+materials, published or closed coursework); comments are read-only once ISMS stops offering the
+class; authors delete their own and the instructor may delete any; deleting a material deletes its
+comments; the audit log records only "posted" or "deleted", never the text. On the Student
+assessment page the class comments sit under the content and the private comments under the
+Assessment details card (no longer sticky, so they stay reachable). Material pages, for both
+roles, put the class comments under the preview and the private comments last in the side column
+(`MaterialLayout` `discussion` and `aside`); the instructor's private panel lists students who
+wrote first and can start a thread with anyone on the class list. For coursework the instructor
+uses a **Comments** button on each Classwork row (`CommentsDialog`). New checks: `discussion`
+(e2e), `Comments.test.tsx`, `comments.test.ts`, `DiscussionTests` (server).
+
+### D-076 · The discussion panels are secondary to the item's content
+`2026-11-28` · saheejuu2 (user request) · scope: student, instructor · confidence: high
+Class and private comments (`DiscussionPanel` in `shared/components/discussion/Comments.tsx`) are
+flat `bg-canvas` panels with `p-4` and a 14px (`text-body`) semibold heading, while the content
+they discuss stays on white cards with larger headings. Keep any new discussion surface below the
+content in weight: no white card, no heading larger than the content's own card titles. On the
+Student assessment page the per-question timer reminder is the last line of the Instructions card,
+in `text-accent-700`, instead of its own tinted box, to cut the number of blocks on the page.
+
+### D-077 · An item opened from a module page goes Back to that module
+`2026-11-28` · saheejuu2 (user request) · scope: student · confidence: high
+Builds on D-073. Before, a material opened from a student's module page went Back to the class's
+Materials tab and an assessment, activity, or assignment to the Classwork tab. Now `ModulePage`
+opens every item with router state `moduleOrigin(<module title>)` (`hooks/useModuleOrigin.ts`);
+`MaterialPage` and `AssessmentPage` then label Back **Back to <module title>** and step back in
+history, so Back/Forward do not pile up. Opened any other way (a link, search, Tasks, the class
+tabs) Back is unchanged, and so is a material reached with Previous or Next, where one step back is not the module. The `submodules` spec's "opened by URL" checks now leave the page before
+reopening it (see L-115). Check: `submodules` (material and assessment from a module page).
+
+### D-078 · `/` lands on sign-in; Log out replaces the workspace switcher
+`2026-11-30` · saheejuu2 (user request) · scope: auth, router, shared, e2e · confidence: high
 - **Landing:** a URL that names no workspace (`/`, `/index.html`, the base path) redirects to
   `/login` (`isLanding` in `app/router/roles.ts`). Every URL that names a role, including
   `/student`, still opens that workspace (D-004). The build also writes `login.html`.
-- **Sign-in page:** the college panel (name, rotating billboard, Institutional profile dialog,
-  Connect with us links) is removed. `/login` is the brand and the form in one flat card (max
-  `28rem`) centered on the canvas, with the copyright line under it. A phone held sideways (the
-  `landscape-short` variant: landscape, at most 32rem tall, at least 34rem wide) gets a wider
-  card with the heading and Demo accounts beside the form, so 844×390 fits without scrolling.
-  Removed code: `CollegePanel`, `ProfileBillboard`, `CollegeProfileDialog`, `CoreValueList`,
-  `SocialIcons`, `useRotation`; `data/collegeProfile.ts` keeps only the college's name.
+- **Sign-in page:** keeps the split layout from D-050–D-053 (form on the left, college panel on
+  the right with the rotating billboard, Institutional profile dialog, and Facebook/website links).
 - **Log out and the profile:** there is no workspace switcher. The top-right profile is
   `ProfileSummary` (initials, plus name and subtitle from xl up); it is not a button. Log out
   (`LogoutButton`) is in the sidebar footer of every workspace and returns to `/login`, where
   another workspace is chosen by signing in. Student below lg has no sidebar, so its top bar
-  has a Log out icon button there. The sidebar nav scrolls so Log out stays on screen (L-106).
-- **Tailwind gotcha:** variant classes must be written out in full; a class built from a
-  template string (`${SHORT}:p-5`) is never seen by Tailwind.
+  has a Log out icon button there. The sidebar nav scrolls so Log out stays on screen (L-116).
 Journeys changed: `routing` and `shell` ROLE switch workspace through Log out and sign-in;
-`new-shell` checks the profile opens nothing; `login` checks eight sizes from 320×640 to
-1440×900 and the Student phone Log out. `e2e/global-setup.ts` also warms `/login`.
+`new-shell` checks the profile opens nothing; `login` checks the sign-in page, viewports from
+320px to 2560px, and Student phone Log out. `e2e/global-setup.ts` also warms `/login`.

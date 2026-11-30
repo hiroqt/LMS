@@ -1,4 +1,4 @@
-import { ArrowRight, BookOpen, CalendarDays, ClipboardList, Clock3, ExternalLink, FileText, FolderTree, GraduationCap, MapPin, UsersRound } from "lucide-react";
+import { ArrowRight, BookOpen, CalendarDays, ChevronRight, ClipboardList, Clock3, FileText, FolderTree, GraduationCap, MapPin, UsersRound } from "lucide-react";
 import { useState } from "react";
 import { Navigate, useNavigate, useParams, useSearchParams } from "react-router";
 import { attendancePercent, formatPercent, monthKey, monthLabel } from "../../../shared/lib/attendance";
@@ -7,7 +7,7 @@ import { formatDue } from "../../../shared/lib/format";
 import { Button } from "../../../shared/ui/Button";
 import { Card } from "../../../shared/ui/Card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../../../shared/ui/Tabs";
-import { courseModules, dueSoon, type ModuleEntry } from "../api/selectors";
+import { courseModules, dueSoon } from "../api/selectors";
 import type { Course, StudentCatalog } from "../api/types";
 import { AssessmentRow } from "../components/AssessmentRow";
 import { ListSearch } from "../components/ListSearch";
@@ -15,8 +15,11 @@ import { ClassMaterials, MaterialRows } from "../components/MaterialList";
 import { SectionHeading } from "../../../shared/components/SectionHeading";
 import { CourseHeader } from "../../../shared/components/CourseHeader";
 import { termStatus } from "../../../shared/lib/term";
+import { toneFor } from "../../../shared/lib/tones";
 import { courseCode } from "../api/catalog";
 import { useWorkspace } from "../hooks/useWorkspace";
+import { useStudentSession } from "../hooks/useStudentSession";
+import { LiveMeetingBanner, MeetingsTab, type Meeting } from "../../meet";
 import { CLASS_TABS, isClassTab, studentPaths, type ClassTab } from "../paths";
 
 function Stream({ course, catalog, completed, now, onTab }: { course: Course; catalog: StudentCatalog; completed: string[]; now: number; onTab: (tab: ClassTab) => void }) {
@@ -147,63 +150,34 @@ function Classwork({ course, catalog, completed, courseIndex }: { course: Course
   );
 }
 
-function ModuleEntries({ label, entries }: { label: string; entries: ModuleEntry[] }) {
+/**
+ * The class's modules (its top-level modules) as buttons; each opens the module
+ * on its own page with four columns (D-073, supersedes D-070's in-tab view).
+ */
+function Modules({ course, catalog, courseIndex }: { course: Course; catalog: StudentCatalog; courseIndex: number }) {
   const navigate = useNavigate();
-  if (!entries.length) return <p className="m-0 text-body text-muted">Nothing in {label} yet.</p>;
-  return (
-    <ul aria-label={`Content in ${label}`} className="m-0 flex list-none flex-col gap-2 p-0">
-      {entries.map((entry) => {
-        const Icon = entry.kind === "material" ? FileText : ClipboardList;
-        return (
-          <li key={`${entry.kind}-${entry.id}`}>
-            <button
-              type="button"
-              onClick={() => navigate(entry.kind === "material" ? studentPaths.material(entry.id) : studentPaths.assessment(entry.id))}
-              className="flex min-h-touch w-full items-center gap-3 rounded-control border border-line bg-surface p-3 text-left font-sans text-ink hover:border-primary-300 hover:bg-primary-50 focus-visible:outline-3 focus-visible:outline-focus"
-            >
-              <Icon aria-hidden className="size-5 shrink-0 text-primary-700" />
-              <span className="flex min-w-0 flex-1 flex-col">
-                <strong className="text-body font-semibold">{entry.title}</strong>
-                <span className="text-body text-muted">{entry.kind === "material" ? `Material · ${entry.type}` : entry.type}</span>
-              </span>
-            </button>
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
-
-/** The class's modules with their submodules, and what is placed in each (D-033). */
-function Modules({ course, catalog }: { course: Course; catalog: StudentCatalog }) {
   const sections = courseModules(catalog, course.id);
   return (
     <div className="flex flex-col gap-4">
       <SectionHeading title="Modules" />
       {sections.length ? (
-        sections.map(({ module, entries, submodules }) => (
-          <Card key={module.id} className="p-5">
-            <section aria-labelledby={`module-${module.id}`} className="flex flex-col gap-4">
-              <h3 id={`module-${module.id}`} className="m-0 flex items-center gap-2 font-sans text-card-title font-semibold">
-                <FolderTree aria-hidden className="size-5 text-primary-700" />
-                {module.title}
-              </h3>
-              {(entries.length > 0 || submodules.length === 0) && <ModuleEntries label={module.title} entries={entries} />}
-              {submodules.length > 0 && (
-                <ol aria-label={`Submodules of ${module.title}`} className="m-0 flex list-none flex-col gap-3 p-0 pl-4 sm:pl-6">
-                  {submodules.map((sub) => (
-                    <li key={sub.module.id}>
-                      <section aria-labelledby={`module-${sub.module.id}`} className="flex flex-col gap-3">
-                        <h4 id={`module-${sub.module.id}`} className="m-0 font-sans text-body-lg font-semibold">{sub.module.title}</h4>
-                        <ModuleEntries label={sub.module.title} entries={sub.entries} />
-                      </section>
-                    </li>
-                  ))}
-                </ol>
-              )}
-            </section>
-          </Card>
-        ))
+        <ul aria-label="Modules" className="m-0 flex list-none flex-col gap-3 p-0">
+          {sections.map(({ module }) => (
+            <li key={module.id}>
+              <button
+                type="button"
+                onClick={() => navigate(studentPaths.module(course.id, module.id), { state: { fromModules: true } })}
+                className="group flex min-h-27 w-full items-center gap-4 rounded-card border border-line bg-surface p-4 text-left font-sans text-ink transition-colors hover:border-primary-300 hover:bg-primary-50 focus-visible:outline-3 focus-visible:outline-focus motion-reduce:transition-none"
+              >
+                <span aria-hidden className={`grid size-11 shrink-0 place-items-center rounded-control ${toneFor(courseIndex)}`}>
+                  <FolderTree className="size-5" />
+                </span>
+                <strong className="min-w-0 flex-1 text-card-title font-semibold">{module.title}</strong>
+                <ChevronRight aria-hidden className="size-5 shrink-0 text-muted group-hover:text-ink" />
+              </button>
+            </li>
+          ))}
+        </ul>
       ) : (
         <p className="m-0 rounded-card border border-dashed border-line-strong p-4 text-body text-muted">This class has no modules yet.</p>
       )}
@@ -289,6 +263,7 @@ export default function ClassPage() {
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const { catalog, completed, now } = useWorkspace();
+  const { studentId } = useStudentSession();
   const term = termStatus(catalog.academicEvents, now)?.name ?? "This term";
   const index = catalog.courses.findIndex((item) => item.id === classId);
   const course = catalog.courses[index];
@@ -298,6 +273,11 @@ export default function ClassPage() {
   const tab: ClassTab = isClassTab(requested) ? requested : "Stream";
   const setTab = (next: ClassTab) => setParams(next === "Stream" ? {} : { tab: next }, { replace: true });
   const workCount = catalog.assessments.filter((item) => item.courseId === course.id).length;
+  const viewer = { id: studentId, role: "student" as const };
+  const openMeeting = (meeting: Meeting) => navigate(studentPaths.meeting(course.id, meeting.id));
+  // Links from before D-073 (`?tab=Modules&topic=<id>`) open the module's own page.
+  const legacyTopic = tab === "Modules" ? params.get("topic") : null;
+  if (legacyTopic) return <Navigate to={studentPaths.module(course.id, legacyTopic)} replace />;
 
   return (
     <>
@@ -315,14 +295,9 @@ export default function ClassPage() {
           { label: "Enrolled", value: `${course.count} students`, icon: <UsersRound /> },
           { label: "Next class", value: course.next, icon: <Clock3 /> },
         ]}
-        actions={
-          course.id === "biology" && (
-            <Button asChild variant="secondary">
-              <a href="https://discord.com/app" target="_blank" rel="noreferrer">Join live class on Discord<ExternalLink aria-hidden className="size-4" /><span className="sr-only"> (opens in a new tab)</span></a>
-            </Button>
-          )
-        }
       />
+      {/* The class's own meetings replace the Discord link (D-072). */}
+      <LiveMeetingBanner viewer={viewer} classId={course.id} onOpen={openMeeting} />
 
       <Tabs value={tab} onValueChange={(value) => isClassTab(value) && setTab(value)}>
         <TabsList aria-label="Class sections">
@@ -335,10 +310,11 @@ export default function ClassPage() {
         </TabsList>
         <TabsContent value="Stream"><Stream course={course} catalog={catalog} completed={completed} now={now} onTab={setTab} /></TabsContent>
         <TabsContent value="Classwork"><Classwork course={course} catalog={catalog} completed={completed} courseIndex={index} /></TabsContent>
-        <TabsContent value="Modules"><Modules course={course} catalog={catalog} /></TabsContent>
+        <TabsContent value="Modules"><Modules course={course} catalog={catalog} courseIndex={index} /></TabsContent>
         <TabsContent value="Materials"><ClassMaterials course={course} catalog={catalog} /></TabsContent>
         <TabsContent value="People"><People course={course} catalog={catalog} /></TabsContent>
         <TabsContent value="Attendance"><Attendance course={course} catalog={catalog} /></TabsContent>
+        <TabsContent value="Meetings"><MeetingsTab viewer={viewer} classId={course.id} onOpen={openMeeting} onDetails={(meeting) => navigate(studentPaths.meetingDetails(course.id, meeting.id))} canManage={false} className={course.name} /></TabsContent>
       </Tabs>
     </>
   );

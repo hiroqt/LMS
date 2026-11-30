@@ -7,9 +7,14 @@ import { Button } from "../../../shared/ui/Button";
 import { Card } from "../../../shared/ui/Card";
 import type { ActivitySubmission, Assessment, ExamGrade } from "../api/types";
 import { BackLink } from "../../../shared/components/BackLink";
+import { ClassDiscussion, PrivateComments } from "../../../shared/components/discussion/Comments";
 import { toneFor } from "../../../shared/lib/tones";
 import { AssessmentTypeIcon } from "../components/visuals";
+import { workIsHandedIn } from "../api/work";
 import { AssignmentWork } from "../components/work/AssignmentWork";
+import { useMyWork } from "../hooks/useMyWork";
+import { useStudentViewer } from "../hooks/useStudentCatalog";
+import { useModuleOrigin } from "../hooks/useModuleOrigin";
 import { useWorkspace } from "../hooks/useWorkspace";
 import { studentPaths } from "../paths";
 
@@ -45,8 +50,14 @@ const handInWords = (assessment: Assessment) => (assessment.handIn?.submissionKi
 export default function AssessmentPage() {
   const { assessmentId = "" } = useParams();
   const navigate = useNavigate();
+  // Opened from a module page: Back steps back to it instead of to the Classwork tab (D-077).
+  const fromModule = useModuleOrigin();
   const { catalog, completed } = useWorkspace();
+  const viewer = useStudentViewer();
   const assessment = catalog.assessments.find((item) => item.id === assessmentId);
+  // The same rows as the work card (one cached query), so the header and the brief agree on "handed in".
+  const assignment = assessment?.kind === "activity" && assessment.handIn ? assessment : undefined;
+  const work = useMyWork(assignment?.courseId ?? "", assessmentId, Boolean(assignment));
   if (!assessment) return <Navigate to={studentPaths.tasks()} replace />;
 
   const courseIndex = catalog.courses.findIndex((item) => item.id === assessment.courseId);
@@ -61,8 +72,13 @@ export default function AssessmentPage() {
   const isClosed = Boolean(assessment.closed);
   const notHandedIn = Boolean(submission?.notHandedIn || grade?.notHandedIn);
   const canStart = !isClosed && !notHandedIn && (Boolean(attempts?.openId) || attemptsLeft > 0);
+  const commentTarget = { classId: assessment.courseId, kind: "coursework" as const, id: assessment.id };
   const toClasswork = () => navigate(course ? studentPaths.classPage(course.id, "Classwork") : studentPaths.tasks());
 
+  // Handed in: the instructions step aside until a new version is started (D-074).
+  const handedIn = Boolean(assignment) && workIsHandedIn(work.data, assessment.turnIn);
+  // Without a description of its own, the header repeats the instructions (catalog), so it steps aside with them.
+  const description = handedIn && assessment.description === assessment.instructions ? "" : assessment.description;
   const excused = Boolean(assessment.excused);
   // The student's own due date when the instructor gave them more time (contract §11).
   const ownDueDate = Boolean(assessment.turnIn?.extended);
@@ -82,7 +98,7 @@ export default function AssessmentPage() {
 
   return (
     <>
-      <BackLink label="Back to classwork" onBack={toClasswork} />
+      <BackLink label={fromModule ? `Back to ${fromModule}` : "Back to classwork"} onBack={fromModule ? () => navigate(-1) : toClasswork} />
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <article className="flex flex-col gap-5">
           <header className="flex flex-col gap-2">
@@ -93,7 +109,7 @@ export default function AssessmentPage() {
               {assessment.type}
             </p>
             <h1 tabIndex={-1} className="m-0 font-sans text-page-mobile font-semibold text-ink outline-none sm:text-page">{assessment.title}</h1>
-            {assessment.description && <p className="m-0 text-body-lg text-muted">{assessment.description}</p>}
+            {description && <p className="m-0 text-body-lg text-muted">{description}</p>}
             {course && <p className="m-0 text-body text-muted">{course.teacher} · {course.section}</p>}
           </header>
 
@@ -106,7 +122,7 @@ export default function AssessmentPage() {
           )}
 
           {isActivity && assessment.handIn ? (
-            <AssignmentWork classId={assessment.courseId} assessmentId={assessment.id} instructions={assessment.instructions} settings={assessment.handIn} turnIn={assessment.turnIn} rubricId={assessment.rubricId}>
+            <AssignmentWork classId={assessment.courseId} assessmentId={assessment.id} instructions={assessment.instructions} settings={assessment.handIn} turnIn={assessment.turnIn} rubricId={assessment.rubricId} handedIn={handedIn}>
               {closedNote}
             </AssignmentWork>
           ) : (
@@ -121,19 +137,21 @@ export default function AssessmentPage() {
               {assessment.answerReview && (
                 <p className="m-0 flex items-center gap-2 text-body text-ink"><Eye aria-hidden className="size-4 shrink-0 text-muted" />{ANSWER_REVIEW_NOTES[assessment.answerReview]}</p>
               )}
+              {!isActivity && (
+                <p className="m-0 flex items-start gap-2 text-body text-accent-700">
+                  <AlarmClock aria-hidden className="mt-0.5 size-4 shrink-0" />
+                  <span><strong className="font-semibold">Each question has its own timer,</strong> one minute unless your instructor set another. Time pauses while you review other questions.</span>
+                </p>
+              )}
             </Card>
-            {!isActivity && (
-              <p className="m-0 flex items-start gap-3 rounded-card bg-accent-100 p-4 text-body text-ink">
-                <AlarmClock aria-hidden className="mt-0.5 size-5 shrink-0 text-accent-700" />
-                <span><strong className="font-semibold">Each question has its own timer,</strong> one minute unless your instructor set another. Time pauses while you review other questions.</span>
-              </p>
-            )}
             {closedNote}
             </>
           )}
+
+          <ClassDiscussion viewer={viewer} target={commentTarget} />
         </article>
 
-        <aside aria-labelledby="assessment-details" className="flex flex-col gap-4 lg:sticky lg:top-24 lg:self-start">
+        <aside aria-labelledby="assessment-details" className="flex flex-col gap-4 lg:self-start">
           <Card className="flex flex-col gap-4 p-5">
             <div className="flex items-center justify-between">
               <h2 id="assessment-details" className="m-0 font-sans text-card-title font-semibold text-ink">Assessment details</h2>
@@ -165,6 +183,7 @@ export default function AssessmentPage() {
             )}
             <p className="m-0 flex items-center gap-2 text-body text-muted"><ShieldCheck aria-hidden className="size-4" />Your answers save to your class as you go.</p>
           </Card>
+          <PrivateComments viewer={viewer} target={commentTarget} />
         </aside>
       </div>
     </>

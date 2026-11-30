@@ -43,6 +43,7 @@
 | File | Exports |
 | --- | --- |
 | `src/shared/components/BackLink.tsx` | `BackLink` |
+| `src/shared/components/CardRow.tsx` | `CardRow`, `CardRowItem` |
 | `src/shared/components/ClassTable.tsx` | `ClassTable` |
 | `src/shared/components/CourseCode.tsx` | `CourseCode` |
 | `src/shared/components/CourseHeader.tsx` | `CourseHeader` |
@@ -64,6 +65,7 @@
 | `src/shared/components/ViewToggle.tsx` | `ViewToggle` |
 | `src/shared/components/assignment/AssignmentBrief.tsx` | `AssignmentBrief` |
 | `src/shared/components/assignment/RubricView.tsx` | `RubricView` |
+| `src/shared/components/discussion/Comments.tsx` | `ClassDiscussion`, `PrivateComments`, `InstructorPrivateThreads`, `PrivateThreadsPanel`, `InstructorClassThread` |
 | `src/shared/components/files/AttachedFile.tsx` | `AttachedFile` |
 | `src/shared/components/files/FileTypeIcon.tsx` | `FileTypeIcon` |
 | `src/shared/components/files/UploadProgress.tsx` | `UploadProgress` |
@@ -119,6 +121,7 @@
 | `src/features/instructor/InstructorApp.tsx` | `InstructorApp` |
 | `src/features/instructor/components/AnswerBesideKey.tsx` | `QuestionPrompt`, `AnswerBesideKey` |
 | `src/features/instructor/components/AnswerKeyDialog.tsx` | `AnswerKeyDialog` |
+| `src/features/instructor/components/CommentsDialog.tsx` | `CommentsButton` |
 | `src/features/instructor/components/InstructorClassCard.tsx` | `InstructorClassCard` |
 | `src/features/instructor/components/InstructorClassList.tsx` | `InstructorClassList` |
 | `src/features/instructor/components/IsmsSourceNote.tsx` | `IsmsSourceNote` |
@@ -192,6 +195,20 @@
 | `src/features/isms-link/components/QueryError.tsx` | `QueryError` |
 | `src/features/isms-link/components/StatusPanel.tsx` | `StatusPanel` |
 | `src/features/isms-link/components/SubjectsPanel.tsx` | `SubjectsPanel` |
+| `src/features/meet/components/ClassMeetings.tsx` | `LiveMeetingBanner`, `StartMeetingButton`, `MeetingsTab` |
+| `src/features/meet/components/MeetingDetailsPage.tsx` | `MeetingDetailsPage` |
+| `src/features/meet/components/MyMeetingsPanel.tsx` | `MyMeetingsPanel` |
+| `src/features/meet/room/ChatPanel.tsx` | `ChatPanel` |
+| `src/features/meet/room/ControlBar.tsx` | `ControlBar` |
+| `src/features/meet/room/HostPanel.tsx` | `HostPanel` |
+| `src/features/meet/room/MediaToggle.tsx` | `MediaToggle` |
+| `src/features/meet/room/MeetingRoomPage.tsx` | `MeetingRoomPage` |
+| `src/features/meet/room/ParticipantTile.tsx` | `ParticipantTile` |
+| `src/features/meet/room/PeoplePanel.tsx` | `PeoplePanel` |
+| `src/features/meet/room/PreJoin.tsx` | `PreJoin` |
+| `src/features/meet/room/ReactionsButton.tsx` | `ReactionsButton` |
+| `src/features/meet/room/Stage.tsx` | `Stage` |
+| `src/features/meet/room/VideoView.tsx` | `VideoView`, `AudioView` |
 | `src/features/student/StudentApp.tsx` | `StudentApp` |
 | `src/features/student/components/AssessmentRow.tsx` | `AssessmentRow` |
 | `src/features/student/components/ClassCard.tsx` | `ClassCard` |
@@ -212,6 +229,7 @@
 | `src/features/student/pages/ClassPage.tsx` | `ClassPage` |
 | `src/features/student/pages/ClassesPage.tsx` | `ClassesPage` |
 | `src/features/student/pages/MaterialPage.tsx` | `MaterialPage` |
+| `src/features/student/pages/ModulePage.tsx` | `ModulePage` |
 | `src/features/student/pages/NewsPage.tsx` | `NewsPage` |
 | `src/features/student/pages/QuizPage.tsx` | `QuizPage` |
 | `src/features/student/pages/ResultPage.tsx` | `ResultPage` |
