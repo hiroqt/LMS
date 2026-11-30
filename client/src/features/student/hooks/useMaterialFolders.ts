@@ -1,4 +1,4 @@
-import { useCallback, useContext, useState } from "react";
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import {
   createFolder,
   deleteFolder,
@@ -35,8 +35,18 @@ export function useMaterialFolders(courseId: string) {
 
   const state = entry.key === key ? entry.state : readFolderState(getStorage(), key);
 
+  // The state the next change starts from. A handler may make two changes before React renders
+  // again ("New folder & move…"): the second must see the first, or saving it would drop the new
+  // folder (D-083).
+  const latest = useRef({ key, state });
+  useEffect(() => {
+    latest.current = { key, state };
+  });
+  const current = useCallback(() => (latest.current.key === key ? latest.current.state : readFolderState(getStorage(), key)), [key]);
+
   const commit = useCallback(
     (next: ClassFolderState) => {
+      latest.current = { key, state: next };
       setEntry({ key, state: next });
       writeFolderState(getStorage(), key, next);
     },
@@ -45,41 +55,41 @@ export function useMaterialFolders(courseId: string) {
 
   const addFolder = useCallback(
     (name: string): FolderMutationResult => {
-      const result = createFolder(state, name);
+      const result = createFolder(current(), name);
       if (!result.error) commit(result.state);
       return result;
     },
-    [state, commit],
+    [current, commit],
   );
 
   const rename = useCallback(
     (folderId: string, name: string): FolderMutationResult => {
-      const result = renameFolder(state, folderId, name);
+      const result = renameFolder(current(), folderId, name);
       if (!result.error) commit(result.state);
       return result;
     },
-    [state, commit],
+    [current, commit],
   );
 
   const removeFolder = useCallback(
     (folderId: string) => {
-      commit(deleteFolder(state, folderId));
+      commit(deleteFolder(current(), folderId));
     },
-    [state, commit],
+    [current, commit],
   );
 
   const moveMaterial = useCallback(
     (materialId: string, folderId: string | null) => {
-      commit(moveMaterialToFolder(state, materialId, folderId));
+      commit(moveMaterialToFolder(current(), materialId, folderId));
     },
-    [state, commit],
+    [current, commit],
   );
 
   const addMaterialsToFolder = useCallback(
     (folderId: string, materialIds: readonly string[]) => {
-      commit(setFolderMaterials(state, folderId, materialIds));
+      commit(setFolderMaterials(current(), folderId, materialIds));
     },
-    [state, commit],
+    [current, commit],
   );
 
   return {
