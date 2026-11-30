@@ -896,3 +896,32 @@ Chromium treats a navigation to the current URL as a reload, which keeps `histor
 React Router's `location.state` survives it. D-073's "opened by URL" check for **Back to modules**
 passed only because both branches lead to the Modules tab. To test a page with no state, go to
 another page first (`/student`), then to the URL.
+
+### L-116 · Idle sign-out in the browser tests: sign in once per tab, and use the page's clock
+`2026-11-29` · hiro (D-078) · scope: tests, shared/session · confidence: high
+- **Signed in by default:** the fixture's init script writes `tmcc-session` the first time a tab
+  loads and marks the tab in `sessionStorage`. Writing it on every load would undo a sign-out on
+  the next `goto` or reload, so a spec could never see the sign-in check. `signedIn: false` turns
+  it off; `meetings` and `global-setup` add `signInOnce` to their own contexts.
+- **A clock jump signs out:** `setFixedTime` a month ahead makes the idle timer overdue, and it
+  fires at once, before any reload. Refreshing the record on reload in the fixture didn't help.
+  `class-view` now calls `signInAgain` after its jump (D-078).
+- **Requests time out on the page's clock:** `http.ts` aborts after 10 s with `setTimeout`, so a
+  big `runFor` cuts off any request in flight. A meeting's waiting page then closed, its hold on
+  the session ended, and the idle sign-out followed, all inside one 8-minute jump. Step the clock
+  (4 s) and let requests finish between steps.
+- **Two clocks:** a time worked out in Node (`Date.now()` passed to `page.evaluate`) is the real
+  date, a month after the suite's pinned clock, so "6 minutes ago" looked like the future. Work
+  out times inside the page.
+- **Exact idle times:** the installed clock keeps running in real time between steps, so "nothing
+  at 3:59" flaked by a second or two. `freezeAndMove` pauses it and moves the mouse. axe then
+  waits for timers of its own: `clock.resume()` before `expectNoAxeViolations`.
+
+### L-121 · A new `viewer` object every render reset the meeting page
+`2026-11-29` · hiro (found by D-078's waiting-meeting journey) · scope: meet · confidence: high
+Both workspaces pass `viewer={{ id, role }}` to the meeting page, a new object on every render.
+`useMeetingRoom` read the meeting in an effect keyed on that object, so any re-render of the
+workspace (a refetch, the tab regaining focus) read it again and set the page back to the
+pre-join screen: a waiting student lost their place, and a connected one saw "Ready to join?".
+The hook now keys on `viewer.id` and `viewer.role`. Test: `useMeetingRoom.test.tsx` re-renders
+with an equal new object while connected.

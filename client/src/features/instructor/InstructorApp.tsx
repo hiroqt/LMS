@@ -1,7 +1,9 @@
 import { BookOpen, CloudOff, GraduationCap, LayoutDashboard, ListChecks, Search } from "lucide-react";
-import { lazy, Suspense, useCallback, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useMemo, useRef, useState, type ReactNode } from "react";
 import { matchPath, Navigate, Route, Routes, useLocation, useNavigate, useParams } from "react-router";
 import { HelpSupport } from "../../shared/components/HelpSupport";
+import { IdleSignOut } from "../../shared/components/IdleSignOut";
+import { endSession } from "../../shared/session/session";
 import { NotificationsPopover } from "../../shared/components/NotificationsPopover";
 import { ProfileMenu } from "../../shared/components/ProfileMenu";
 import { TopbarSearch } from "../../shared/components/TopbarSearch";
@@ -108,6 +110,7 @@ function useNavigationGuard() {
         else dirtyOwners.current.delete(owner);
       },
       navigate: (to) => (dirtyOwners.current.size ? setPending(() => to) : go(to)),
+      hasUnsaved: () => dirtyOwners.current.size > 0,
     }),
     [go],
   );
@@ -134,8 +137,7 @@ function useNavigationGuard() {
   return { guard, dialog };
 }
 
-function Workspace({ onNavigateRole }: RoleAppProps) {
-  const { guard, dialog: leaveDialog } = useNavigationGuard();
+function Workspace({ onNavigateRole, guard, leaveDialog }: RoleAppProps & { guard: NavigationGuard; leaveDialog: ReactNode }) {
   const navigate = guard.navigate;
   const location = useLocation();
   const { store, instructor, rooms, queue } = useInstructorWorkspace();
@@ -247,7 +249,7 @@ function Workspace({ onNavigateRole }: RoleAppProps) {
               if (entry) navigate(instructorPaths.classPage(entry.classroomId, "Submissions", { review: entry.id }));
             }}
           />
-          <ProfileMenu name={`${instructor.firstName} ${instructor.lastName}`} subtitle="Faculty · Instructor" currentRole="instructor" onSwitchRole={(role) => navigate(() => onNavigateRole(role))} />
+          <ProfileMenu name={`${instructor.firstName} ${instructor.lastName}`} subtitle="Faculty · Instructor" currentRole="instructor" onSwitchRole={(role) => navigate(() => onNavigateRole(role))} onSignOut={() => navigate(() => endSession("manual"))} />
         </>
       }
     >
@@ -318,7 +320,19 @@ function Gate({ query, label }: { query: { isError: boolean; error: unknown; ref
 }
 
 /** Root of the Instructor UI. Data comes from the LMS API (D-032). */
+/** The workspace, signed out after 5 minutes without activity (D-078), loading states included. */
 export default function InstructorApp(props: RoleAppProps) {
+  // The unsaved-changes guard lives here so the idle warning can say when changes would be lost.
+  const { guard, dialog } = useNavigationGuard();
+  return (
+    <>
+      <IdleSignOut hasUnsavedChanges={guard.hasUnsaved} />
+      <InstructorWorkspace {...props} guard={guard} leaveDialog={dialog} />
+    </>
+  );
+}
+
+function InstructorWorkspace({ guard, leaveDialog, ...props }: RoleAppProps & { guard: NavigationGuard; leaveDialog: ReactNode }) {
   const navigate = useNavigate();
   const people = usePeople();
   const [chosen, setChosen] = useState(remembered);
@@ -347,7 +361,7 @@ export default function InstructorApp(props: RoleAppProps) {
   return (
     <Toaster>
       <InstructorSessionContext.Provider value={session}>
-        <Workspace {...props} />
+        <Workspace {...props} guard={guard} leaveDialog={leaveDialog} />
       </InstructorSessionContext.Provider>
     </Toaster>
   );

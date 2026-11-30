@@ -1,5 +1,7 @@
 import { BookOpen, CalendarDays, CloudOff, House, ListChecks, Megaphone, Search } from "lucide-react";
 import { HelpSupport } from "../../shared/components/HelpSupport";
+import { IdleSignOut } from "../../shared/components/IdleSignOut";
+import { endSession } from "../../shared/session/session";
 import { lazy, Suspense, useMemo, useState } from "react";
 import { matchPath, Navigate, Route, Routes, useLocation, useNavigate, useParams } from "react-router";
 import { NotificationsPopover } from "../../shared/components/NotificationsPopover";
@@ -194,7 +196,7 @@ function Workspace({ onNavigateRole }: RoleAppProps) {
                 items={dueSoon(catalog.assessments, completed, now).map((item) => ({ id: item.id, title: item.title, meta: `Due ${formatDue(item.dueAt)}` }))}
                 onSelect={(item) => navigate(studentPaths.assessment(item.id))}
               />
-              <ProfileMenu name={catalog.me.name} subtitle={STUDENT_SUBTITLE} currentRole="student" onSwitchRole={onNavigateRole} />
+              <ProfileMenu name={catalog.me.name} subtitle={STUDENT_SUBTITLE} currentRole="student" onSwitchRole={onNavigateRole} onSignOut={() => endSession("manual")} />
             </>
           }
         >
@@ -255,7 +257,17 @@ function Gate({ query, label }: { query: { isError: boolean; error: unknown; ref
 }
 
 /** Root of the Student UI. Data comes from the LMS API (D-032). */
+/** The workspace, signed out after 5 minutes without activity (D-078), loading states included. */
 export default function StudentApp(props: RoleAppProps) {
+  return (
+    <>
+      <IdleSignOut />
+      <StudentWorkspace {...props} />
+    </>
+  );
+}
+
+function StudentWorkspace(props: RoleAppProps) {
   const people = useStudentPeople();
   const [chosen, setChosen] = useState(remembered);
   const students = people.data?.students ?? [];

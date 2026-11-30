@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { endSession, readSession, SESSION_KEY, takeEndedHere } from "../../shared/session/session";
 import { axeViolations } from "../../test/axe";
 import LoginPage from "./LoginPage";
 import { CollegePanel } from "./components/CollegePanel";
@@ -22,8 +23,12 @@ async function fillIn(user: ReturnType<typeof userEvent.setup>) {
 
 const signIn = () => screen.getByRole("button", { name: "Sign in to portal" });
 
-// "Remember me" keeps the email in localStorage; start each test without one.
-afterEach(() => localStorage.clear());
+// "Remember me" keeps the email in localStorage; start each test without one, and signed out.
+afterEach(() => {
+  endSession();
+  takeEndedHere();
+  localStorage.clear();
+});
 
 describe("LoginPage", () => {
   it("shows the sign-in form and the college's billboard, with no axe violations", async () => {
@@ -87,6 +92,23 @@ describe("LoginPage", () => {
     await user.click(signIn());
     await vi.waitFor(() => expect(onNavigateRole).toHaveBeenCalledExactlyOnceWith("instructor"));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("signing in starts the session with the account's workspaces, and keeps no email or password in it (D-078)", async () => {
+    const { user, onNavigateRole } = setup(signInAs(["student", "instructor"]));
+    expect(readSession()).toBeNull();
+    await fillIn(user);
+    await user.click(signIn());
+    await screen.findByRole("dialog", { name: "Choose a workspace" });
+    expect(readSession()).toEqual({ roles: ["student", "instructor"], lastActive: expect.any(Number) });
+    expect(localStorage.getItem(SESSION_KEY)).not.toMatch(/alex|secret/);
+    expect(onNavigateRole).not.toHaveBeenCalled();
+  });
+
+  it("says why the person is here when they were signed out", async () => {
+    render(<LoginPage onNavigateRole={vi.fn()} notice="You were signed out after 5 minutes without activity. Sign in to continue." />);
+    expect(screen.getByRole("status")).toHaveTextContent("You were signed out after 5 minutes without activity. Sign in to continue.");
+    expect(await axeViolations()).toEqual([]);
   });
 
   it("shows a busy button while signing in and ignores a second submit", async () => {

@@ -1,6 +1,6 @@
 # Student user flow
 
-This chart describes the student-facing flows implemented in the TMCC LMS prototype. Begin at **Today**; the prototype has no sign-in screen or server account. All names, classes, events, and assessments are fictional demo data.
+This chart describes the student-facing flows implemented in the TMCC LMS prototype. Begin at **Today**, after the demo sign-in at `/login` (D-078); there is no server account yet. All names, classes, events, and assessments are fictional demo data.
 
 **Standalone flowchart image:** [Open the scalable SVG](flowcharts/tmcc-student-user-flow.svg). It uses standard process, decision, start/end, and letter-connector symbols.
 
@@ -97,12 +97,13 @@ flowchart TD
 
 ## Prototype boundaries
 
-There is no sign-in yet: the student is a demo identity chosen on Today, which the LMS API accepts only in Development and Demo mode. Work, attempts, grades and uploaded assignment files are saved by the LMS API (D-055, D-060). The academic calendar is sample data, not an official TMCC schedule.
+There is no real account yet: `/login` lets any email and password in (D-078), and the student is a demo identity chosen on Today, which the LMS API accepts only in Development and Demo mode. Work, attempts, grades and uploaded assignment files are saved by the LMS API (D-055, D-060). The academic calendar is sample data, not an official TMCC schedule.
 
 ## Since the rebuild (2026-11-17)
 
 The journeys above are unchanged and are verified by `e2e/student-flow.spec.ts` and `e2e/shell.spec.ts`. The rebuilt UI adds:
 
+- **Sign-in and idle sign-out (D-078):** the workspace opens only after the demo sign-in at `/login`, which then returns to the page asked for. Profile → **Sign out**. After 4 minutes without activity (mouse, keys, touch, scrolling, in any tab), a dialog counts down 60 seconds with **Stay signed in**; at 5 minutes every tab goes to `/login`, which says why, and signing in again returns to the same page with typed work kept. A live meeting, or waiting for one to start, never times out (`e2e/idle-sign-out.spec.ts`).
 - **Every screen has a URL** (`/student/tasks?status=Missing`, `/student/classes/<id>?tab=Materials`, `/student/assessments/<id>/quiz`, …), so Back, Forward, refresh, and shared links work.
 - **Tasks** shows the four statuses as one-tap filters with counts instead of a dropdown.
 - **Exams show the instructor's grade and feedback** on the assessment page once graded, plus "View your result" (D-015).

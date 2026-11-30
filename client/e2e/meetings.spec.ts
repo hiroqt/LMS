@@ -1,6 +1,6 @@
 import type { Browser, TestInfo } from "@playwright/test";
 import { expectNoAxeViolations } from "./a11y";
-import { API, DEMO_NOW, expect, openRole, test, type Page } from "./fixtures";
+import { API, DEMO_NOW, expect, openRole, signInOnce, test, type Page } from "./fixtures";
 
 /*
  * Class meetings (D-072): INSTRUCTOR_USER_FLOW MT and STUDENT_USER_FLOW CL-MT. The journeys that
@@ -33,6 +33,7 @@ async function secondPerson(browser: Browser, info: TestInfo, sandbox: string): 
   const page = await context.newPage();
   await page.clock.install({ time: DEMO_NOW });
   await page.addInitScript((value) => localStorage.setItem("tmcc-demo-sandbox", value), sandbox);
+  await page.addInitScript(signInOnce);
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   return {

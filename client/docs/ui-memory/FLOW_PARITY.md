@@ -155,6 +155,8 @@ Specs written against the classic Admin first, then run unchanged against the re
 | Check | Spec |
 | --- | --- |
 | Every legacy URL form resolves; unknown path fallback | ✔ `routing` |
+| Student and Instructor open only after sign-in, which returns to the page asked for; Admin unchanged (D-078) | ✔ `idle-sign-out` `@all` |
+| Idle: warning at 4 minutes (countdown, Stay signed in), sign-out at 5 in every tab with the reason, typed work kept; Sign out from the profile menu; unsaved changes named; a meeting holds the session | ✔ `idle-sign-out` (the meeting journey needs LiveKit) |
 | Admin landmark and URL forms | ✔ `routing` |
 | Poppins loaded on desktop, iPhone, Android | ✔ `platform` `@all` |
 | axe WCAG 2.2 AA baseline | retired at cutover (classic removed); strict checks in `student-new`, `instructor-new`, `new-shell` |
