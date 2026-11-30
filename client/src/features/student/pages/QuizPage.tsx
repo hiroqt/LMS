@@ -135,6 +135,29 @@ function Quiz({ assessmentId, attempt }: { assessmentId: string; attempt: Attemp
     changeRef.current = change;
   });
 
+  // Block copying, cutting, context menus, and select-all shortcuts while an assessment attempt is active.
+  useEffect(() => {
+    const prevent = (event: Event) => event.preventDefault();
+    const onShortcut = (event: KeyboardEvent) => {
+      if (!(event.ctrlKey || event.metaKey)) return;
+      const key = event.key.toLowerCase();
+      const inField = event.target instanceof Element && Boolean(event.target.closest("input, textarea"));
+      if (key === "c" || key === "x" || (key === "a" && !inField)) {
+        event.preventDefault();
+      }
+    };
+    document.addEventListener("copy", prevent);
+    document.addEventListener("cut", prevent);
+    document.addEventListener("contextmenu", prevent);
+    document.addEventListener("keydown", onShortcut);
+    return () => {
+      document.removeEventListener("copy", prevent);
+      document.removeEventListener("cut", prevent);
+      document.removeEventListener("contextmenu", prevent);
+      document.removeEventListener("keydown", onShortcut);
+    };
+  }, []);
+
   // Keyboard shortcuts: 1–9 pick a choice (plan §7). Ignored while typing, in a list, or in the dialog.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -152,7 +175,12 @@ function Quiz({ assessmentId, attempt }: { assessmentId: string; attempt: Attemp
   const PromptHeading = sectionTitle ? "h3" : "h2";
 
   return (
-    <>
+    <div
+      className="select-none [&_input]:select-text [&_textarea]:select-text"
+      onCopy={(event) => event.preventDefault()}
+      onCut={(event) => event.preventDefault()}
+      onContextMenu={(event) => event.preventDefault()}
+    >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <BackLink label="Exit assessment" onBack={() => navigate(studentPaths.assessment(assessment.id))} />
         <SaveStatusNote status={status} announcement={saveAnnouncement} />
@@ -274,7 +302,7 @@ function Quiz({ assessmentId, attempt }: { assessmentId: string; attempt: Attemp
           )}
         </DialogContent>
       </Dialog>
-    </>
+    </div>
   );
 }
 
