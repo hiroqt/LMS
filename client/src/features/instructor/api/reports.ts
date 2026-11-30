@@ -111,6 +111,10 @@ export function handedInRate(work: Pick<WorkReport, "turnedIn" | "missing">): nu
 
 const cell = (value: number | null) => (value === null ? "" : value);
 
+/** "2026-10-23" in the browser's time zone, as the page shows the day: not the UTC date. */
+const localDay = (date: Date) =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+
 /** The report's tables in one CSV file, one block after another (D-078). */
 export function reportCsv(report: ClassReport, className: string): string {
   const s = report.summary;
@@ -126,7 +130,7 @@ export function reportCsv(report: ClassReport, className: string): string {
     [],
     ["Work", "Type", "Due", "Points", "Graded", "Average (%)", "Median (%)", "Highest (%)", "Lowest (%)", "Pass rate (%)", "Turned in", "Late", "Missing", "To grade", "Excused", "Not due yet"],
     ...report.work.map((w) => [
-      w.title, workTypeLabel(w.type), w.dueAt ? w.dueAt.slice(0, 10) : "", w.maxPoints, w.graded,
+      w.title, workTypeLabel(w.type), w.dueAt ? localDay(new Date(w.dueAt)) : "", w.maxPoints, w.graded,
       cell(w.average), cell(w.median), cell(w.highest), cell(w.lowest), cell(w.passRate),
       w.turnedIn, w.late, w.missing, w.toGrade, w.excused, w.notDue,
     ]),
@@ -142,6 +146,5 @@ export function reportCsv(report: ClassReport, className: string): string {
 /** "it204-database-systems-section-a-report-2026-11-29.csv" */
 export function reportFileName(className: string, today: Date): string {
   const slug = className.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "class";
-  const day = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
-  return `${slug}-report-${day}.csv`;
+  return `${slug}-report-${localDay(today)}.csv`;
 }

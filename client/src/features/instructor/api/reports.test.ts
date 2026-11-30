@@ -38,4 +38,17 @@ describe("class report helpers (D-078)", () => {
     expect(csv).toContain("October 2026,20,3,86.7\r\n");
     expect(reportFileName("IT204 · Database Systems · Section A", new Date(2026, 10, 29))).toBe("it204-database-systems-section-a-report-2026-11-29.csv");
   });
+
+  it("writes a due date as the day it is where the report is made, not the UTC date", () => {
+    // 00:30 on Oct 21 in Manila is still Oct 20 in UTC.
+    const dueAt = new Date(2026, 9, 21, 0, 30).toISOString();
+    const report: ClassReport = {
+      classId: "c1", passingScore: 60,
+      summary: { students: 0, average: null, passRate: null, completion: null, attendanceRate: null, atRisk: 0 },
+      work: [{ id: 1, type: "assignment", title: "Lab 1", maxPoints: 10, dueAt, closed: false, graded: 0, average: null, median: null, highest: null, lowest: null, passRate: null, spread: Array(10).fill(0), turnedIn: 0, late: 0, missing: 0, toGrade: 0, excused: 0, notDue: 0 }],
+      students: [],
+      attendance: [],
+    };
+    expect(reportCsv(report, "IT204")).toContain("Lab 1,Assignment,2026-10-21,");
+  });
 });
