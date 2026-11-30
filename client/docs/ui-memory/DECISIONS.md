@@ -1225,18 +1225,25 @@ history, so Back/Forward do not pile up. Opened any other way (a link, search, T
 tabs) Back is unchanged, and so is a material reached with Previous or Next, where one step back is not the module. The `submodules` spec's "opened by URL" checks now leave the page before
 reopening it (see L-115). Check: `submodules` (material and assessment from a module page).
 
-### D-078 · `/` lands on sign-in; Log out replaces the workspace switcher
+### D-078 · `/` lands on sign-in; the sign-in page is centered on green without the college panel; Log out replaces the workspace switcher
 `2026-11-30` · saheejuu2 (user request) · scope: auth, router, shared, e2e · confidence: high
+Supersedes the page layout of D-045 and D-049–D-053.
 - **Landing:** a URL that names no workspace (`/`, `/index.html`, the base path) redirects to
   `/login` (`isLanding` in `app/router/roles.ts`). Every URL that names a role, including
   `/student`, still opens that workspace (D-004). The build also writes `login.html`.
-- **Sign-in page:** keeps the split layout from D-050–D-053 (form on the left, college panel on
-  the right with the rotating billboard, Institutional profile dialog, and Facebook/website links).
+- **Sign-in page:** the right-side college panel (`CollegePanel`, `ProfileBillboard`,
+  `CollegeProfileDialog`, `CoreValueList`, `SocialIcons`, `useRotation`) is removed; `collegeProfile.ts`
+  keeps only `COLLEGE_NAME`. `/login` is the brand and form in one flat white card (`max-w-md`)
+  centered on the LMS green background (`bg-primary-800`), with `text-primary-100` copyright text
+  underneath. A phone held sideways (`landscape-short`: landscape, at most 32rem tall, at least
+  34rem wide) gets a wider card (`max-w-3xl`) with the brand, heading, and Demo accounts beside
+  the form so `844×390` and `640×360` fit without scrolling.
 - **Log out and the profile:** there is no workspace switcher. The top-right profile is
   `ProfileSummary` (initials, plus name and subtitle from xl up); it is not a button. Log out
-  (`LogoutButton`) is in the sidebar footer of every workspace and returns to `/login`, where
-  another workspace is chosen by signing in. Student below lg has no sidebar, so its top bar
-  has a Log out icon button there. The sidebar nav scrolls so Log out stays on screen (L-116).
+  (`LogoutButton`) is in the sidebar/drawer footer of every workspace and returns to `/login`,
+  where another workspace is chosen by signing in. Student below lg has no sidebar, so its top
+  bar has a Log out icon button there. The sidebar nav and phone drawer nav scroll so Log out
+  stays on screen without scrolling (L-116).
 Journeys changed: `routing` and `shell` ROLE switch workspace through Log out and sign-in;
-`new-shell` checks the profile opens nothing; `login` checks the sign-in page, viewports from
-320px to 2560px, and Student phone Log out. `e2e/global-setup.ts` also warms `/login`.
+`new-shell` checks the profile opens nothing; `login` checks portrait and landscape viewports
+from 320px to 2560px and Student phone Log out. `e2e/global-setup.ts` also warms `/login`.
