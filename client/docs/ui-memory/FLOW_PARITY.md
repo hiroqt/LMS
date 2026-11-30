@@ -128,6 +128,7 @@ Student: every ✔ row passed unchanged on the rebuilt UI before cutover (Phase 
 | QS | Question sets page: count, points, exams using each, Locked badge; edit an unlocked set | ✔ `question-sets`, `QuestionSetEditor.test.tsx` | ✅ |
 | QS (locked) | Locked set is read-only with an explanation; Make a copy gives an editable copy; original unchanged | ✔ `question-sets` | ✅ |
 | G | Gradebook loads | ✔ `instructor-flow` G | ✅ |
+| RPT | A class's **Reports** tab: summary, scores per assessment with the spread of a chosen one, completion, students at risk with reasons, attendance per month, compare with my other sections, Download CSV, Print or save as PDF (the app's frame hidden) (D-078) | ✔ `class-reports` `@all` (axe, 320px, CSV, print); Vitest `ReportsTab.test.tsx`; server `ReportTests` (every number) | ✅ |
 | SETTINGS | Edit weights and passing score (persisted) | ✔ `instructor-more` | ✅ |
 | Mobile | Drawer → class at phone width | ✔ `@mobile` | ✅ |
 

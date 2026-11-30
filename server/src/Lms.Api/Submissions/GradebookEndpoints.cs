@@ -55,11 +55,19 @@ public static class GradebookEndpoints
         return app;
     }
 
-    private static async Task<GradebookSetting> SettingsAsync(LmsDbContext db, string classId, CancellationToken ct) =>
+    internal static async Task<GradebookSetting> SettingsAsync(LmsDbContext db, string classId, CancellationToken ct) =>
         await db.GradebookSettings.AsNoTracking().SingleOrDefaultAsync(g => g.ClassId == classId, ct) ?? new GradebookSetting { ClassId = classId };
 
+    /// <summary>The score that counts for one student and one piece of work, in percent of its points.</summary>
+    internal sealed record CountedScore(string StudentId, long CourseworkId, string Type, decimal Percent);
+
+    /// <summary>
+    /// For each student and piece of work, the score the gradebook counts: after any late penalty,
+    /// the latest graded assignment submission or the highest graded exam attempt; excused work is
+    /// left out (D-062). The class report (D-078) uses the same scores, so the two always agree.
+    /// </summary>
     /// <param name="forStudent">The student's own view: a grade held until it is returned is not counted, so the average can't give it away (D-054).</param>
-    private static async Task<List<GradebookRow>> RowsAsync(LmsDbContext db, string classId, GradebookSetting settings, List<IsmsClassStudent> students, bool forStudent, CancellationToken ct)
+    internal static async Task<List<CountedScore>> CountedScoresAsync(LmsDbContext db, string classId, bool forStudent, CancellationToken ct)
     {
         var rows = await (
             from s in db.Submissions
@@ -81,19 +89,33 @@ public static class GradebookEndpoints
             return new { r.StudentId, r.CourseworkId, c.Type, c.MaxPoints, r.AttemptNumber, Points = LatePenalty.Apply(r.Points, penalty), Excused = exception?.Excused == true };
         }).Where(r => !r.Excused).ToList();
 
+        // Assignments: the latest graded submission. Exams: the highest graded attempt.
+        return graded.GroupBy(g => (g.StudentId, g.CourseworkId)).Select(x =>
+        {
+            var first = x.First();
+            var percent = first.Type == CourseworkType.Assignment
+                ? Percent(x.OrderByDescending(g => g.AttemptNumber).First().Points, first.MaxPoints)
+                : x.Max(g => Percent(g.Points, g.MaxPoints));
+            return new CountedScore(first.StudentId, first.CourseworkId, first.Type, percent);
+        }).ToList();
+    }
+
+    /// <summary>The weighted overall, or null until every category with weight above zero has a grade.</summary>
+    internal static decimal? Overall(GradebookSetting settings, CategoryAverage activities, CategoryAverage exams) =>
+        (settings.ActivityWeight > 0 && activities.Average is null) || (settings.ExamWeight > 0 && exams.Average is null) || settings.ActivityWeight + settings.ExamWeight == 0
+            ? null
+            : Math.Round(((activities.Average ?? 0) * settings.ActivityWeight + (exams.Average ?? 0) * settings.ExamWeight) / (settings.ActivityWeight + settings.ExamWeight), 2);
+
+    /// <param name="forStudent">See <see cref="CountedScoresAsync"/>.</param>
+    internal static async Task<List<GradebookRow>> RowsAsync(LmsDbContext db, string classId, GradebookSetting settings, List<IsmsClassStudent> students, bool forStudent, CancellationToken ct)
+    {
+        var scores = await CountedScoresAsync(db, classId, forStudent, ct);
         return students.Select(student =>
         {
-            var mine = graded.Where(g => g.StudentId == student.StudentId).ToList();
-            // Assignments: the latest graded submission. Exams: the highest graded attempt.
-            var activities = mine.Where(g => g.Type == CourseworkType.Assignment).GroupBy(g => g.CourseworkId)
-                .Select(x => x.OrderByDescending(g => g.AttemptNumber).First()).Select(g => Percent(g.Points, g.MaxPoints)).ToList();
-            var exams = mine.Where(g => g.Type == CourseworkType.Exam).GroupBy(g => g.CourseworkId)
-                .Select(x => x.Max(g => Percent(g.Points, g.MaxPoints))).ToList();
-            var a = Average(activities);
-            var e = Average(exams);
-            decimal? overall = (settings.ActivityWeight > 0 && a.Average is null) || (settings.ExamWeight > 0 && e.Average is null) || settings.ActivityWeight + settings.ExamWeight == 0
-                ? null
-                : Math.Round(((a.Average ?? 0) * settings.ActivityWeight + (e.Average ?? 0) * settings.ExamWeight) / (settings.ActivityWeight + settings.ExamWeight), 2);
+            var mine = scores.Where(g => g.StudentId == student.StudentId).ToList();
+            var a = Average(mine.Where(g => g.Type == CourseworkType.Assignment).Select(g => g.Percent).ToList());
+            var e = Average(mine.Where(g => g.Type == CourseworkType.Exam).Select(g => g.Percent).ToList());
+            var overall = Overall(settings, a, e);
             return new GradebookRow(student.StudentId, $"{student.FirstName} {student.LastName}".Trim(), a, e, overall, overall is null ? null : overall >= settings.PassingScore);
         }).ToList();
     }

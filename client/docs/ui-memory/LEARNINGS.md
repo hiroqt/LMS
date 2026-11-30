@@ -941,6 +941,18 @@ no single place to look:
   CI. Read the flag. The CI test lists a refused file's entries, so the next surprise names itself.
 Confidence is medium: the checks follow the format documents, not a corpus of real macro files.
 
+### L-119 · A report must count what the gradebook counts, and print without the app around it
+`2026-11-29` · hiro (D-078) · scope: instructor, server, shared/layout · confidence: high
+- **One source:** the class report and the Gradebook both take each student's score from
+  `GradebookEndpoints.CountedScoresAsync`: late penalties applied, excused work left out, the
+  latest assignment grade, the highest exam attempt. Working any number out again in the report,
+  or in the browser, would let the two pages disagree.
+- **Due dates:** work with no due date counts as missing only once it is closed, and a
+  "not handed in" grade (D-036) counts both as a score and as missing.
+- **Printing:** `AppShell` hides its sidebar, top bar and bottom bar with `print:hidden` and drops
+  the sidebar's padding (`print:pl-0`). A page adds `print:hidden` to its own controls (the class
+  tabs, the report's buttons). Checked with `page.emulateMedia({ media: "print" })`.
+
 ### L-121 · A new `viewer` object every render reset the meeting page
 `2026-11-29` · hiro (found by D-078's waiting-meeting journey) · scope: meet · confidence: high
 Both workspaces pass `viewer={{ id, role }}` to the meeting page, a new object on every render.

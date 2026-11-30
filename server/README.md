@@ -272,6 +272,8 @@ including their draft and any version they took back.
 | POST | `…/coursework/{id}/grade-missing` | `{ points, feedback? }` for every active student with no submission at all, in one transaction and one audit row; returns `{ graded }`. Never overwrites |
 | GET | `/api/classes/{classId}/gradebook` | Weights and each student's averages; a student sees only their own row |
 | PUT | `/api/classes/{classId}/gradebook` | `{ activityWeight, examWeight, passingScore }`; the weights must add up to 100 |
+| GET | `/api/classes/{classId}/report` | The class report (D-078), instructor only: `summary` (average, pass rate, work handed in, attendance, at risk), `work` (per quiz, exam and assignment: average, median, highest, lowest, pass rate, a ten-band `spread`, and turned in, late, missing, to grade, excused, not due yet), `students` (overall, missing, attendance, `reasons`: `below_passing`, `missing_work` (2 or more), `low_attendance` (under 80%)), and `attendance` per month. Scores are the gradebook's (`GradebookEndpoints.CountedScoresAsync`), so the two agree. Nothing is stored |
+| GET | `/api/me/class-reports` | Each of the instructor's current classes with its report summary, to compare sections |
 
 Gradebook rules are the prototype's: graded work only, the latest graded assignment submission,
 the highest graded exam attempt, and an overall only once every weighted category has a grade.
