@@ -174,9 +174,11 @@ function Quiz({ assessmentId, attempt }: { assessmentId: string; attempt: Attemp
 
   const PromptHeading = sectionTitle ? "h3" : "h2";
 
+  // One wrapper for the copy protection (D-081). It keeps the gaps <main> gave the page's rows
+  // when they were its direct children (gap-5, sm:gap-6).
   return (
     <div
-      className="select-none [&_input]:select-text [&_textarea]:select-text"
+      className="flex flex-col gap-5 select-none sm:gap-6 [&_input]:select-text [&_textarea]:select-text"
       onCopy={(event) => event.preventDefault()}
       onCut={(event) => event.preventDefault()}
       onContextMenu={(event) => event.preventDefault()}
