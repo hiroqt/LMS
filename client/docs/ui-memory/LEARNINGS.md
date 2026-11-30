@@ -953,6 +953,16 @@ Confidence is medium: the checks follow the format documents, not a corpus of re
   the sidebar's padding (`print:pl-0`). A page adds `print:hidden` to its own controls (the class
   tabs, the report's buttons). Checked with `page.emulateMedia({ media: "print" })`.
 
+### L-120 · A card's visible words need a real space, and the dev build fetches twice
+`2026-11-29` · hiro (D-079) · scope: shared/materials, tests · confidence: high
+- **Spaces:** a file card's name and its "PDF · 5 KB" line are two blocks, so its text read
+  "loops.pdfPDF · 5 KB", and axe's label-in-name check failed against an `aria-label` with a
+  comma. A literal `{" "}` between the blocks, and a label that starts with exactly those words,
+  fixed both.
+- **Counting requests:** in the dev server, Strict Mode mounts the viewer twice, and React Query
+  cancels and refetches. A spec that counted exactly one file request saw two. Assert "none before
+  opening, some after" instead of an exact count.
+
 ### L-121 · A new `viewer` object every render reset the meeting page
 `2026-11-29` · hiro (found by D-078's waiting-meeting journey) · scope: meet · confidence: high
 Both workspaces pass `viewer={{ id, role }}` to the meeting page, a new object on every render.

@@ -1253,3 +1253,31 @@ already built and are not part of it.
   `class-view` "fill it when nothing is due" jumps the clock a month; the student is signed out
   by then, so the spec signs in again (`signInAgain`) before checking the dashboard.
 
+
+### D-079 · A material's file is a card that opens a full-screen viewer
+`2026-11-29` · hiro (user request) · scope: student, instructor, shared · confidence: high
+Asked to make viewing a material "similar to Google Classroom". The user chose each part:
+the file as a card that opens a viewer, a dark viewer, every control offered, and one file per
+material. **Supersedes D-067's inline preview**: its "Previews" bullet, and the 5 MB tap on the
+page.
+- **The page** reads like a class stream item: the path and title, who added it and when, what
+  the instructor wrote, then the file as a card, then the class comments.
+  - **The card** shows a picture of the file (the first page of a PDF or of an Office file's PDF
+    copy, the image, or the start of the text), then its name, type and size. "No preview" is
+    added for an Office file without a copy.
+  - **Pictures** load by themselves up to 5 MB, and not with data saver on. Otherwise the card
+    shows the file type's icon.
+  - **The side column** holds the private comments, and for instructors the File panel (Download,
+    Replace, Remove, Make preview, Archive, Delete).
+- **The viewer** (`FileViewer`) is a full-screen dialog on the dark `ink` backdrop.
+  - **The top bar:** Close (or Esc; focus returns to the card), the file's name and type, Print, Download (the original), and Open in a new tab.
+  - **The bottom bar:** Page X of Y with previous and next page, then zoom out, Fit, and zoom in
+    (also the + − 0 keys).
+  - **Loading:** the file loads when the viewer opens, since opening is the person asking for it.
+- **PDFs, and Office files' PDF copies, are drawn by pdf.js on every device** in the viewer, so
+  zoom and pages behave the same everywhere. This replaces the computers' own PDF viewer in a
+  frame, so computers now download the pdf.js chunk too, as phones already did. A fitted page is
+  at most 880px wide.
+- **Journeys that changed:** `materials` and `student-flow` (STREAM → MD → MAT) open the card and
+  check the pages, picture, text, and Download inside the viewer. The 5 MB journey now checks that
+  nothing loads until the viewer opens.

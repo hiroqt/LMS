@@ -69,6 +69,8 @@
 | `src/shared/components/files/AttachedFile.tsx` | `AttachedFile` |
 | `src/shared/components/files/FileTypeIcon.tsx` | `FileTypeIcon` |
 | `src/shared/components/files/UploadProgress.tsx` | `UploadProgress` |
+| `src/shared/components/materials/FileTypeIcon.tsx` | `FileTypeIcon` |
+| `src/shared/components/materials/FileViewer.tsx` | `FileViewer` |
 | `src/shared/components/materials/MaterialLayout.tsx` | `MaterialLayout` |
 | `src/shared/components/materials/MaterialPreview.tsx` | `MaterialPreview`, `PreviewNotice` |
 | `src/shared/components/materials/PdfPages.tsx` | `PdfPages` |
