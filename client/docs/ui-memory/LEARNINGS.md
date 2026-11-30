@@ -925,6 +925,22 @@ demo class would add it to every student's views and counts. Multi-class feature
 with a component test and server tests. To see them live, use the stand-in ISMS
 (`isms-api/db`), where `EMP-0001` to `EMP-0004` each teach two current classes.
 
+### L-118 · Old Office files hide macros and passwords in format-specific places
+`2026-11-29` · hiro (D-078) · scope: server, files · confidence: medium
+A compound file (`.doc`, `.xls`, `.ppt`) has no content-type list to read, unlike `.docx`. There is
+no single place to look:
+- **Macros:** a VBA project is a storage (`Macros`, `_VBA_PROJECT_CUR`, `VBA`); Excel 4.0 macros
+  are a sheet type in the workbook's BOUNDSHEET records; a `.ppt` points to its VBA from a VBAInfo
+  record inside the "PowerPoint Document" stream.
+- **Passwords:** Word's FIB flag; Excel's FILEPASS record; PowerPoint's CryptSession record. An
+  encrypted `.docx` is a compound file too (`EncryptionInfo`).
+- **Tests:** `OldOfficeFiles` builds these files for the tests. Real files from LibreOffice are
+  checked only where it is installed (CI). `client/e2e/files/*.doc` were written with that builder.
+- **A record isn't the flag:** a `.ppt` may carry a VBAInfo record that says it has no macros
+  (`fHasMacros` 0). Counting the record itself refused a macro-free `.ppt` that LibreOffice saved in
+  CI. Read the flag. The CI test lists a refused file's entries, so the next surprise names itself.
+Confidence is medium: the checks follow the format documents, not a corpus of real macro files.
+
 ### L-121 · A new `viewer` object every render reset the meeting page
 `2026-11-29` · hiro (found by D-078's waiting-meeting journey) · scope: meet · confidence: high
 Both workspaces pass `viewer={{ id, role }}` to the meeting page, a new object on every render.

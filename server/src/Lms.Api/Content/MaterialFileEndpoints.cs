@@ -156,6 +156,12 @@ public static class MaterialFileEndpoints
         cls.MapGet("/materials/{id:long}/file", (string classId, long id, HttpContext http, ClassAccess access, LmsDbContext db, IFileStore store, ILoggerFactory logs, CancellationToken ct) =>
             ServeAsync(classId, id, preview: false, http, access, db, store, logs, ct)).WithName("DownloadMaterialFile");
 
+        cls.MapPost("/materials/{id:long}/file/preview", MakePreviewAsync).WithName("MakeMaterialPreview");
+
+        // Whether this server can make previews of Office files: Make preview is offered only then (D-078).
+        app.MapGroup("/api/materials").RequireDemoUser()
+            .MapGet("/previews", (IDocumentConverter converter) => TypedResults.Ok(new PreviewSupport(converter.Enabled))).WithName("MaterialPreviewSupport");
+
         // The PDF copy of an Office file. A PDF, image or text file is its own preview: use …/file.
         cls.MapGet("/materials/{id:long}/preview", (string classId, long id, HttpContext http, ClassAccess access, LmsDbContext db, IFileStore store, ILoggerFactory logs, CancellationToken ct) =>
             ServeAsync(classId, id, preview: true, http, access, db, store, logs, ct)).WithName("PreviewMaterialFile");
@@ -237,7 +243,8 @@ public static class MaterialFileEndpoints
         {
             if (pending.Size == 0) return (null, FileRefused("This file is empty."));
             Sniffed sniffed;
-            await using (var content = pending.OpenRead()) sniffed = FileSniffer.Detect(content, name, ct);
+            // Materials also take old Office files, after their own checks (D-078).
+            await using (var content = pending.OpenRead()) sniffed = FileSniffer.Detect(content, name, ct, oldOffice: true);
             if (sniffed.Kind is not { } kind) return (null, FileRefused(sniffed.Refusal!));
 
             ScanResult scan;
@@ -364,29 +371,7 @@ public static class MaterialFileEndpoints
                 _previewStatus = PreviewStatus.Off;
                 return;
             }
-            await using (var source = file.OpenRead())
-            await using (var converted = await converter.ToPdfAsync(source, Path.GetExtension(name).ToLowerInvariant(), ct))
-            {
-                if (converted is not null)
-                {
-                    try
-                    {
-                        await using var pdf = converted.OpenRead();
-                        _preview = await store.ReceiveAsync(pdf, MaxPreviewBytes, ct);
-                    }
-                    catch (Exception e) when (e is FileTooLargeException or IOException) { }
-                }
-            }
-            if (_preview is not null)
-            {
-                Sniffed sniffed;
-                await using (var content = _preview.OpenRead()) sniffed = FileSniffer.Detect(content, "preview.pdf", ct);
-                if (sniffed.Kind != FileKind.Pdf)
-                {
-                    await _preview.DisposeAsync();
-                    _preview = null;
-                }
-            }
+            await using (var source = file.OpenRead()) _preview = await ConvertAsync(source, name, store, converter, ct);
             _previewStatus = _preview is null ? PreviewStatus.Failed : PreviewStatus.Ready;
         }
 
@@ -437,6 +422,122 @@ public static class MaterialFileEndpoints
             if (_preview is not null) await _preview.DisposeAsync();
         }
     }
+
+    /// <summary>
+    /// The PDF copy of an Office file, received into the store but not kept yet; null when the
+    /// converter could not make one, or what it made is too big or is not a PDF. Never refuses.
+    /// </summary>
+    /// <param name="source">Seekable; read from the start and left open.</param>
+    /// <param name="name">The file's name; its checked extension tells the converter the format.</param>
+    private static async Task<IPendingFile?> ConvertAsync(Stream source, string name, IFileStore store, IDocumentConverter converter, CancellationToken ct)
+    {
+        IPendingFile? preview = null;
+        await using (var converted = await converter.ToPdfAsync(source, Path.GetExtension(name).ToLowerInvariant(), ct))
+        {
+            if (converted is not null)
+            {
+                try
+                {
+                    await using var pdf = converted.OpenRead();
+                    preview = await store.ReceiveAsync(pdf, MaxPreviewBytes, ct);
+                }
+                catch (Exception e) when (e is FileTooLargeException or IOException) { }
+            }
+        }
+        if (preview is null) return null;
+        Sniffed sniffed;
+        await using (var content = preview.OpenRead()) sniffed = FileSniffer.Detect(content, "preview.pdf", ct);
+        if (sniffed.Kind == FileKind.Pdf) return preview;
+        await preview.DisposeAsync();
+        return null;
+    }
+
+    /// <summary>
+    /// Files whose preview is being made right now, so a second Make preview waits (D-078). Keyed by
+    /// the random storage key: Demo mode's sandboxes reuse material ids.
+    /// </summary>
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, byte> Making = new();
+
+    /// <summary>
+    /// Make preview (D-078): the PDF copy of a Word, PowerPoint or Excel file that has none, made the
+    /// way an upload makes it. Saved only if the material still has the same file afterwards.
+    /// </summary>
+    private static async Task<IResult> MakePreviewAsync(string classId, long id, HttpContext http, ClassAccess access, LmsDbContext db,
+        IFileStore store, IDocumentConverter converter, TimeProvider time, CancellationToken ct)
+    {
+        var user = http.CurrentUser();
+        var (_, denied) = await access.ForWriteAsync(classId, user, ct);
+        if (denied is not null) return denied;
+        var row = await db.Materials.SingleOrDefaultAsync(m => m.Id == id && m.ClassId == classId, ct);
+        if (row is null) return ContentEndpoints.NotFound("Material");
+        var file = row.FileId is null ? null : await db.StoredFiles.AsNoTracking().SingleOrDefaultAsync(f => f.Id == row.FileId && f.DeletedAt == null, ct);
+        if (file is null) return Refused("This material has no file to preview.");
+        if (FileKind.TypeOf(file.ContentType) is not (FileTypes.Word or FileTypes.PowerPoint or FileTypes.Excel))
+            return Refused("This file is shown as it is, so it needs no preview.");
+        if (row.PreviewStatus == PreviewStatus.Ready && row.PreviewFileId is not null) return Refused("This file already has a preview.");
+        if (!converter.Enabled) return Refused(PreviewsOff);
+        if (!Making.TryAdd(file.StorageKey, 0)) return Refused("A preview of this file is being made. Wait a moment, then reload the page.");
+        try
+        {
+            IPendingFile? preview;
+            await using (var source = store.OpenRead(file.StorageKey))
+            {
+                if (source is null) return ContentEndpoints.NotFound("File");
+                preview = await ConvertAsync(source, file.Name, store, converter, ct);
+            }
+            await using (preview)
+            {
+                var kept = preview is null ? null : await preview.KeepAsync(ct);
+                var unused = new List<string>();
+                try
+                {
+                    await using var transaction = await db.Database.BeginTransactionAsync(ct);
+                    // The file was replaced or removed while the preview was being made: this copy is of the old one.
+                    if (!await LockAsync(db, row, time, ct))
+                    {
+                        if (kept is not null) store.Delete(kept);
+                        return Conflict();
+                    }
+                    if (row.PreviewFileId is { } old && await db.StoredFiles.SingleOrDefaultAsync(f => f.Id == old && f.DeletedAt == null, ct) is { } stale)
+                    {
+                        stale.DeletedAt = time.GetUtcNow().UtcDateTime;
+                        unused.Add(stale.StorageKey);
+                    }
+                    StoredFile? added = null;
+                    if (kept is not null)
+                    {
+                        added = new StoredFile
+                        {
+                            ClassId = classId, OwnerId = user.Id, StorageKey = kept, Name = Path.ChangeExtension(file.Name, ".pdf"), ContentType = FileKind.Pdf.ContentType,
+                            Size = preview!.Size, ContentHash = preview.Sha256, ScanStatus = file.ScanStatus,
+                        };
+                        db.StoredFiles.Add(added);
+                        await db.SaveChangesAsync(ct);
+                    }
+                    row.PreviewFileId = added?.Id;
+                    row.PreviewStatus = added is null ? PreviewStatus.Failed : PreviewStatus.Ready;
+                    Audit(db, user, added is null ? "preview failed" : "previewed", row.Id);
+                    await db.SaveChangesAsync(ct);
+                    await transaction.CommitAsync(ct);
+                }
+                catch
+                {
+                    if (kept is not null) store.Delete(kept);
+                    throw;
+                }
+                foreach (var key in unused) store.Delete(key);
+            }
+            return TypedResults.Ok(row.ToDto(await FilesOfAsync(db, [row], ct)));
+        }
+        finally
+        {
+            Making.TryRemove(file.StorageKey, out _);
+        }
+    }
+
+    public const string PreviewsOff = "Previews of Word, PowerPoint, and Excel files are turned off on this server.";
+
+    private static IResult Refused(string title) => TypedResults.Problem(statusCode: StatusCodes.Status409Conflict, title: title);
 
     /// <summary>The size as the old text column holds it, e.g. "2.4 MB" or "340 KB".</summary>
     internal static string SizeText(long bytes) => bytes >= 1024 * 1024

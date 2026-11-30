@@ -188,7 +188,8 @@ public sealed class MaterialFileTests : IDisposable
         Assert.Contains("Choose a file", await Expect(await Instructor.PostAsJsonAsync($"{Base}/upload", new { moduleId = module, title = "Guide", kind = "Reading" }), HttpStatusCode.UnprocessableEntity));
         Assert.Contains("empty", await Refused(Form(module, [], "guide.pdf"), HttpStatusCode.UnprocessableEntity));
         Assert.Contains("not accepted", await Refused(Form(module, TestFiles.Program(), "guide.pdf"), HttpStatusCode.UnprocessableEntity));
-        Assert.Contains("Old Office", await Refused(Form(module, TestFiles.OldOffice(), "slides.ppt"), HttpStatusCode.UnprocessableEntity));
+        // Materials take old Office files (D-078), so a bare compound-file header is a damaged one.
+        Assert.Contains("could not be read", await Refused(Form(module, TestFiles.OldOffice(), "slides.ppt"), HttpStatusCode.UnprocessableEntity));
         Assert.Contains("not accepted", await Refused(Form(module, TestFiles.PlainZip(), "code.zip"), HttpStatusCode.UnprocessableEntity));
         Assert.Contains("macros", await Refused(Form(module, TestFiles.DocxWithVba(), "notes.docx"), HttpStatusCode.UnprocessableEntity));
         Assert.Contains("larger than 25 MB", await Refused(Form(module, new byte[FileLimits.MaxFileBytes + 1], "big.pdf"), HttpStatusCode.UnprocessableEntity));
@@ -246,6 +247,123 @@ public sealed class MaterialFileTests : IDisposable
         Assert.Equal("off", (await UploadAsync(module, TestFiles.Pptx(), "deck-2.pptx", "Deck 2")).GetProperty("file").GetProperty("preview").GetString());
         Assert.Equal(calls, _factory.Converter.Calls.Count);
         Assert.Equal((5, 0), (StoredFileCount(), PendingFileCount()));
+    }
+
+    // ------------------------------------------------------- old Office files and Make preview (D-078)
+
+    [Fact]
+    public async Task Old_Office_files_are_materials_too_with_a_pdf_copy_and_macros_refused()
+    {
+        var module = await SeedAsync();
+        var doc = OldOfficeFiles.Doc();
+        var saved = await UploadAsync(module, doc, "lab-manual.doc");
+        var file = saved.GetProperty("file");
+        Assert.Equal(("word", "application/msword", "ready"), (file.GetProperty("type").GetString(), file.GetProperty("contentType").GetString(), file.GetProperty("preview").GetString()));
+        Assert.Equal([".doc"], _factory.Converter.Calls);
+        var id = saved.GetProperty("id").GetInt64();
+        Assert.Equal(doc, await (await Student.GetAsync($"{Base}/{id}/file")).Content.ReadAsByteArrayAsync());
+        Assert.Equal("powerpoint", (await UploadAsync(module, OldOfficeFiles.Ppt(), "deck.ppt", "Deck")).GetProperty("file").GetProperty("type").GetString());
+        Assert.Equal("excel", (await UploadAsync(module, OldOfficeFiles.Xls(), "grades.xls", "Grades")).GetProperty("file").GetProperty("type").GetString());
+
+        foreach (var (bytes, name, reason) in new[]
+        {
+            (OldOfficeFiles.Doc(macros: true), "macro.doc", FileSniffer.Macros),
+            (OldOfficeFiles.Xls(sheetType: 1), "macro.xls", FileSniffer.Macros),
+            (OldOfficeFiles.Ppt(password: true), "locked.ppt", FileSniffer.PasswordProtected),
+        })
+        {
+            var refused = await Instructor.PostAsync($"{Base}/upload", Form(module, bytes, name, title: name));
+            await Expect(refused, HttpStatusCode.UnprocessableEntity);
+            Assert.Equal(reason, (await Json(refused)).GetProperty("errors").GetProperty("file")[0].GetString());
+        }
+        Assert.Equal(3, await _factory.WithDbAsync(db => db.Materials.CountAsync()));
+    }
+
+    private Task<HttpResponseMessage> MakePreviewAsync(long id, HttpClient? client = null) =>
+        (client ?? Instructor).PostAsync($"{Base}/{id}/file/preview", null);
+
+    [Fact]
+    public async Task Make_preview_makes_the_missing_pdf_copy_once_the_server_has_a_converter()
+    {
+        var module = await SeedAsync();
+        _factory.Converter.Enabled = false;
+        Assert.False((await Json(await Instructor.GetAsync("/api/materials/previews"))).GetProperty("enabled").GetBoolean());
+        var off = await UploadAsync(module, TestFiles.Docx(), "lab-manual.docx");
+        var id = off.GetProperty("id").GetInt64();
+        Assert.Equal("off", off.GetProperty("file").GetProperty("preview").GetString());
+        Assert.Equal(MaterialFileEndpoints.PreviewsOff, (await Json(await MakePreviewAsync(id))).GetProperty("title").GetString());
+
+        _factory.Converter.Enabled = true;
+        Assert.True((await Json(await Instructor.GetAsync("/api/materials/previews"))).GetProperty("enabled").GetBoolean());
+        var made = await MakePreviewAsync(id);
+        await Expect(made, HttpStatusCode.OK);
+        Assert.Equal("ready", (await Json(made)).GetProperty("file").GetProperty("preview").GetString());
+        Assert.Equal([".docx"], _factory.Converter.Calls);
+        Assert.Equal(TestFiles.Pdf("Preview copy"), await (await Student.GetAsync($"{Base}/{id}/preview")).Content.ReadAsByteArrayAsync());
+        var audit = await _factory.WithDbAsync(db => db.AuditLog.OrderByDescending(a => a.Id).FirstAsync());
+        Assert.Equal(("previewed", "Material", Teacher), (audit.Action, audit.Target, audit.ActorId));
+
+        // Once there is a preview, there is nothing to make.
+        Assert.Equal("This file already has a preview.", (await Json(await Expect409(MakePreviewAsync(id)))).GetProperty("title").GetString());
+        Assert.Equal((2, 0), (StoredFileCount(), PendingFileCount()));
+    }
+
+    private static async Task<HttpResponseMessage> Expect409(Task<HttpResponseMessage> call)
+    {
+        var response = await call;
+        await Expect(response, HttpStatusCode.Conflict);
+        return response;
+    }
+
+    [Fact]
+    public async Task Make_preview_can_fail_again_and_is_for_the_classs_instructor_and_office_files_only()
+    {
+        var module = await SeedAsync();
+        _factory.Converter.Convert = _ => null;
+        var failed = await UploadAsync(module, TestFiles.Pptx(), "deck.pptx");
+        var id = failed.GetProperty("id").GetInt64();
+        var again = await Json(await MakePreviewAsync(id));
+        Assert.Equal("failed", again.GetProperty("file").GetProperty("preview").GetString());
+        Assert.Equal("preview failed", (await _factory.WithDbAsync(db => db.AuditLog.OrderByDescending(a => a.Id).FirstAsync())).Action);
+
+        await Expect(await MakePreviewAsync(id, Student), HttpStatusCode.Forbidden);
+        await Expect(await MakePreviewAsync(id, As(OtherTeacher, CurrentUser.Instructor)), HttpStatusCode.NotFound);
+        await Expect(await MakePreviewAsync(9_999), HttpStatusCode.NotFound);
+        var pdf = (await UploadAsync(module, TestFiles.Pdf(), "notes.pdf", "Notes")).GetProperty("id").GetInt64();
+        Assert.Equal("This file is shown as it is, so it needs no preview.", (await Json(await Expect409(MakePreviewAsync(pdf)))).GetProperty("title").GetString());
+    }
+
+    [Fact]
+    public async Task Make_preview_runs_once_at_a_time_and_keeps_nothing_if_the_file_changed_meanwhile()
+    {
+        var module = await SeedAsync();
+        _factory.Converter.Convert = _ => null;
+        var id = (await UploadAsync(module, TestFiles.Docx(), "week1.docx")).GetProperty("id").GetInt64();
+
+        // A second Make preview while the first is converting waits its turn.
+        HttpResponseMessage? second = null;
+        _factory.Converter.Convert = _ =>
+        {
+            second ??= MakePreviewAsync(id).GetAwaiter().GetResult();
+            return TestFiles.Pdf("Preview copy");
+        };
+        await Expect(await MakePreviewAsync(id), HttpStatusCode.OK);
+        Assert.Equal("A preview of this file is being made. Wait a moment, then reload the page.", (await Json(second!)).GetProperty("title").GetString());
+
+        // The file is replaced while its old copy is being made: the copy is of the old file, so it goes.
+        var other = (await UploadAsync(module, TestFiles.Xlsx(), "grades.xlsx", "Grades")).GetProperty("id").GetInt64();
+        await _factory.WithDbAsync(db => db.Materials.Where(m => m.Id == other).ExecuteUpdateAsync(m => m.SetProperty(x => x.PreviewStatus, PreviewStatus.Failed).SetProperty(x => x.PreviewFileId, (long?)null)));
+        var before = StoredFileCount();
+        _factory.Converter.Convert = _ =>
+        {
+            ReplaceAsync(Instructor, other, TestFiles.Pdf("Grades v2"), "grades-v2.pdf").GetAwaiter().GetResult();
+            return TestFiles.Pdf("Copy of the old file");
+        };
+        Assert.Equal(MaterialFileEndpoints.Busy, (await Json(await Expect409(MakePreviewAsync(other)))).GetProperty("title").GetString());
+        var row = await _factory.WithDbAsync(db => db.Materials.SingleAsync(m => m.Id == other));
+        Assert.Equal((null, (long?)null), (row.PreviewStatus, row.PreviewFileId));
+        Assert.Equal(0, PendingFileCount());
+        Assert.Equal(before, StoredFileCount()); // the replace swapped one file for another; no copy was kept
     }
 
     [Fact]

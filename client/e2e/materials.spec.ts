@@ -63,6 +63,29 @@ test.describe("Instructor · class material files", () => {
     await expect(page.getByRole("button", { name: "Download semantic-html-reference.docx" })).toBeEnabled();
   });
 
+  test("an old Word file (.doc) is kept; one with macros is refused; no Make preview without a converter (D-078)", async ({ page }) => {
+    const doc = (name: string) => ({ name, mimeType: "application/msword", buffer: readFileSync(fileURLToPath(new URL(`./files/${name}`, import.meta.url))) });
+    await page.goto(`${CLASS}?tab=Create+content&create=material`);
+    await expect(page.getByText("PDF, Word, PowerPoint, Excel (new or 97–2003), JPEG, PNG, or text, up to 25 MB.")).toBeVisible();
+    await page.getByRole("textbox", { name: /Material title/ }).fill("Lab notes");
+    await page.getByLabel("Attach file / document").setInputFiles(doc("lab-notes.doc"));
+    await page.getByRole("button", { name: "Save and publish" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Material published" })).toBeVisible();
+
+    await openMaterial(page, "Lab notes");
+    await expect(page.getByText("Previews of Word, PowerPoint, and Excel files are turned off on this server.")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Download lab-notes.doc" })).toBeEnabled();
+    await expect(page.getByRole("button", { name: "Replace file" })).toBeVisible();
+    // The server can't make previews here, so Make preview isn't offered.
+    await expect(page.getByRole("button", { name: "Make preview" })).toHaveCount(0);
+
+    const chooser = page.waitForEvent("filechooser");
+    await page.getByRole("button", { name: "Replace file" }).click();
+    await (await chooser).setFiles(doc("macro-notes.doc"));
+    await expect(page.getByRole("status").filter({ hasText: "This file contains macros, so it is not accepted." })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Download lab-notes.doc" })).toBeEnabled();
+  });
+
   test("the file can be replaced, then removed after confirming", async ({ page }) => {
     await openMaterial(page, "Programming Logic and Pseudocode");
     const chooser = page.waitForEvent("filechooser");

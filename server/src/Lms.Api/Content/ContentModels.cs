@@ -18,6 +18,9 @@ public sealed record MaterialFileDto(long Id, string Name, string ContentType, s
 public sealed record MaterialDto(long Id, long ModuleId, string Title, string Kind, string? Description,
     string? FileName, string? FileType, string? FileSize, string Status, DateTime CreatedAt, MaterialFileDto? File = null);
 
+/// <summary>Whether the server can make PDF copies of Office files (D-078).</summary>
+public sealed record PreviewSupport(bool Enabled);
+
 public sealed record AnnouncementDto(long Id, string Title, string Message, string Status, DateTime PublishedAt, string? PostedBy);
 
 public sealed record MyClass(string Id, string ScheduleId, int SubjectId, string? SubjectCode, string SubjectName,
