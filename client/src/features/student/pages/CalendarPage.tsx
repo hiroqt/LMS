@@ -54,8 +54,9 @@ export default function CalendarPage() {
         <Card className="p-3 sm:p-4">
           <MonthGrid month={month} entries={monthEntries} now={now} label={`${formatMonth(month)} calendar`} size="full" />
         </Card>
-        <section aria-labelledby="agenda-title" className="flex flex-col gap-3">
-          <div className="flex items-end justify-between gap-3">
+        <div className="@4xl:relative">
+          <section aria-labelledby="agenda-title" className="flex flex-col gap-3 @4xl:absolute @4xl:inset-0">
+          <div className="flex shrink-0 items-end justify-between gap-3">
             <div>
               <h2 id="agenda-title" className="m-0 font-sans text-section font-semibold text-ink">{thisWeek ? "This week" : formatMonth(month)}</h2>
               <p className="m-0 text-body text-muted">{agenda.length} scheduled {agenda.length === 1 ? "item" : "items"}</p>
@@ -63,7 +64,7 @@ export default function CalendarPage() {
             <CalendarDays aria-hidden className="size-5 text-muted" />
           </div>
           {agenda.length ? (
-            <ul className="m-0 flex list-none flex-col gap-2 p-0">
+            <ul className="-m-1 flex min-h-0 flex-1 list-none flex-col gap-2 overflow-y-auto p-1">
               {agenda.map((entry) => {
                 const body = (
                   <>
@@ -93,7 +94,8 @@ export default function CalendarPage() {
           ) : (
             <p className="m-0 rounded-card border border-dashed border-line-strong p-4 text-body text-muted">No dates are scheduled {thisWeek ? "this week" : "this month"}.</p>
           )}
-        </section>
+          </section>
+        </div>
       </div>
     </>
   );
