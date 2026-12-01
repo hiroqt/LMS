@@ -190,94 +190,94 @@ function AnnouncementsPanel({ catalog, now, className }: { catalog: StudentCatal
     ...featuredSlides(catalog.featured, catalog.academicEvents, now).map((item) => ({ id: item.id, title: item.title, meta: `School announcement · ${item.category}` })),
   ].slice(0, 3);
   return (
-    <Panel id="announcements-panel" className={cn(className, items.length < 2 && FIT_CONTENT)} icon={<Megaphone />} title="Announcements" action={<PanelLink onClick={() => navigate(studentPaths.news)}>View all</PanelLink>}>
-      {items.length ? (
-        /* Always stacked: beside the Next due tile the rows fill the tile's height (D-071).
-           Two lines each, the title and who posted it, so three fit beside that tile; the
-           message itself is one click away in News & Announcements. */
-        <ul className="m-0 flex flex-1 list-none flex-col gap-2 p-0">
-          {items.map((item) => (
-            <li key={item.id} className="flex flex-1 items-center gap-3 rounded-control bg-canvas p-3">
-              <IconTile tone="bg-surface text-primary-700"><Newspaper /></IconTile>
-              <div className="flex min-w-0 flex-col gap-0.5">
-                <h3 className="m-0 text-card-title font-semibold">{item.title}</h3>
-                <p className="m-0 text-body text-muted">{item.meta}</p>
-              </div>
-            </li>
+      <Panel id="announcements-panel" className={cn("@4xl:h-0 @4xl:min-h-full", className)} icon={<Megaphone />} title="Announcements" action={<PanelLink onClick={() => navigate(studentPaths.news)}>View all</PanelLink>}>
+        {items.length ? (
+          /* Always stacked: beside the Next due tile the rows fill the tile's height without
+             expanding it beyond Next due. Two lines each, the title and who posted it; the
+             message itself is one click away in News & Announcements. */
+            <ul className="m-0 flex min-h-0 flex-1 list-none flex-col gap-2 overflow-y-auto p-0">
+              {items.map((item) => (
+                  <li key={item.id} className="flex grow shrink-0 items-center gap-3 rounded-control bg-canvas p-3">
+                    <IconTile tone="bg-surface text-primary-700"><Newspaper /></IconTile>
+                    <div className="flex min-w-0 flex-col gap-0.5">
+                      <h3 className="m-0 text-card-title font-semibold">{item.title}</h3>
+                      <p className="m-0 text-body text-muted">{item.meta}</p>
+                    </div>
+                  </li>
           ))}
-        </ul>
-      ) : (
-        <p className="m-0 text-body text-muted">No announcements yet.</p>
+                </ul>
+              ) : (
+              <p className="m-0 text-body text-muted">No announcements yet.</p>
       )}
-    </Panel>
-  );
+            </Panel>
+            );
 }
 
-/** Demo identity, not a sign-in (D-032): which student the workspace shows. */
-function ViewingAs() {
+            /** Demo identity, not a sign-in (D-032): which student the workspace shows. */
+            function ViewingAs() {
   const people = useStudentPeople();
-  const { studentId, setStudentId } = useStudentSession();
-  const students = people.data?.students ?? [];
-  if (students.length < 2) return null;
-  return (
-    <label className="flex flex-col gap-1 font-sans text-body text-muted">
-      Viewing as student
-      <select
-        aria-label="Choose demo student"
-        value={studentId}
-        onChange={(event) => setStudentId(event.target.value)}
-        className="min-h-touch rounded-control border border-line-strong bg-surface px-3 text-body-lg text-ink focus-visible:outline-3 focus-visible:outline-focus"
-      >
-        {students.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-      </select>
-    </label>
-  );
+            const {studentId, setStudentId} = useStudentSession();
+            const students = people.data?.students ?? [];
+            if (students.length < 2) return null;
+            return (
+            <label className="flex flex-col gap-1 font-sans text-body text-muted">
+              Viewing as student
+              <select
+                aria-label="Choose demo student"
+                value={studentId}
+                onChange={(event) => setStudentId(event.target.value)}
+                className="min-h-touch rounded-control border border-line-strong bg-surface px-3 text-body-lg text-ink focus-visible:outline-3 focus-visible:outline-focus"
+              >
+                {students.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+              </select>
+            </label>
+            );
 }
 
-/**
- * The student dashboard (D-066, D-071): heading, then what is due next beside the
- * announcements, then tasks (with the status counts) beside the calendar, then the classes.
- */
-export default function TodayPage() {
+            /**
+             * The student dashboard (D-066, D-071): heading, then what is due next beside the
+             * announcements, then tasks (with the status counts) beside the calendar, then the classes.
+             */
+            export default function TodayPage() {
   const navigate = useNavigate();
-  const { catalog, completed, now } = useWorkspace();
-  const { studentId } = useStudentSession();
-  const term = termStatus(catalog.academicEvents, now);
-  const { courses, assessments } = catalog;
+            const {catalog, completed, now} = useWorkspace();
+            const {studentId} = useStudentSession();
+            const term = termStatus(catalog.academicEvents, now);
+            const {courses, assessments} = catalog;
 
-  const soon = dueSoon(assessments, completed, now, 5);
-  const [next, ...later] = soon;
+            const soon = dueSoon(assessments, completed, now, 5);
+            const [next, ...later] = soon;
 
-  return (
-    <>
-      <DashboardHeader
-        meta={<>{formatFullDate(now)}{term?.phase === "in" && <> · {term.name}, Week {term.week}</>}</>}
-        title={`${greeting(now)}, ${catalog.me.firstName}`}
-        controls={<ViewingAs />}
-      />
-      {/* One 12-column bento grid: every tile shares the gutter and stretches to its
+            return (
+            <>
+              <DashboardHeader
+                meta={<>{formatFullDate(now)}{term?.phase === "in" && <> · {term.name}, Week {term.week}</>}</>}
+                title={`${greeting(now)}, ${catalog.me.firstName}`}
+                controls={<ViewingAs />}
+              />
+              {/* One 12-column bento grid: every tile shares the gutter and stretches to its
           row, and tiles differ in size by importance (D-026, D-027, D-066).
           Reading order (D-071, D-072): next due, announcements, live and coming meetings (only when there are any), tasks, calendar, classes.
-          12 columns: next due 5 | announcements 7, then tasks 7 | calendar 5, then classes across. */}
-      <div className="grid grid-cols-1 gap-3 sm:gap-4 @4xl:grid-cols-12">
-        <NextDueTile className="@4xl:col-span-5" catalog={catalog} item={next} />
-        <AnnouncementsPanel className="@4xl:col-span-7" catalog={catalog} now={now} />
-        <MyMeetingsPanel
-          className="@4xl:col-span-12"
-          viewer={{ id: studentId, role: "student" }}
-          onJoin={(item) => navigate(studentPaths.meeting(item.meeting.classId, item.meeting.id))}
-          onOpenClass={(item) => navigate(studentPaths.classPage(item.meeting.classId, "Meetings"))}
-        />
-        <TasksPanel className="@4xl:col-span-7" catalog={catalog} completed={completed} items={later} hasNext={Boolean(next)} now={now} />
-        <CalendarPanel className="@4xl:col-span-5" catalog={catalog} completed={completed} shown={soon} now={now} />
-        <Panel id="my-classes" className="@4xl:col-span-12" icon={<Layers />} title="My Classes" action={<PanelLink onClick={() => navigate(studentPaths.classes)}>View all classes</PanelLink>}>
-          {courses.length ? (
-            <ClassList fill courses={courses} onOpen={(course) => navigate(studentPaths.classPage(course.id))} />
-          ) : (
-            <EmptyState className="flex-1 justify-center" icon={<BookOpen />} title="You are not enrolled in any classes yet" description="Classes appear here once your enrollment is active." />
-          )}
-        </Panel>
-      </div>
-    </>
-  );
+          12 columns: next due 6 | announcements 6, then tasks 7 | calendar 5, then classes across. */}
+              <div className="grid grid-cols-1 gap-3 sm:gap-4 @4xl:grid-cols-12">
+                <NextDueTile className="@4xl:col-span-6" catalog={catalog} item={next} />
+                <AnnouncementsPanel className="@4xl:col-span-6" catalog={catalog} now={now} />
+                <MyMeetingsPanel
+                  className="@4xl:col-span-12"
+                  viewer={{ id: studentId, role: "student" }}
+                  onJoin={(item) => navigate(studentPaths.meeting(item.meeting.classId, item.meeting.id))}
+                  onOpenClass={(item) => navigate(studentPaths.classPage(item.meeting.classId, "Meetings"))}
+                />
+                <TasksPanel className="@4xl:col-span-7" catalog={catalog} completed={completed} items={later} hasNext={Boolean(next)} now={now} />
+                <CalendarPanel className="@4xl:col-span-5" catalog={catalog} completed={completed} shown={soon} now={now} />
+                <Panel id="my-classes" className="@4xl:col-span-12" icon={<Layers />} title="My Classes" action={<PanelLink onClick={() => navigate(studentPaths.classes)}>View all classes</PanelLink>}>
+                  {courses.length ? (
+                    <ClassList fill courses={courses} onOpen={(course) => navigate(studentPaths.classPage(course.id))} />
+                  ) : (
+                    <EmptyState className="flex-1 justify-center" icon={<BookOpen />} title="You are not enrolled in any classes yet" description="Classes appear here once your enrollment is active." />
+                  )}
+                </Panel>
+              </div>
+            </>
+            );
 }
