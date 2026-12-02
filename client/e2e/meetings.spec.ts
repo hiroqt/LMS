@@ -1,6 +1,6 @@
 import type { Browser, TestInfo } from "@playwright/test";
 import { expectNoAxeViolations } from "./a11y";
-import { API, DEMO_NOW, expect, openClassSection, openRole, signInOnce, test, type Page } from "./fixtures";
+import { API, DEMO_NOW, expect, expectClassSection, openClassSection, openRole, signInOnce, test, type Page } from "./fixtures";
 
 /*
  * Class meetings (D-072): INSTRUCTOR_USER_FLOW MT and STUDENT_USER_FLOW CL-MT. The journeys that
@@ -424,7 +424,7 @@ test.describe("Class meetings @all", () => {
 
     await openRole(page, "instructor");
     await page.getByRole("region", { name: "Meetings" }).getByRole("button", { name: /Loops review/ }).click();
-    await expect(page.getByRole("tab", { name: /^Meetings/ })).toHaveAttribute("aria-selected", "true");
+    await expectClassSection(page, "Meetings");
   });
 
   test("MT: settings chosen when scheduling are the meeting's", async ({ page, sandbox }) => {
