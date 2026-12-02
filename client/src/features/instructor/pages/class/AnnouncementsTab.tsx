@@ -1,5 +1,6 @@
-import { Megaphone, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { useState, type FormEvent } from "react";
+import { pinToBoard } from "../../../../shared/assets/illustrations";
 import { SectionHeading } from "../../../../shared/components/SectionHeading";
 import { formatDue } from "../../../../shared/lib/format";
 import { Button } from "../../../../shared/ui/Button";
@@ -124,7 +125,7 @@ export function AnnouncementsTab({ store, room, instructor, content, startOpen =
           ))}
         </ul>
       ) : (
-        !open && <EmptyState icon={<Megaphone />} title="No announcements yet." description="Post an update and it appears in your students’ class stream." />
+        !open && <EmptyState illustration={pinToBoard} title="No announcements yet." description="Post an update and it appears in your students’ class stream." />
       )}
     </div>
   );
