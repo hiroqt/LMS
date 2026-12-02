@@ -145,7 +145,8 @@ test.describe("Instructor · Grading round trip", () => {
     await page.getByRole("navigation", { name: "My classes" }).getByRole("button", { name: /Introduction to Programming/ }).click();
     await page.getByRole("tablist").getByRole("tab", { name: /^Classwork/ }).click();
     await page.getByRole("main").getByRole("button", { name: new RegExp(title) }).first().click();
-    await expect(page.getByText(/8 \/ 10 points/)).toBeVisible();
+    // D-087: the score is shown once, in Your grade (D-082), not repeated in the status line.
+    await expect(page.getByRole("region", { name: "Your grade" }).getByRole("progressbar", { name: "Score 8 out of 10 points" })).toBeVisible();
     await expect(page.getByText(/Clear trace, check the last iteration\./)).toBeVisible();
   });
 });
