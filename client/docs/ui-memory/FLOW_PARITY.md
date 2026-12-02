@@ -79,7 +79,7 @@ Student: every ✔ row passed unchanged on the rebuilt UI before cutover (Phase 
 | F | "Review student work" → review queue | ✔ `instructor-more` | ✅ |
 | ROLE | Switch role through Log out and sign-in (URL, title, Back; D-080) | ✔ `routing` | ✅ |
 | A, PICK | Sidebar class; year filter | ✔ `instructor-flow` / `shell` PICK | ✅ |
-| TABS | All seven class tabs reachable (Attendance, the eighth, is covered by `attendance`) | ✔ `instructor-flow` A → TABS | ✅ |
+| TABS | The six class sections, Classwork's views (Coursework, Materials, Modules), People's Attendance, and the Create menu are reachable (D-084; was eleven tabs) | ✔ `instructor-flow` A → TABS | ✅ |
 | PEOPLE | Roster search | ✔ `instructor-flow` People | ✅ |
 | AT | Attendance tab: month, school days, days present, live %, field errors, Save (D-035) | ✔ `attendance` AT → CL-AT | ✅ |
 | MT | Meetings tab: Schedule a meeting (title, time) → upcoming list → Delete, confirmed; Start meeting → full-screen meeting page in the same tab → pre-join (mic on) → Join now → a student joins (D-072) | ✔ `meetings` MT → CL-MT | ✅ |

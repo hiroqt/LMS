@@ -1348,3 +1348,39 @@ from 320px to 2560px and Student phone Log out. `e2e/global-setup.ts` also warms
   labels overflow a 320px screen (`materials` 320px check).
 - **Menus** (`shared/ui/Menu`) are non-modal by default, with 12px collision padding, so opening
   one doesn't lock the page's scroll or shift its layout.
+
+### D-084 · An instructor's class page has six sections, a Create menu, and a compact header
+`2026-12-02` · hiro (user request) · scope: instructor, shared · confidence: high
+Asked to "clean the navigation tab in class of instructor". There were 11 tabs: a computer showed
+about 8, and a phone 3½, below half a screen of header. The user chose every part of this:
+fewer tabs, Create as a menu, a compact header, and a section menu on phones.
+- **Six sections:** Stream, Classwork, To review, People, Meetings, Reports.
+  - **Stream** holds the announcements and the form to post one; there is no Announcements tab.
+  - **Classwork** has three views, chosen with a `SegmentedControl` (`?view=`): **Coursework**
+    (assignments and assessments, the old Classwork tab), **Materials**, and **Modules**.
+  - **To review** is the old Submissions tab, with its count.
+  - **People** has two views: **Class list** and **Attendance**.
+- **Create** is a menu beside the tabs: Material, Assignment, Assessment, Announcement, and
+  Manage rubrics.
+  - Material opens the material form, in Classwork.
+  - Assignment and Assessment open their builders.
+  - Announcement opens Stream with the form open (`?compose=announcement`).
+  - There is no Create content tab. Its page (`?tab=Create content`, `view=create`) is still
+    reached by old links and "Create the first item".
+- **Old links keep working.** `placeOf()` in `paths.ts` maps every tab name from before to its
+  new place, so `?tab=Materials` opens Classwork › Materials. `instructorPaths.classPage()`
+  writes the new form.
+- **Where the tabs don't fit** (narrower than the `@2xl` container, so phones), a **Go to**
+  menu (a native `Select`) lists the sections, with counts.
+- **The header is compact** (`CourseHeader compact`, instructor only).
+  - One line holds the breadcrumb, code, section, and term.
+  - The title sits beside Start meeting and the class code.
+  - The facts are one line: students, coursework, to review.
+- **Coursework rows** put the title, details, and status on top, and the buttons on their own row
+  below, so a phone no longer squeezes the title to one word per line.
+- The assessment builder's Back returns to Classwork, as the assignment builder's already did.
+- **Journeys that changed:** `instructor-flow`, `instructor-more`, `instructor-new`,
+  `instructor-isms`, `attendance`, `close-activities`, `question-sets`, `student-new`,
+  `submodules`, `assessment-builder`. They reach the old tabs through the fixtures'
+  `openClassTab`, `openClassSection`, `classSectionTab`, and `createInClass`, which use the tab or
+  the Go to menu, whichever is showing.
