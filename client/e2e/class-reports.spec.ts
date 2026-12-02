@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { expectNoAxeViolations, expectReadableText } from "./a11y";
-import { callApi, expect, INSTRUCTOR, openRole, seedHandedInAssignment, test } from "./fixtures";
+import { callApi, expect, expectClassSection, INSTRUCTOR, openRole, seedHandedInAssignment, test } from "./fixtures";
 
 // A class's Reports tab (D-078, docs/CLASS_TOOLS_PLAN.md §4). Every demo instructor has one class
 // (L-117), so the comparison says there is nothing to compare; the server tests cover several.
@@ -14,7 +14,7 @@ test.describe("Instructor · class report", () => {
 
     await openRole(page, "instructor");
     await page.goto(REPORTS);
-    await expect(page.getByRole("tab", { name: "Reports" })).toHaveAttribute("aria-selected", "true");
+    await expectClassSection(page, "Reports");
     await expect(page.getByRole("heading", { level: 2, name: "Class report" })).toBeVisible();
     await expect(page.getByRole("list", { name: "Class summary" })).toBeVisible();
 

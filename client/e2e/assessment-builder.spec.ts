@@ -48,7 +48,7 @@ test.describe("Instructor · assessment builder (D-040)", () => {
     await expect(part(page, "Details")).toHaveAttribute("aria-selected", "true");
     await expect(main(page).getByRole("heading", { level: 2 })).toHaveText(["Details", "Summary"]);
     await page.getByRole("button", { name: /^Back to / }).click();
-    await expect(tab(page, /^Create content/)).toHaveAttribute("aria-selected", "true");
+    await expect(tab(page, /^Classwork/)).toHaveAttribute("aria-selected", "true");
   });
 
   test("Save draft, then Publish: the draft is listed for editing and the published exam is in Classwork", async ({ page }) => {
@@ -83,7 +83,7 @@ test.describe("Instructor · assessment builder (D-040)", () => {
     await expect(page.getByRole("textbox", { name: /^Assessment title/ })).toHaveValue("Unsaved quiz");
     await page.getByRole("button", { name: /^Back to / }).click();
     await page.getByRole("dialog", { name: "Leave without saving?" }).getByRole("button", { name: "Leave without saving" }).click();
-    await expect(tab(page, /^Create content/)).toHaveAttribute("aria-selected", "true");
+    await expect(tab(page, /^Classwork/)).toHaveAttribute("aria-selected", "true");
   });
 
   test("Publish is refused while a question needs attention, and the link jumps to it", async ({ page }) => {
