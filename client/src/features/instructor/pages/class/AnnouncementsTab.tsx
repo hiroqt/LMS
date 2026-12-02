@@ -14,9 +14,17 @@ import type { ClassTabProps } from "./shared";
 const TITLE_MAX = 120;
 const MESSAGE_MAX = 1200;
 
-export function AnnouncementsTab({ store, room, instructor, content }: ClassTabProps) {
+export interface AnnouncementsProps extends ClassTabProps {
+  /** Opened from Create › Announcement (D-084): the form is open from the start. */
+  startOpen?: boolean;
+  /** Called when the form closes, posted or cancelled. */
+  onClosed?: () => void;
+}
+
+/** The class's announcements, newest first, and the form to post one (in Stream since D-084). */
+export function AnnouncementsTab({ store, room, instructor, content, startOpen = false, onClosed }: AnnouncementsProps) {
   const toast = useToast();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(startOpen);
   const [title, setTitle] = useState("");
   const [message, setMessage] = useState("");
   const [errors, setErrors] = useState<{ title?: string; message?: string; classes?: string }>({});
@@ -57,6 +65,7 @@ export function AnnouncementsTab({ store, room, instructor, content }: ClassTabP
     setMessage("");
     setTargets([room.id]);
     setOpen(false);
+    onClosed?.();
   };
 
   const label = (item: (typeof classes)[number]) => {
@@ -97,7 +106,7 @@ export function AnnouncementsTab({ store, room, instructor, content }: ClassTabP
             </fieldset>
           )}
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            <Button variant="secondary" onClick={() => { setOpen(false); setErrors({}); setTargets([room.id]); }}>Cancel</Button>
+            <Button variant="secondary" onClick={() => { setOpen(false); setErrors({}); setTargets([room.id]); onClosed?.(); }}>Cancel</Button>
             <Button type="submit" loading={saving} loadingLabel="Posting">{targets.length > 1 ? `Post to ${targets.length} classes` : "Post announcement"}</Button>
           </div>
         </form>

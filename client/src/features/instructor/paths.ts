@@ -1,7 +1,60 @@
 /** Instructor routes. Every screen, tab, open form, and selected submission has a URL. */
-export const CLASS_TABS = ["Stream", "Classwork", "Modules", "Announcements", "Materials", "People", "Attendance", "Meetings", "Submissions", "Reports", "Create content"] as const;
+
+/** A class page's six sections, one tab each (D-084). */
+export const CLASS_SECTIONS = ["Stream", "Classwork", "To review", "People", "Meetings", "Reports"] as const;
+export type ClassSection = (typeof CLASS_SECTIONS)[number];
+
+/** Classwork's views: assignments and assessments, materials, by module, and the create forms. */
+export const CLASSWORK_VIEWS = ["work", "materials", "modules", "create"] as const;
+export type ClassworkView = (typeof CLASSWORK_VIEWS)[number];
+/** People's views: the class list and attendance. */
+export const PEOPLE_VIEWS = ["list", "attendance"] as const;
+export type PeopleView = (typeof PEOPLE_VIEWS)[number];
+
+/**
+ * Every name a link may use: the six sections, and the tabs from before D-084, which still work
+ * (they land on their new place, see `placeOf`).
+ */
+export const CLASS_TABS = [...CLASS_SECTIONS, "Modules", "Announcements", "Materials", "Attendance", "Submissions", "Create content"] as const;
 export type ClassTab = (typeof CLASS_TABS)[number];
 export const isClassTab = (value: unknown): value is ClassTab => CLASS_TABS.includes(value as ClassTab);
+
+/** Radix derives element ids from tab values, so values must not contain spaces. */
+export const sectionSlug = (section: ClassSection) => section.toLowerCase().replace(/\s+/g, "-");
+export const sectionFromSlug = (value: string): ClassSection => CLASS_SECTIONS.find((section) => sectionSlug(section) === value) ?? "Stream";
+
+/** What the class page's Create menu makes (D-084). */
+export type CreateKind = "material" | "assignment" | "assessment" | "announcement" | "rubrics";
+
+export interface ClassPlace {
+  section: ClassSection;
+  /** Classwork's or People's view; none for the other sections. */
+  view?: ClassworkView | PeopleView;
+}
+
+/** Where a tab name (and a `view`) lands on the class page (D-084). */
+export function placeOf(tab: ClassTab, view?: string | null): ClassPlace {
+  switch (tab) {
+    case "Announcements":
+      return { section: "Stream" };
+    case "Modules":
+      return { section: "Classwork", view: "modules" };
+    case "Materials":
+      return { section: "Classwork", view: "materials" };
+    case "Create content":
+      return { section: "Classwork", view: "create" };
+    case "Submissions":
+      return { section: "To review" };
+    case "Attendance":
+      return { section: "People", view: "attendance" };
+    case "Classwork":
+      return { section: "Classwork", view: CLASSWORK_VIEWS.includes(view as ClassworkView) ? (view as ClassworkView) : "work" };
+    case "People":
+      return { section: "People", view: PEOPLE_VIEWS.includes(view as PeopleView) ? (view as PeopleView) : "list" };
+    default:
+      return { section: tab };
+  }
+}
 
 export type ContentType = "material" | "activity" | "exam";
 export const isContentType = (value: unknown): value is ContentType => value === "material" || value === "activity" || value === "exam";
@@ -25,11 +78,18 @@ export const isAssignmentTab = (value: unknown): value is AssignmentTab => ASSIG
 export const instructorPaths = {
   overview: "/instructor",
   classes: (year?: number | "all") => (year && year !== "all" ? `/instructor/classes?year=${year}` : "/instructor/classes"),
-  classPage: (id: string, tab: ClassTab = "Stream", extra: { review?: string; create?: ContentType } = {}) => {
+  /**
+   * A class page, at a section (and view) or at a tab name from before D-084, which is written as
+   * its new place: "Materials" is `?tab=Classwork&view=materials`.
+   */
+  classPage: (id: string, tab: ClassTab = "Stream", extra: { review?: string; create?: ContentType; view?: ClassworkView | PeopleView; compose?: boolean } = {}) => {
+    const place = placeOf(tab, extra.view);
     const params = new URLSearchParams();
-    if (tab !== "Stream") params.set("tab", tab);
+    if (place.section !== "Stream") params.set("tab", place.section);
+    if (place.view && place.view !== "work" && place.view !== "list") params.set("view", place.view);
     if (extra.review) params.set("review", extra.review);
     if (extra.create) params.set("create", extra.create);
+    if (extra.compose) params.set("compose", "announcement");
     const query = params.toString();
     return `/instructor/classes/${encodeURIComponent(id)}${query ? `?${query}` : ""}`;
   },
