@@ -18,6 +18,11 @@ export interface CourseHeaderProps {
   breadcrumbLabel: string;
   onBreadcrumb: () => void;
   actions?: ReactNode;
+  /**
+   * The instructor's class page (D-084): the path, code, section, and term on one line, the
+   * title beside the actions, and the facts as one short line, so the tabs below are in view.
+   */
+  compact?: boolean;
 }
 
 /**
@@ -25,7 +30,42 @@ export interface CourseHeaderProps {
  * term on one line, the course title as the page's h1, then the facts a
  * student or instructor looks up most (who, where, how many, when next).
  */
-export function CourseHeader({ code, section, term, title, subject, facts, breadcrumbLabel, onBreadcrumb, actions }: CourseHeaderProps) {
+export function CourseHeader({ code, section, term, title, subject, facts, breadcrumbLabel, onBreadcrumb, actions, compact = false }: CourseHeaderProps) {
+  if (compact) {
+    return (
+      <header className="flex flex-col gap-2 rounded-card border border-line bg-surface p-4 font-sans text-ink sm:px-6 sm:py-5">
+        <nav aria-label="Breadcrumb">
+          <ol className="m-0 flex list-none flex-wrap items-center gap-x-1.5 gap-y-1 p-0 text-body text-muted">
+            <li>
+              <button type="button" onClick={onBreadcrumb} className="-mx-1 min-h-touch rounded-control border-0 bg-transparent px-1 font-sans font-medium text-primary-700 underline underline-offset-4 focus-visible:outline-3 focus-visible:outline-focus">
+                {breadcrumbLabel}
+              </button>
+            </li>
+            <li aria-hidden>›</li>
+            <li aria-current="page" className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <CourseCode code={code} />
+              <span>{section}</span>
+              <span aria-hidden>·</span>
+              <span>{term}</span>
+            </li>
+          </ol>
+        </nav>
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+          <h1 tabIndex={-1} className="m-0 min-w-0 text-page-mobile font-semibold tracking-tight outline-none sm:text-page">{title}</h1>
+          {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
+        </div>
+        <dl className="m-0 flex flex-wrap gap-x-5 gap-y-1 text-body text-muted">
+          {facts.map((fact) => (
+            <div key={fact.label} className="flex items-center gap-1.5">
+              <dt className="sr-only">{fact.label}</dt>
+              <span aria-hidden className="inline-flex text-primary-700 [&>svg]:size-4">{fact.icon}</span>
+              <dd className="m-0 font-medium text-ink">{fact.value}</dd>
+            </div>
+          ))}
+        </dl>
+      </header>
+    );
+  }
   return (
     <header className="overflow-hidden rounded-card border border-line bg-surface font-sans text-ink">
       <div className="flex flex-col gap-4 p-5 sm:p-7">
