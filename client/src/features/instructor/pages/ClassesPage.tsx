@@ -1,5 +1,5 @@
-import { BookOpen } from "lucide-react";
 import { useNavigate, useSearchParams } from "react-router";
+import { openBook } from "../../../shared/assets/illustrations";
 import { PageHeader } from "../../../shared/layout/PageHeader";
 import { EmptyState } from "../../../shared/ui/EmptyState";
 import { yearLevels, yearOf } from "../api/selectors";
@@ -33,7 +33,7 @@ export default function ClassesPage() {
       {shown.length ? (
         <InstructorClassList store={store} rooms={shown} view={view} onOpen={(room) => navigate(instructorPaths.classPage(room.id))} />
       ) : (
-        <EmptyState icon={<BookOpen />} title="No classrooms yet" description="Classes are assigned in ISMS. Once the registrar schedules a class for you, it appears here." />
+        <EmptyState illustration={openBook} title="No classrooms yet" description="Classes are assigned in ISMS. Once the registrar schedules a class for you, it appears here." />
       )}
     </>
   );

@@ -994,3 +994,20 @@ fresh `E2E_PORT` and `E2E_API_PORT` before blaming the change.
   join skip, so a local run missed one that still checked the hidden Meetings tab on a phone; CI
   caught it. When a change touches the class page, also run `meetings` and `idle-sign-out` with
   `E2E_LIVEKIT_URL=ws://127.0.0.1:7880` against `meet-server/` (`docker compose up -d`).
+
+### L-124 · unDraw art comes from its CDN in purple; an emptied overview gives "no classes"
+`2026-12-02` · hiro (D-085) · scope: assets, e2e · confidence: high
+- **Getting art:** the files in the asset list's "Local download" column are no longer on the Mac
+  they were saved on. An illustration's page (`undraw.co/illustration/<slug>`) links its SVG at
+  `cdn.undraw.co/illustration/<slug>.svg`, in unDraw's default accent `#6c63ff`. Replace that one
+  color with `#32806d` (TMCC `primary-600`) and check the file has no script, `href`, `<image>`,
+  or `<foreignObject>` before adding it.
+- **Testing a state Demo mode never has:** every Demo instructor has a class (L-117). A spec can
+  still reach "no classes" by passing `/api/me/overview` through `page.route` with every array
+  emptied (`route.fetch()`, then `route.fulfill({ response, json })`), so the rest of the response
+  stays real.
+- **The service worker gets past `page.route`:** on the production build (`E2E_PREVIEW=1`, as in
+  CI) the worker is in control from the second page load and fetches for the page, and WebKit's
+  `page.route` never sees those requests. The stub worked on My classes, then the Overview showed
+  the real class on iPhone only. A spec that stubs the API across page loads needs
+  `test.use({ serviceWorkers: "block" })`; run it once with `E2E_PREVIEW=1` on `iphone-webkit`.

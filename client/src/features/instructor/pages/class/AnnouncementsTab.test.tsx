@@ -132,4 +132,26 @@ describe("AnnouncementsTab · Post to (D-078)", () => {
     await user.click(screen.getByRole("button", { name: "Post announcement" }));
     expect(publishAnnouncement).toHaveBeenCalledExactlyOnceWith("theirs", expect.anything());
   });
+
+  // D-085: the picture appears only while the class has nothing posted, and is never announced.
+  it("shows a picture while nothing is posted, and hides it while writing", async () => {
+    const user = setup();
+    const picture = () => document.querySelector('img[alt=""]');
+    expect(screen.getByText("No announcements yet.")).toBeInTheDocument();
+    expect(picture()).toHaveAttribute("src", expect.stringContaining("pin-to-board"));
+    expect(screen.queryByRole("img")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "New announcement" }));
+    expect(picture()).not.toBeInTheDocument();
+  });
+
+  it("shows no picture once the class has an announcement", () => {
+    const posted = { ...content, announcements: [{ id: "a-1", classroomId: "db-a", title: "Welcome", message: "Hello", createdAt: "2026-10-20T08:00:00Z" }] } as unknown as ClassContent;
+    render(
+      <Toaster>
+        <AnnouncementsTab store={store} room={store.classrooms[0]!} subject={undefined} instructor={instructor} content={posted} goTab={() => undefined} />
+      </Toaster>,
+    );
+    expect(screen.getByRole("heading", { name: "Welcome" })).toBeInTheDocument();
+    expect(document.querySelector("img")).not.toBeInTheDocument();
+  });
 });

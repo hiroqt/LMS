@@ -72,7 +72,7 @@ Student: every ✔ row passed unchanged on the rebuilt UI before cutover (Phase 
 | --- | --- | --- | --- |
 | HOME, OVERVIEW | Overview (greeting h1, D-066); Overview ↔ News | ✔ `instructor-flow` | ✅ |
 | CHOOSE | Switch demo instructor | ✔ `instructor-flow` CHOOSE | ✅ |
-| EMPTY | No classrooms → message + Admin link | ✖ | ✅ |
+| EMPTY | No classrooms → message + Admin link; My classes shows its picture (D-085) | ✔ `empty-illustrations` Instructor My classes | ✅ |
 | NEWS → B1 | Select a teacher announcement → class Announcements | ✔ `instructor-more` | ✅ |
 | TOOLS | Search → class, notifications (empty state), breadcrumb → Overview | ✔ `shell` TOOLS | ✅ |
 | TOOLS | Notification → pending review | ✔ `instructor-more` | ✅ |
