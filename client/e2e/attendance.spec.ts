@@ -1,9 +1,8 @@
-import { expect, openRole, test, type Page } from "./fixtures";
+import { expect, openClassTab, openRole, test, type Page } from "./fixtures";
 
 // Monthly attendance (D-035): INSTRUCTOR_USER_FLOW AT and STUDENT_USER_FLOW CL-AT.
 // Recorded only; attendance is not part of the gradebook yet.
 
-const tab = (page: Page, name: RegExp) => page.getByRole("tablist", { name: "Classroom sections" }).getByRole("tab", { name });
 const row = (page: Page, name: string) => page.getByRole("row").filter({ has: page.getByRole("rowheader", { name }) });
 
 test.describe("Attendance @all", () => {
@@ -11,8 +10,9 @@ test.describe("Attendance @all", () => {
     await openRole(page, "instructor");
     await page.goto("/instructor/classes/biology");
     await expect(page.getByRole("heading", { level: 1, name: "Introduction to Programming" })).toBeVisible();
-    await tab(page, /^Attendance/).click();
-    await expect(tab(page, /^Attendance/)).toHaveAttribute("aria-selected", "true");
+    // D-084: attendance is a view of People.
+    await openClassTab(page, "Attendance");
+    await expect(page.getByRole("group", { name: "People view" }).getByRole("button", { name: "Attendance" })).toHaveAttribute("aria-pressed", "true");
 
     // The clock is pinned to October 23, 2026, so October is chosen.
     await expect(page.getByRole("combobox", { name: "Month" })).toHaveValue("2026-10");

@@ -1,12 +1,14 @@
 # Workspace illustration shortlist
 
-These unDraw SVGs were downloaded to the local Downloads folder and verified to contain the TMCC green accent `#32806d`. The [plan](WORKSPACE_ILLUSTRATIONS_PLAN.md) uses the first three. The three selected files are in `src/shared/assets/illustrations/` as `open-book.svg`, `reading.svg`, and `folder-files.svg` (D-057). [unDraw license](https://undraw.co/license)
+These unDraw SVGs were downloaded to the local Downloads folder and verified to contain the TMCC green accent `#32806d`. The [plan](WORKSPACE_ILLUSTRATIONS_PLAN.md) uses the first three. The three selected files are in `src/shared/assets/illustrations/` as `open-book.svg`, `reading.svg`, and `folder-files.svg` (D-057). D-085 added `pin-to-board.svg`, taken from unDraw's CDN and recolored (L-124), and reused Open Book. [unDraw license](https://undraw.co/license)
 
 | Placement | Illustration | Local download | Source |
 | --- | --- | --- | --- |
 | Student My Classes, no enrollment | Open Book | `undraw_open-book_pet1.svg` | [Preview](https://undraw.co/illustration/open-book_pet1) |
 | Student Materials, no class materials | Reading | `undraw_reading_6jjr.svg` | [Learning catalog](https://undraw.co/search/learning) |
 | Instructor Materials, no class materials | Folder files | `undraw_folder-files_5www.svg` | [Preview](https://undraw.co/illustration/folder-files_5www) |
+| Instructor class Stream, no announcements (D-085) | Pin to board | `cdn.undraw.co/illustration/pin-to-board_eoie.svg` | [Preview](https://undraw.co/illustration/pin-to-board_eoie) |
+| Instructor My Classes, no classes (D-085) | Open Book | `undraw_open-book_pet1.svg` | [Preview](https://undraw.co/illustration/open-book_pet1) |
 
 ## Reserve candidates
 

@@ -1,7 +1,7 @@
 import { Search } from "lucide-react";
 import type { Classroom, RoleStore, Subject, User } from "../../api/types";
 import type { ClassContent } from "../../api/selectors";
-import type { ClassTab, ContentType } from "../../paths";
+import type { ClassTab, ClassworkView, ContentType, PeopleView } from "../../paths";
 
 export interface ClassTabProps {
   store: RoleStore;
@@ -9,7 +9,7 @@ export interface ClassTabProps {
   subject: Subject | undefined;
   instructor: User;
   content: ClassContent;
-  goTab: (tab: ClassTab, extra?: { review?: string; create?: ContentType }) => void;
+  goTab: (tab: ClassTab, extra?: { review?: string; create?: ContentType; view?: ClassworkView | PeopleView; compose?: boolean }) => void;
 }
 
 export function ListSearch({ label, placeholder, value, onChange }: { label: string; placeholder: string; value: string; onChange: (value: string) => void }) {

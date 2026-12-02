@@ -1,4 +1,4 @@
-import { expect, openRole, test, type Page, seedHandedInAssignment } from "./fixtures";
+import { classSectionTab, createInClass, expect, openClassTab, openRole, test, type Page, seedHandedInAssignment } from "./fixtures";
 
 // Instructor journeys that FLOW_PARITY marked ✖, written against the classic
 // UI before Phase 3 rebuilds it. Letters refer to INSTRUCTOR_USER_FLOW.md.
@@ -9,12 +9,9 @@ async function openClass(page: Page) {
   await expect(page.getByRole("heading", { level: 1, name: "Introduction to Programming" })).toBeVisible();
 }
 
-const tab = (page: Page, name: RegExp) => page.getByRole("tablist", { name: "Classroom sections" }).getByRole("tab", { name });
 
-async function createBlock(page: Page, note: string) {
-  await tab(page, /^Create content/).click();
-  await page.locator("header").filter({ hasText: note }).getByRole("button", { name: /Create/ }).click();
-}
+/** The Classwork view that is showing (D-084). */
+const classworkView = (page: Page, name: string) => page.getByRole("group", { name: "Classwork view" }).getByRole("button", { name, exact: true });
 
 /** Student submits an instructor-created exam so the instructor has something to review. */
 test.describe("Instructor · review entry points (F)", () => {
@@ -24,7 +21,7 @@ test.describe("Instructor · review entry points (F)", () => {
     await openRole(page, "instructor");
     await page.getByRole("banner").getByRole("button", { name: /^Notifications/ }).click();
     await page.getByRole("banner").getByRole("button", { name: new RegExp(title) }).click();
-    await expect(tab(page, /^Submissions/)).toHaveAttribute("aria-selected", "true");
+    await expect(classSectionTab(page, "To review")).toHaveAttribute("aria-selected", "true");
     await expect(page.getByRole("button", { name: "Save grade" })).toBeVisible();
   });
 
@@ -33,14 +30,14 @@ test.describe("Instructor · review entry points (F)", () => {
     await openRole(page, "instructor");
     await expect(page.getByRole("main").getByText("Awaiting review")).toBeVisible();
     await page.getByRole("button", { name: "Review student work" }).click();
-    await expect(tab(page, /^Submissions\s?1/)).toHaveAttribute("aria-selected", "true");
+    await expect(classSectionTab(page, /^To review\s?1/)).toHaveAttribute("aria-selected", "true");
   });
 });
 
 test.describe("Instructor · class content (B, C, D, E)", () => {
   test("NEWS → B1: a teacher announcement opens its class Announcements tab", async ({ page }) => {
     await openClass(page);
-    await tab(page, /^Announcements/).click();
+    await openClassTab(page, "Announcements");
     await page.getByRole("main").getByRole("button", { name: /New announcement|Post announcement|\+ Create/ }).first().click();
     await page.getByPlaceholder("Announcement title").fill("Quiz moved to Monday");
     await page.getByPlaceholder("Write an update for your students").fill("Same time and room.");
@@ -49,15 +46,16 @@ test.describe("Instructor · class content (B, C, D, E)", () => {
     await page.getByRole("banner").getByRole("button", { name: "Workspace" }).click();
     await page.getByRole("group", { name: "Dashboard content" }).getByRole("button", { name: "News & announcements" }).click();
     await page.getByRole("main").getByRole("button", { name: /Quiz moved to Monday/ }).click();
-    await expect(tab(page, /^Announcements/)).toHaveAttribute("aria-selected", "true");
+    await expect(classSectionTab(page, "Stream")).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByRole("main").getByText("Quiz moved to Monday")).toBeVisible();
   });
 
   test("COMPOSE: an announcement needs a title and message; Cancel closes the composer", async ({ page }) => {
     await openClass(page);
-    await tab(page, /^Announcements/).click();
+    await openClassTab(page, "Announcements");
     await page.getByRole("main").getByRole("button", { name: /New announcement|Post announcement|\+ Create/ }).first().click();
     await page.getByRole("button", { name: "Post announcement" }).click();
-    await expect(tab(page, /^Announcements\s?0/)).toBeVisible();
+    await expect(page.getByRole("heading", { name: /^Announcements\s?0$/ })).toBeVisible();
     await expect(page.getByPlaceholder("Announcement title")).toHaveAttribute("maxlength", "120");
     await expect(page.getByPlaceholder("Write an update for your students")).toHaveAttribute("maxlength", "1200");
     await page.getByRole("button", { name: "Cancel" }).click();
@@ -66,19 +64,19 @@ test.describe("Instructor · class content (B, C, D, E)", () => {
 
   test("E: material form adds a material to the Materials tab", async ({ page }) => {
     await openClass(page);
-    await createBlock(page, "Readings, guides, lecture slides, and files");
+    await createInClass(page, "Material");
     await page.getByRole("textbox", { name: /Material title/ }).fill("Recursion cheat sheet");
     await page.getByRole("combobox", { name: "Resource type" }).selectOption("Reference sheet");
     await page.getByRole("button", { name: "Save and publish" }).click();
-    await expect(tab(page, /^Materials/)).toHaveAttribute("aria-selected", "true");
-    await expect(tab(page, /^Materials\s?4/)).toBeVisible();
+    await expect(classworkView(page, "Materials")).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByRole("heading", { name: /^Class materials\s?4$/ })).toBeVisible();
     await expect(page.getByRole("main").getByText("Recursion cheat sheet")).toBeVisible();
   });
 
   // D-040: assessments moved from the inline form to the assessment builder page; the journey's intent is unchanged.
   test("E: the assessment builder adds a one-question assessment to Classwork", async ({ page }) => {
     await openClass(page);
-    await createBlock(page, "Build and publish a quiz or exam");
+    await createInClass(page, "Assessment");
     await expect(page.getByRole("heading", { level: 1, name: "New assessment" })).toBeVisible();
     await page.getByRole("textbox", { name: /^Assessment title/ }).fill("Pop quiz: loops");
     // D-056: the builder's parts are tabs; Next opens Questions.
@@ -91,13 +89,13 @@ test.describe("Instructor · class content (B, C, D, E)", () => {
     }
     await page.getByRole("radio", { name: "Choice a of question 1 is Correct" }).check();
     await page.getByRole("button", { name: "Publish" }).click();
-    await expect(tab(page, /^Classwork\s?4/)).toBeVisible();
+    await expect(page.getByRole("heading", { name: /^Coursework\s?4$/ })).toBeVisible();
     await expect(page.getByRole("main").getByText("Pop quiz: loops")).toBeVisible();
   });
 
   test("D: Classwork search and type filter narrow the list", async ({ page }) => {
     await openClass(page);
-    await tab(page, /^Classwork/).click();
+    await openClassTab(page, "Classwork");
     const main = page.getByRole("main");
     await expect(main.getByText("Unit Exam: Programming Fundamentals")).toBeVisible();
     await main.getByRole("textbox", { name: "Search classwork" }).fill("variables");
@@ -110,7 +108,7 @@ test.describe("Instructor · class content (B, C, D, E)", () => {
 
   test("C: a material can be archived and restored", async ({ page }) => {
     await openClass(page);
-    await tab(page, /^Materials/).click();
+    await openClassTab(page, "Materials");
     const main = page.getByRole("main");
     await main.getByRole("button", { name: /^Archive/ }).first().click();
     await expect(main.getByRole("button", { name: /^Restore/ })).toHaveCount(1);

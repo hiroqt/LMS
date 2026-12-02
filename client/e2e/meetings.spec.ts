@@ -1,6 +1,6 @@
 import type { Browser, TestInfo } from "@playwright/test";
 import { expectNoAxeViolations } from "./a11y";
-import { API, DEMO_NOW, expect, openRole, signInOnce, test, type Page } from "./fixtures";
+import { API, DEMO_NOW, expect, expectClassSection, openClassSection, openRole, signInOnce, test, type Page } from "./fixtures";
 
 /*
  * Class meetings (D-072): INSTRUCTOR_USER_FLOW MT and STUDENT_USER_FLOW CL-MT. The journeys that
@@ -73,7 +73,7 @@ test.describe("Class meetings @all", () => {
   test("MT → CL-MT: the instructor schedules a meeting, the class sees it, and the instructor deletes it", async ({ page }) => {
     await openRole(page, "instructor");
     await page.goto("/instructor/classes/biology");
-    await classTab(page, "instructor", /^Meetings/).click();
+    await openClassSection(page, "Meetings");
     await expect(page.getByText("No meetings are scheduled.")).toBeVisible();
 
     await page.getByRole("button", { name: "Schedule a meeting" }).click();
@@ -424,7 +424,7 @@ test.describe("Class meetings @all", () => {
 
     await openRole(page, "instructor");
     await page.getByRole("region", { name: "Meetings" }).getByRole("button", { name: /Loops review/ }).click();
-    await expect(page.getByRole("tab", { name: /^Meetings/ })).toHaveAttribute("aria-selected", "true");
+    await expectClassSection(page, "Meetings");
   });
 
   test("MT: settings chosen when scheduling are the meeting's", async ({ page, sandbox }) => {

@@ -1,6 +1,6 @@
 import { expectNoAxeViolations, expectReadableText } from "./a11y";
 import { pdfFile } from "./assignmentFixtures";
-import { expect, test, type Page, demoAssessment, demoMaterial } from "./fixtures";
+import { classSectionTab, createInClass, demoAssessment, demoMaterial, expect, test, type Page } from "./fixtures";
 
 // The rebuilt Student UI (Phase 2): strict accessibility on every screen, and
 // behavior that is new in the rebuild (URLs, keyboard, phone search, D-015).
@@ -136,9 +136,8 @@ test.describe("Rebuilt Student behavior", () => {
   test("an assignment submitted in the rebuilt UI reaches the classic instructor queue", async ({ page }) => {
     await page.goto("/instructor");
     await page.getByRole("complementary").getByRole("button", { name: /^IT101 Introduction to Programming/ }).click();
-    await page.getByRole("tab", { name: /^Create content/ }).click();
-    // D-059: Create opens the assignment builder.
-    await page.locator("header").filter({ hasText: "Collect student work and provide feedback" }).getByRole("button", { name: /Create/ }).click();
+    // D-059: Create opens the assignment builder; D-084: Create is a menu.
+    await createInClass(page, "Assignment");
     await page.getByRole("textbox", { name: /^Assignment title/ }).fill("Pseudocode for a vending machine");
     await page.getByRole("button", { name: "Publish" }).click();
     // Publishing is a server call (D-032): wait for it before leaving the page.
@@ -158,7 +157,7 @@ test.describe("Rebuilt Student behavior", () => {
 
     await page.goto("/instructor");
     await page.getByRole("complementary").getByRole("button", { name: /^IT101 Introduction to Programming/ }).click();
-    await expect(page.getByRole("tab", { name: /^Submissions\s?1/ })).toBeVisible();
+    await expect(classSectionTab(page, /^To review\s?1/)).toBeVisible();
   });
 
   test("search works on phones from the search sheet @mobile", async ({ page }) => {

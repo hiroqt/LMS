@@ -978,3 +978,36 @@ The desktop sidebar is `fixed inset-y-0` and nothing in it scrolled except `side
 Admin's nine-row nav pushed the footer (Log out, Collapse sidebar) below a 720px-tall window:
 `login` "logging out from the sidebar" timed out with "element is outside of the viewport".
 `AppShell` now scrolls the nav (`min-h-0 shrink overflow-y-auto`) and keeps the footer `shrink-0`.
+
+### L-123 · A failing e2e that passes on main may be a stale local server
+`2026-12-02` · hiro (D-084) · scope: e2e · confidence: high
+`idle-sign-out` "at 5 minutes it signs out" failed every time on ports 4398/5398, and passed on
+an unchanged main checkout on 4399/5399. It also passed twice in the same branch on 4399/5399.
+Playwright reuses servers already listening locally (`reuseExistingServer`), so a server left on
+a port by an earlier run can answer instead of this branch's. Rerun a suspicious failure on
+fresh `E2E_PORT` and `E2E_API_PORT` before blaming the change.
+- **Choosing by what is visible:** `openClassSection` first asked `isVisible()` on the tab right
+  after `goto`. Before the page rendered, that took a desktop for a phone and waited on the hidden
+  Go to menu. It now waits for exactly one of the tab and the menu to be visible
+  (`tab.or(menu).filter({ visible: true })`) before choosing.
+- **Tests that skip locally still run in CI:** without `E2E_LIVEKIT_URL` the meeting tests that
+  join skip, so a local run missed one that still checked the hidden Meetings tab on a phone; CI
+  caught it. When a change touches the class page, also run `meetings` and `idle-sign-out` with
+  `E2E_LIVEKIT_URL=ws://127.0.0.1:7880` against `meet-server/` (`docker compose up -d`).
+
+### L-124 · unDraw art comes from its CDN in purple; an emptied overview gives "no classes"
+`2026-12-02` · hiro (D-085) · scope: assets, e2e · confidence: high
+- **Getting art:** the files in the asset list's "Local download" column are no longer on the Mac
+  they were saved on. An illustration's page (`undraw.co/illustration/<slug>`) links its SVG at
+  `cdn.undraw.co/illustration/<slug>.svg`, in unDraw's default accent `#6c63ff`. Replace that one
+  color with `#32806d` (TMCC `primary-600`) and check the file has no script, `href`, `<image>`,
+  or `<foreignObject>` before adding it.
+- **Testing a state Demo mode never has:** every Demo instructor has a class (L-117). A spec can
+  still reach "no classes" by passing `/api/me/overview` through `page.route` with every array
+  emptied (`route.fetch()`, then `route.fulfill({ response, json })`), so the rest of the response
+  stays real.
+- **The service worker gets past `page.route`:** on the production build (`E2E_PREVIEW=1`, as in
+  CI) the worker is in control from the second page load and fetches for the page, and WebKit's
+  `page.route` never sees those requests. The stub worked on My classes, then the Overview showed
+  the real class on iPhone only. A spec that stubs the API across page loads needs
+  `test.use({ serviceWorkers: "block" })`; run it once with `E2E_PREVIEW=1` on `iphone-webkit`.

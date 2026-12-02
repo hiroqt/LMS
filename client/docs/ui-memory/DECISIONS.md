@@ -693,6 +693,7 @@ A narrow exception to C-016 and D-024, from [`WORKSPACE_ILLUSTRATIONS_PLAN.md`](
 `EmptyState` takes an `illustration` from `src/shared/assets/illustrations` in place of its icon.
 - **Where:** Student My classes with no enrollment (Open Book), Student class Materials with no
   materials (Reading), Instructor class Materials at "No materials yet" (Folder files).
+  D-085 adds the Instructor class Stream and My classes.
 - **Never:** a search or filter miss (those keep the plain line or the icon), a dashboard, Admin,
   an assessment being taken, loading, or an error. The Student dashboard's "not enrolled" tile
   keeps its icon. A new placement needs an entry here.
@@ -1013,7 +1014,7 @@ of `submodules` changed to this journey (node MODS); the instructor part is unch
 Amends D-066 for the Student dashboard only; the heading, the Next due tile, panels, and rows
 are still the shared pieces. Announcements are what a student must see first, and the
 dashboard had no count of missing work.
-- **Layout:** Next due 5 | Announcements 7, then Tasks & Assessments 7 | Academic Calendar 5,
+- **Layout:** Next due 5 | Announcements 7 (6 | 6 since D-086), then Tasks & Assessments 7 | Academic Calendar 5,
   then My Classes across. One column on a phone, in that order. The Student no longer has a
   `SummaryStrip` (Instructor and Admin keep theirs); the Active classes count is dropped.
 - **Announcements:** always stacked, two lines each (the title and who posted it), so three
@@ -1348,3 +1349,82 @@ from 320px to 2560px and Student phone Log out. `e2e/global-setup.ts` also warms
   labels overflow a 320px screen (`materials` 320px check).
 - **Menus** (`shared/ui/Menu`) are non-modal by default, with 12px collision padding, so opening
   one doesn't lock the page's scroll or shift its layout.
+
+### D-084 · An instructor's class page has six sections, a Create menu, and a compact header
+`2026-12-02` · hiro (user request) · scope: instructor, shared · confidence: high
+Asked to "clean the navigation tab in class of instructor". There were 11 tabs: a computer showed
+about 8, and a phone 3½, below half a screen of header. The user chose every part of this:
+fewer tabs, Create as a menu, a compact header, and a section menu on phones.
+- **Six sections:** Stream, Classwork, To review, People, Meetings, Reports.
+  - **Stream** holds the announcements and the form to post one; there is no Announcements tab.
+  - **Classwork** has three views, chosen with a `SegmentedControl` (`?view=`): **Coursework**
+    (assignments and assessments, the old Classwork tab), **Materials**, and **Modules**.
+  - **To review** is the old Submissions tab, with its count.
+  - **People** has two views: **Class list** and **Attendance**.
+- **Create** is a menu beside the tabs: Material, Assignment, Assessment, Announcement, and
+  Manage rubrics.
+  - Material opens the material form, in Classwork.
+  - Assignment and Assessment open their builders.
+  - Announcement opens Stream with the form open (`?compose=announcement`).
+  - There is no Create content tab. Its page (`?tab=Create content`, `view=create`) is still
+    reached by old links and "Create the first item".
+- **Old links keep working.** `placeOf()` in `paths.ts` maps every tab name from before to its
+  new place, so `?tab=Materials` opens Classwork › Materials. `instructorPaths.classPage()`
+  writes the new form.
+- **Where the tabs don't fit** (narrower than the `@2xl` container, so phones), a **Go to**
+  menu (a native `Select`) lists the sections, with counts.
+- **The header is compact** (`CourseHeader compact`, instructor only).
+  - One line holds the breadcrumb, code, section, and term.
+  - The title sits beside Start meeting and the class code.
+  - The facts are one line: students, coursework, to review.
+- **Coursework rows** put the title, details, and status on top, and the buttons on their own row
+  below, so a phone no longer squeezes the title to one word per line.
+- The assessment builder's Back returns to Classwork, as the assignment builder's already did.
+- **Journeys that changed:** `instructor-flow`, `instructor-more`, `instructor-new`,
+  `instructor-isms`, `attendance`, `close-activities`, `question-sets`, `student-new`,
+  `submodules`, `assessment-builder`. They reach the old tabs through the fixtures'
+  `openClassTab`, `openClassSection`, `classSectionTab`, and `createInClass`, which use the tab or
+  the Go to menu, whichever is showing.
+
+### D-085 · Instructor Stream and My classes get an illustration when nothing exists yet
+`2026-12-02` · hiro (user request) · scope: instructor · confidence: high
+The user asked whether students have an illustration in empty states, "like in announcement", and
+for the same on the instructor side. Students have three (D-057, D-083), none of them in
+announcements. The user chose two new instructor placements; everything else in D-057 still holds.
+- **Class Stream, "No announcements yet."**: **Pin to board**
+  (`src/shared/assets/illustrations/pin-to-board.svg`, `pinToBoard`), from the reserve list in
+  [`WORKSPACE_ILLUSTRATION_ASSETS.md`](../WORKSPACE_ILLUSTRATION_ASSETS.md). It shows only while
+  the class has no announcement and the form is closed.
+- **My classes, "No classrooms yet"**: **Open Book**, the same picture as the student's My
+  classes. The year filter falls back to All years, so this state always means no class at all.
+- **Unchanged:** the Overview's "No classrooms assigned yet" keeps its icon (a dashboard), and the
+  student class stream and dashboard announcements keep what they show today.
+- **Spec:** `e2e/empty-illustrations.spec.ts` (Stream, My classes, and the Overview's EMPTY node)
+  and `AnnouncementsTab.test.tsx`. No journey changed.
+
+### D-086 · Student dashboard: Announcements as wide and as tall as Next due
+`2026-12-02` · saheejuu2 (PR #106) · scope: student · confidence: medium
+Amends D-071's top row. Announcements took 7 columns and sized itself to its rows, so its height
+depended on how many announcements there were.
+- **Layout:** Next due 6 | Announcements 6. Next due sets the row's height. Announcements always
+  matches it, with 0, 1, 2 or 3 rows (`@4xl:h-0 @4xl:min-h-full`), and no longer fits its content.
+- **Overflow:** rows that don't fit scroll inside the panel. The list ("Latest announcements")
+  takes keyboard focus (`tabIndex={0}`, with the focus ring), so it can be scrolled without a mouse.
+  axe's `scrollable-region-focusable` failed without that, which was #106's red CI.
+- Phones are unchanged: one column, and the panel takes its rows' height.
+- Spec: `class-view` "announcements sit beside Next due" still holds (same top, same height).
+  No journey changed.
+
+### D-087 · Graded handed-in work shows its score once, in Your grade
+`2026-12-02` · saheejuu2 (PR #107) · scope: student · confidence: medium
+Follows D-082. A graded, handed-in assignment showed its score twice: in the status line
+("Submitted · 9 / 10 points") and in the Your grade panel.
+- The status line is gone when the work has a grade. If the instructor left feedback, the line
+  shows only the feedback, which Your grade doesn't show.
+- Unchanged: "Waiting for instructor review", "Excused", and work graded "not handed in" (its
+  `ScoreBanner`, D-082). Every assignment has the hand-in panel (`handIn` is set for every
+  assignment), so a handed-in grade always appears in Your grade.
+- **Journeys changed:** both checked the text "S / N points" and now check the "Your grade"
+  region's progress bar "Score S out of N points":
+  - `close-activities` CLOSE → CLOSED, in #107.
+  - `instructor-flow` E → I → F → J, in the integration PR. #107's CI failed on it.

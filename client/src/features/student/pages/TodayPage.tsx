@@ -190,14 +190,15 @@ function AnnouncementsPanel({ catalog, now, className }: { catalog: StudentCatal
     ...featuredSlides(catalog.featured, catalog.academicEvents, now).map((item) => ({ id: item.id, title: item.title, meta: `School announcement · ${item.category}` })),
   ].slice(0, 3);
   return (
-    <Panel id="announcements-panel" className={cn(className, items.length < 2 && FIT_CONTENT)} icon={<Megaphone />} title="Announcements" action={<PanelLink onClick={() => navigate(studentPaths.news)}>View all</PanelLink>}>
+    <Panel id="announcements-panel" className={cn("@4xl:h-0 @4xl:min-h-full", className)} icon={<Megaphone />} title="Announcements" action={<PanelLink onClick={() => navigate(studentPaths.news)}>View all</PanelLink>}>
       {items.length ? (
-        /* Always stacked: beside the Next due tile the rows fill the tile's height (D-071).
-           Two lines each, the title and who posted it, so three fit beside that tile; the
-           message itself is one click away in News & Announcements. */
-        <ul className="m-0 flex flex-1 list-none flex-col gap-2 p-0">
+        /* Always stacked: beside the Next due tile the rows fill its height without making the
+           row taller (D-086); rows that don't fit scroll, and the list takes keyboard focus so
+           they can be scrolled without a mouse. Two lines each, the title and who posted it;
+           the message itself is one click away in News & Announcements. */
+        <ul tabIndex={0} aria-label="Latest announcements" className="m-0 flex min-h-0 flex-1 list-none flex-col gap-2 overflow-y-auto rounded-control p-0 focus-visible:outline-3 focus-visible:outline-focus">
           {items.map((item) => (
-            <li key={item.id} className="flex flex-1 items-center gap-3 rounded-control bg-canvas p-3">
+            <li key={item.id} className="flex shrink-0 grow items-center gap-3 rounded-control bg-canvas p-3">
               <IconTile tone="bg-surface text-primary-700"><Newspaper /></IconTile>
               <div className="flex min-w-0 flex-col gap-0.5">
                 <h3 className="m-0 text-card-title font-semibold">{item.title}</h3>
@@ -258,10 +259,10 @@ export default function TodayPage() {
       {/* One 12-column bento grid: every tile shares the gutter and stretches to its
           row, and tiles differ in size by importance (D-026, D-027, D-066).
           Reading order (D-071, D-072): next due, announcements, live and coming meetings (only when there are any), tasks, calendar, classes.
-          12 columns: next due 5 | announcements 7, then tasks 7 | calendar 5, then classes across. */}
+          12 columns: next due 6 | announcements 6, then tasks 7 | calendar 5, then classes across. */}
       <div className="grid grid-cols-1 gap-3 sm:gap-4 @4xl:grid-cols-12">
-        <NextDueTile className="@4xl:col-span-5" catalog={catalog} item={next} />
-        <AnnouncementsPanel className="@4xl:col-span-7" catalog={catalog} now={now} />
+        <NextDueTile className="@4xl:col-span-6" catalog={catalog} item={next} />
+        <AnnouncementsPanel className="@4xl:col-span-6" catalog={catalog} now={now} />
         <MyMeetingsPanel
           className="@4xl:col-span-12"
           viewer={{ id: studentId, role: "student" }}

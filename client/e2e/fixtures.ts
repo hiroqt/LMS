@@ -135,3 +135,50 @@ export async function uploadAsStudent(page: Page, sandbox: string, path: string,
   });
   expect(response.ok(), `upload ${file.name}: ${response.status()} ${await response.text()}`).toBe(true);
 }
+
+/** The six sections of an instructor's class page (D-084). */
+export type ClassSection = "Stream" | "Classwork" | "To review" | "People" | "Meetings" | "Reports";
+
+/** A section's tab: shown on wide screens; phones use the "Go to" menu instead. */
+export const classSectionTab = (page: Page, section: ClassSection | RegExp) =>
+  page.getByRole("tablist", { name: "Classroom sections" }).getByRole("tab", { name: typeof section === "string" ? new RegExp(`^${section}`) : section });
+
+/** Opens a section of the instructor's class page: its tab where the tabs show, else the "Go to" menu (D-084). */
+export async function openClassSection(page: Page, section: ClassSection) {
+  const tab = classSectionTab(page, section);
+  const menu = page.getByLabel("Go to");
+  // Wait for the page to show one of them: checking too early took a desktop for a phone.
+  await expect(tab.or(menu).filter({ visible: true })).toHaveCount(1);
+  if (await tab.isVisible()) await tab.click();
+  else await menu.selectOption(section);
+}
+
+/**
+ * Opens a place on the instructor's class page by the tab name it had before D-084: Modules and
+ * Materials are views of Classwork, Attendance a view of People, Announcements are in Stream,
+ * and Submissions is To review.
+ */
+export async function openClassTab(page: Page, name: "Stream" | "Classwork" | "Modules" | "Announcements" | "Materials" | "People" | "Attendance" | "Meetings" | "Submissions" | "Reports") {
+  const place: Record<typeof name, [ClassSection, string?]> = {
+    Stream: ["Stream"], Announcements: ["Stream"], Meetings: ["Meetings"], Reports: ["Reports"], Submissions: ["To review"],
+    Classwork: ["Classwork", "Coursework"], Modules: ["Classwork", "Modules"], Materials: ["Classwork", "Materials"],
+    People: ["People", "Class list"], Attendance: ["People", "Attendance"],
+  };
+  const [section, view] = place[name];
+  await openClassSection(page, section);
+  if (view) await page.getByRole("group", { name: `${section} view` }).getByRole("button", { name: view, exact: true }).click();
+}
+
+/** Create › Material, Assignment, Assessment, Announcement, or Manage rubrics on the instructor's class page (D-084). */
+export async function createInClass(page: Page, item: "Material" | "Assignment" | "Assessment" | "Announcement" | "Manage rubrics") {
+  await page.getByRole("main").getByRole("button", { name: "Create", exact: true }).click();
+  await page.getByRole("menuitem", { name: item, exact: true }).click();
+}
+
+/**
+ * Checks which section of the instructor's class page is open, on any device (D-084): the Go to
+ * menu holds the open section whether it or the tabs are showing.
+ */
+export async function expectClassSection(page: Page, section: ClassSection) {
+  await expect(page.getByLabel("Go to")).toHaveValue(section);
+}

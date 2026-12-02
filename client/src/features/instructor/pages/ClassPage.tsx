@@ -1,16 +1,17 @@
-import { ClipboardList, Copy, GraduationCap, Inbox, UsersRound } from "lucide-react";
+import { ClipboardList, Copy, Inbox, UsersRound } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Navigate, useNavigate, useParams, useSearchParams } from "react-router";
 import { CourseHeader } from "../../../shared/components/CourseHeader";
 import { Button } from "../../../shared/ui/Button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "../../../shared/ui/Tabs";
+import { SegmentedControl } from "../../../shared/ui/SegmentedControl";
+import { Tabs, TabsContent } from "../../../shared/ui/Tabs";
 import { useToast } from "../../../shared/ui/toast/useToast";
 import { LiveMeetingBanner, MeetingsTab, StartMeetingButton, type Meeting } from "../../meet";
 import { useInstructorSession } from "../hooks/useInstructorSession";
 import { classContent, classMark, classWork, publishedWork, subjectOf, yearOf } from "../api/selectors";
 import { useInstructorWorkspace } from "../hooks/useInstructorWorkspace";
-import { CLASS_TABS, instructorPaths, isClassTab, isContentType, type ClassTab, type ContentType } from "../paths";
-import { AnnouncementsTab } from "./class/AnnouncementsTab";
+import { instructorPaths, isClassTab, isContentType, placeOf, sectionFromSlug, sectionSlug, type ClassPlace, type ClassTab, type ClassworkView, type ContentType, type CreateKind, type PeopleView } from "../paths";
+import { ClassNav } from "./class/ClassNav";
 import { ReportsTab } from "./class/ReportsTab";
 import { AttendanceTab } from "./class/AttendanceTab";
 import { ClassworkTab } from "./class/ClassworkTab";
@@ -21,8 +22,17 @@ import { PeopleTab } from "./class/PeopleTab";
 import { StreamTab } from "./class/StreamTab";
 import { SubmissionsTab } from "./class/SubmissionsTab";
 
-const slug = (tab: ClassTab) => tab.toLowerCase().replace(/\s+/g, "-");
-const fromSlug = (value: string): ClassTab => CLASS_TABS.find((tab) => slug(tab) === value) ?? "Stream";
+const samePlace = (a: ClassPlace, b: ClassPlace) => a.section === b.section && a.view === b.view;
+
+const CLASSWORK_OPTIONS: Array<{ value: Exclude<ClassworkView, "create">; label: string }> = [
+  { value: "work", label: "Coursework" },
+  { value: "materials", label: "Materials" },
+  { value: "modules", label: "Modules" },
+];
+const PEOPLE_OPTIONS: Array<{ value: PeopleView; label: string }> = [
+  { value: "list", label: "Class list" },
+  { value: "attendance", label: "Attendance" },
+];
 
 export default function ClassPage() {
   const { classId = "" } = useParams();
@@ -31,42 +41,39 @@ export default function ClassPage() {
   const toast = useToast();
   const { store, instructor, rooms, queue } = useInstructorWorkspace();
   const { instructorId } = useInstructorSession();
+  // A tab from before D-084 (?tab=Materials) lands on its new section and view.
   const requested = params.get("tab");
-  const urlTab: ClassTab = isClassTab(requested) ? requested : "Stream";
-  // Show the chosen tab at once; the URL follows. Router navigations render in a
+  const urlPlace = placeOf(isClassTab(requested) ? requested : "Stream", params.get("view"));
+  // Show the chosen section at once; the URL follows. Router navigations render in a
   // transition, which made tab switches lag behind the click.
-  const [pendingTab, setPendingTab] = useState<ClassTab | null>(null);
+  const [pending, setPending] = useState<ClassPlace | null>(null);
   useEffect(() => {
-    // oxlint-disable-next-line react/set-state-in-effect -- clears the optimistic tab once the URL catches up
-    if (pendingTab === urlTab) setPendingTab(null);
-  }, [pendingTab, urlTab]);
-  // On phones the tab strip scrolls sideways; keep the active tab in view
-  // (e.g. a link straight to "Create content").
-  const shownTab = pendingTab ?? urlTab;
-  useEffect(() => {
-    document.querySelector('[role="tablist"] [role="tab"][data-state="active"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
-  }, [shownTab]);
+    // oxlint-disable-next-line react/set-state-in-effect -- clears the optimistic place once the URL catches up
+    if (pending && samePlace(pending, urlPlace)) setPending(null);
+  }, [pending, urlPlace]);
   const index = rooms.findIndex((item) => item.id === classId);
   const room = rooms[index];
   if (!room) return <Navigate to={instructorPaths.classes()} replace />;
 
-  const tab = shownTab;
+  const place = pending ?? urlPlace;
   const create = params.get("create");
   const review = params.get("review") ?? undefined;
-  const goTab = (next: ClassTab, extra: { review?: string; create?: ContentType } = {}) => {
-    setPendingTab(next);
+  const goTab = (next: ClassTab, extra: { review?: string; create?: ContentType; view?: ClassworkView | PeopleView; compose?: boolean } = {}) => {
+    setPending(placeOf(next, extra.view));
     navigate(instructorPaths.classPage(room.id, next, extra), { replace: true });
+  };
+  const onCreate = (kind: CreateKind) => {
+    if (kind === "material") goTab("Create content", { create: "material" });
+    else if (kind === "assignment") navigate(instructorPaths.assignmentNew(room.id));
+    else if (kind === "assessment") navigate(instructorPaths.assessmentNew(room.id));
+    else if (kind === "announcement") goTab("Stream", { compose: true });
+    else navigate(instructorPaths.rubrics(room.id));
   };
 
   const subject = subjectOf(store, room);
   const content = classContent(store, room.id);
   const submissions = queue.filter((item) => item.classroomId === room.id);
-  const counts: Partial<Record<ClassTab, number>> = {
-    Classwork: classWork(content).length,
-    Announcements: content.announcements.length,
-    Materials: content.materials.length,
-    Submissions: submissions.length,
-  };
+  const workCount = classWork(content).length;
   const props = { store, room, subject, instructor, content, goTab };
   const viewer = { id: instructorId, role: "instructor" as const };
   const openMeeting = (meeting: Meeting) => navigate(instructorPaths.meeting(room.id, meeting.id));
@@ -83,6 +90,7 @@ export default function ClassPage() {
   return (
     <>
       <CourseHeader
+        compact
         code={classMark(subject)}
         section={room.section}
         term={room.term ?? "Fall 2026"}
@@ -91,10 +99,9 @@ export default function ClassPage() {
         breadcrumbLabel="My classes"
         onBreadcrumb={() => navigate(instructorPaths.classes())}
         facts={[
-          { label: "Instructor", value: `${instructor.firstName} ${instructor.lastName}`, icon: <GraduationCap /> },
           { label: "Enrolled", value: `${content.students.length} students`, icon: <UsersRound /> },
-          { label: "Coursework", value: `${counts.Classwork ?? 0} items`, icon: <ClipboardList /> },
-          { label: "Awaiting review", value: `${submissions.length}`, icon: <Inbox /> },
+          { label: "Coursework", value: `${workCount} coursework`, icon: <ClipboardList /> },
+          { label: "Awaiting review", value: `${submissions.length} to review`, icon: <Inbox /> },
         ]}
         actions={
           <>
@@ -109,41 +116,43 @@ export default function ClassPage() {
       />
       <LiveMeetingBanner viewer={viewer} classId={room.id} onOpen={openMeeting} />
 
-      {/* Radix derives element ids from tab values, so values must not contain
-          spaces ("Create content" broke aria-controls); labels and URLs keep them. */}
-      <Tabs value={slug(tab)} onValueChange={(value) => goTab(fromSlug(value))}>
-        <TabsList aria-label="Classroom sections" className="print:hidden">
-          {CLASS_TABS.map((item) => (
-            <TabsTrigger key={item} value={slug(item)}>
-              {item}
-              {counts[item] !== undefined && <> <span className="rounded-full bg-canvas px-2 text-body font-semibold">{counts[item]}</span></>}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-        <TabsContent value={slug("Stream")}><StreamTab {...props} /></TabsContent>
-        <TabsContent value={slug("Classwork")}><ClassworkTab {...props} /></TabsContent>
-        <TabsContent value={slug("Modules")}><ModulesTab {...props} /></TabsContent>
-        <TabsContent value={slug("Announcements")}><AnnouncementsTab {...props} /></TabsContent>
-        <TabsContent value={slug("Materials")}><MaterialsTab {...props} /></TabsContent>
-        <TabsContent value={slug("People")}><PeopleTab {...props} /></TabsContent>
-        <TabsContent value={slug("Attendance")}><AttendanceTab {...props} /></TabsContent>
-        <TabsContent value={slug("Meetings")}>
-          <MeetingsTab viewer={viewer} classId={room.id} onOpen={openMeeting} onDetails={(meeting) => navigate(instructorPaths.meetingDetails(room.id, meeting.id))} canManage className={subject?.title ?? "Class"} />
+      {/* Six sections (D-084): tabs where they fit, a "Go to" menu where they don't, and Create. */}
+      <Tabs value={sectionSlug(place.section)} onValueChange={(value) => goTab(sectionFromSlug(value))}>
+        <ClassNav section={place.section} counts={{ "To review": submissions.length }} onGo={(next) => goTab(next)} onCreate={onCreate} />
+        <TabsContent value={sectionSlug("Stream")}><StreamTab {...props} compose={params.get("compose") === "announcement"} /></TabsContent>
+        <TabsContent value={sectionSlug("Classwork")}>
+          <div className="flex flex-col gap-4">
+            {place.view !== "create" && (
+              <SegmentedControl label="Classwork view" value={place.view as Exclude<ClassworkView, "create">} options={CLASSWORK_OPTIONS} onChange={(view) => goTab("Classwork", { view })} className="self-start print:hidden" />
+            )}
+            {place.view === "materials" ? <MaterialsTab {...props} />
+              : place.view === "modules" ? <ModulesTab {...props} />
+              : place.view === "create" ? <CreateContentTab {...props} open={isContentType(create) ? create : undefined} />
+              : <ClassworkTab {...props} />}
+          </div>
         </TabsContent>
-        <TabsContent value={slug("Submissions")}>
+        <TabsContent value={sectionSlug("To review")}>
           <SubmissionsTab
             items={submissions}
             selectedId={review}
             instructor={instructor}
-            onSelect={(id) => goTab("Submissions", { review: id })}
+            onSelect={(id) => goTab("To review", { review: id })}
             store={store}
             work={publishedWork(content)}
             students={content.students}
             classroomId={room.id}
           />
         </TabsContent>
-        <TabsContent value={slug("Reports")}><ReportsTab {...props} /></TabsContent>
-        <TabsContent value={slug("Create content")}><CreateContentTab {...props} open={isContentType(create) ? create : undefined} /></TabsContent>
+        <TabsContent value={sectionSlug("People")}>
+          <div className="flex flex-col gap-4">
+            <SegmentedControl label="People view" value={place.view as PeopleView} options={PEOPLE_OPTIONS} onChange={(view) => goTab("People", { view })} className="self-start print:hidden" />
+            {place.view === "attendance" ? <AttendanceTab {...props} /> : <PeopleTab {...props} />}
+          </div>
+        </TabsContent>
+        <TabsContent value={sectionSlug("Meetings")}>
+          <MeetingsTab viewer={viewer} classId={room.id} onOpen={openMeeting} onDetails={(meeting) => navigate(instructorPaths.meetingDetails(room.id, meeting.id))} canManage className={subject?.title ?? "Class"} />
+        </TabsContent>
+        <TabsContent value={sectionSlug("Reports")}><ReportsTab {...props} /></TabsContent>
       </Tabs>
     </>
   );

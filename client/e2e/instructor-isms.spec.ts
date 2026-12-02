@@ -1,5 +1,5 @@
 import { expectNoAxeViolations } from "./a11y";
-import { expect, openRole, test } from "./fixtures";
+import { expect, openClassTab, openRole, test } from "./fixtures";
 
 // D-031, D-032: the Instructor workspace takes its classes and class lists from
 // ISMS through the LMS API. The suite's Demo-mode API serves the fictional seed
@@ -21,7 +21,7 @@ test.describe("Instructor · classes from ISMS", () => {
     await expect(page.getByRole("main").getByText("Elijah Dela Cruz")).toBeVisible();
 
     // LMS-owned work can be added to an ISMS class, and it is saved on the server.
-    await page.getByRole("tab", { name: /^Announcements/ }).click();
+    await openClassTab(page, "Announcements");
     await page.getByRole("main").getByRole("button", { name: /New announcement|Post announcement|\+ Create/ }).first().click();
     await page.getByPlaceholder("Announcement title").fill("Bring your laptops");
     await page.getByPlaceholder("Write an update for your students").fill("We start loops on Thursday.");
@@ -30,7 +30,7 @@ test.describe("Instructor · classes from ISMS", () => {
 
     await page.reload();
     await expect(page.getByRole("heading", { level: 1, name: "Introduction to Programming" })).toBeVisible();
-    await page.getByRole("tab", { name: /^Announcements/ }).click();
+    await openClassTab(page, "Announcements");
     await expect(page.getByRole("main").getByText("Bring your laptops")).toBeVisible();
   });
 

@@ -1,12 +1,11 @@
 import { expectNoAxeViolations, expectReadableText } from "./a11y";
-import { callApi, demoAssessment, expect, openRole, STUDENT, test, type Page } from "./fixtures";
+import { callApi, createInClass, demoAssessment, expect, openRole, STUDENT, test, type Page } from "./fixtures";
 
 // Question sets reused across exams (D-034): an exam can use an existing set, and a
 // locked set can be copied into an editable one. Letters refer to INSTRUCTOR_USER_FLOW.md.
 
 const SET = "Quiz 03: Variables and Data Types";
 const nav = (page: Page) => page.getByRole("navigation", { name: "instructor navigation" });
-const tab = (page: Page, name: RegExp) => page.getByRole("tablist", { name: "Classroom sections" }).getByRole("tab", { name });
 const card = (page: Page, title: string) => page.getByRole("main").getByRole("listitem").filter({ has: page.getByRole("heading", { level: 2, name: title, exact: true }) });
 
 async function openQuestionSets(page: Page) {
@@ -19,8 +18,7 @@ test.describe("Instructor · question sets (QS)", () => {
   test("QS → E: a second exam reuses an existing set and the set lists both exams", async ({ page }) => {
     await openRole(page, "instructor");
     await page.getByRole("complementary").getByRole("button", { name: /^IT101 Introduction to Programming/ }).click();
-    await tab(page, /^Create content/).click();
-    await page.locator("header").filter({ hasText: "Build and publish a quiz or exam" }).getByRole("button", { name: /Create/ }).click();
+    await createInClass(page, "Assessment");
 
     // D-040: the assessment builder replaces the inline form; "Use a question set" is the same journey.
     await page.getByRole("textbox", { name: /Assessment title/ }).fill("Make-up quiz: variables");
@@ -39,7 +37,7 @@ test.describe("Instructor · question sets (QS)", () => {
 
     await page.getByRole("combobox", { name: /Question set/ }).selectOption({ label: `${SET} · 5 questions · 20 points` });
     await page.getByRole("button", { name: "Publish" }).click();
-    await expect(tab(page, /^Classwork\s?4/)).toBeVisible();
+    await expect(page.getByRole("heading", { name: /^Coursework\s?4$/ })).toBeVisible();
     await expect(page.getByRole("main").getByText("Make-up quiz: variables")).toBeVisible();
 
     await nav(page).getByRole("button", { name: "Question sets" }).click();

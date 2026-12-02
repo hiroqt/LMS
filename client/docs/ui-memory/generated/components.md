@@ -180,6 +180,7 @@
 | `src/features/instructor/pages/assignmentGrading/WorkFiles.tsx` | `WorkFiles` |
 | `src/features/instructor/pages/class/AnnouncementsTab.tsx` | `AnnouncementsTab` |
 | `src/features/instructor/pages/class/AttendanceTab.tsx` | `AttendanceTab` |
+| `src/features/instructor/pages/class/ClassNav.tsx` | `ClassNav` |
 | `src/features/instructor/pages/class/ClassworkTab.tsx` | `ClassworkTab` |
 | `src/features/instructor/pages/class/CreateContentTab.tsx` | `CreateContentTab` |
 | `src/features/instructor/pages/class/MaterialsTab.tsx` | `MaterialsTab` |

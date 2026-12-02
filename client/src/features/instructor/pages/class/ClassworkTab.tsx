@@ -1,4 +1,4 @@
-import { ArrowRight, ClipboardList, GraduationCap, ListChecks, Lock, LockOpen, Pencil, Plus, SpellCheck } from "lucide-react";
+import { ArrowRight, ClipboardList, GraduationCap, ListChecks, Lock, LockOpen, Pencil, SpellCheck } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { SectionHeading } from "../../../../shared/components/SectionHeading";
@@ -69,11 +69,9 @@ export function ClassworkTab({ room, content, goTab }: ClassTabProps) {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <SectionHeading title="Classwork" description="Assignments and assessments" count={work.length} />
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <ListSearch label="Search classwork" placeholder="Search classwork" value={query} onChange={setQuery} />
-          <Button onClick={() => goTab("Create content")} icon={<Plus aria-hidden className="size-4" />}>Create</Button>
-        </div>
+        {/* Create is beside the class's tabs (D-084). */}
+        <SectionHeading title="Coursework" description="Assignments and assessments" count={work.length} />
+        <ListSearch label="Search classwork" placeholder="Search classwork" value={query} onChange={setQuery} />
       </div>
       <FilterChipGroup label="Filter classwork">
         {FILTERS.map((filter) => (
@@ -86,17 +84,20 @@ export function ClassworkTab({ room, content, goTab }: ClassTabProps) {
         <ul className="m-0 flex list-none flex-col gap-2 p-0">
           {shown.map((item) => (
             <li key={item.id} className="flex flex-col gap-3 rounded-card border border-line bg-surface p-4 font-sans">
-              <div className="flex flex-wrap items-center gap-3">
+              {/* What it is on top, what to do with it below, so a phone keeps the title readable (D-084). */}
+              <div className="flex items-start gap-3">
                 <span aria-hidden className={cn("grid size-10 shrink-0 place-items-center rounded-control", item.kind === "Assignment" ? "bg-accent-100 text-accent-700" : "bg-info-soft text-info")}>
                   {item.kind === "Assignment" ? <ClipboardList className="size-5" /> : <GraduationCap className="size-5" />}
                 </span>
                 <span className="flex min-w-0 flex-1 flex-col">
-                  <strong className="text-card-title font-semibold">{item.title}</strong>
+                  <strong className="text-card-title font-semibold break-words">{item.title}</strong>
                   <span className="text-body text-muted">{item.kind} · Due {dueLabel(item.dueAt)} · {item.points} points</span>
                   <span className="text-body text-ink">{gradedLabel(item)}</span>
                   {item.kind === "Assessment" && <SpellingWaiting classId={room.id} examId={item.id} />}
                 </span>
-                <Badge tone={item.closed || item.draft ? "neutral" : "success"}>{item.draft ? "Draft" : item.closed ? "Closed" : "Published"}</Badge>
+                <Badge tone={item.closed || item.draft ? "neutral" : "success"} className="shrink-0">{item.draft ? "Draft" : item.closed ? "Closed" : "Published"}</Badge>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3">
                 {item.draft ? (
                   <Button
                     variant="secondary"
@@ -141,7 +142,7 @@ export function ClassworkTab({ room, content, goTab }: ClassTabProps) {
                   <ul aria-label={`Still to grade for ${item.title}`} className="m-0 flex list-disc flex-col gap-0.5 pl-5">
                     {refused[item.id]!.map((student) => <li key={student.studentId}>{student.name}</li>)}
                   </ul>
-                  <Button variant="secondary" className="self-start" onClick={() => goTab("Submissions")}>Grade in Submissions<ArrowRight aria-hidden className="size-4" /></Button>
+                  <Button variant="secondary" className="self-start" onClick={() => goTab("To review")}>Grade in To review<ArrowRight aria-hidden className="size-4" /></Button>
                 </div>
               )}
             </li>

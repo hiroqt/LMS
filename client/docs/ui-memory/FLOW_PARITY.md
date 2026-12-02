@@ -72,14 +72,14 @@ Student: every ✔ row passed unchanged on the rebuilt UI before cutover (Phase 
 | --- | --- | --- | --- |
 | HOME, OVERVIEW | Overview (greeting h1, D-066); Overview ↔ News | ✔ `instructor-flow` | ✅ |
 | CHOOSE | Switch demo instructor | ✔ `instructor-flow` CHOOSE | ✅ |
-| EMPTY | No classrooms → message + Admin link | ✖ | ✅ |
+| EMPTY | No classrooms → message + Admin link; My classes shows its picture (D-085) | ✔ `empty-illustrations` Instructor My classes | ✅ |
 | NEWS → B1 | Select a teacher announcement → class Announcements | ✔ `instructor-more` | ✅ |
 | TOOLS | Search → class, notifications (empty state), breadcrumb → Overview | ✔ `shell` TOOLS | ✅ |
 | TOOLS | Notification → pending review | ✔ `instructor-more` | ✅ |
 | F | "Review student work" → review queue | ✔ `instructor-more` | ✅ |
 | ROLE | Switch role through Log out and sign-in (URL, title, Back; D-080) | ✔ `routing` | ✅ |
 | A, PICK | Sidebar class; year filter | ✔ `instructor-flow` / `shell` PICK | ✅ |
-| TABS | All seven class tabs reachable (Attendance, the eighth, is covered by `attendance`) | ✔ `instructor-flow` A → TABS | ✅ |
+| TABS | The six class sections, Classwork's views (Coursework, Materials, Modules), People's Attendance, and the Create menu are reachable (D-084; was eleven tabs) | ✔ `instructor-flow` A → TABS | ✅ |
 | PEOPLE | Roster search | ✔ `instructor-flow` People | ✅ |
 | AT | Attendance tab: month, school days, days present, live %, field errors, Save (D-035) | ✔ `attendance` AT → CL-AT | ✅ |
 | MT | Meetings tab: Schedule a meeting (title, time) → upcoming list → Delete, confirmed; Start meeting → full-screen meeting page in the same tab → pre-join (mic on) → Join now → a student joins (D-072) | ✔ `meetings` MT → CL-MT | ✅ |
@@ -123,7 +123,7 @@ Student: every ✔ row passed unchanged on the rebuilt UI before cutover (Phase 
 | MODULES | Add, rename, and reorder a submodule; create a material in it; move content into it (D-033) | ✔ `submodules` | ✅ |
 | F, REVIEW | Pending submission → review | ✔ `instructor-flow` | ✅ |
 | SCORE, VALID | Out-of-range score rejected; valid saves | ✔ `instructor-flow` | ✅ |
-| J | Student sees score + feedback (assignment) | ✔ `instructor-flow` | ✅ |
+| J | Student sees score (in Your grade, D-087) + feedback (assignment) | ✔ `instructor-flow` | ✅ |
 | J (exam) | Student sees exam grade later | ✔ rebuilt UI (`student-new`, D-015); classic keeps the gap | ✅ |
 | E: assessment (reuse) | Builder → Use a question set; set lists both exams (D-034, D-040) | ✔ `question-sets` QS → E | ✅ |
 | QS | Question sets page: count, points, exams using each, Locked badge; edit an unlocked set | ✔ `question-sets`, `QuestionSetEditor.test.tsx` | ✅ |
