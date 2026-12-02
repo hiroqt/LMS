@@ -1014,7 +1014,7 @@ of `submodules` changed to this journey (node MODS); the instructor part is unch
 Amends D-066 for the Student dashboard only; the heading, the Next due tile, panels, and rows
 are still the shared pieces. Announcements are what a student must see first, and the
 dashboard had no count of missing work.
-- **Layout:** Next due 5 | Announcements 7, then Tasks & Assessments 7 | Academic Calendar 5,
+- **Layout:** Next due 5 | Announcements 7 (6 | 6 since D-086), then Tasks & Assessments 7 | Academic Calendar 5,
   then My Classes across. One column on a phone, in that order. The Student no longer has a
   `SummaryStrip` (Instructor and Admin keep theirs); the Active classes count is dropped.
 - **Announcements:** always stacked, two lines each (the title and who posted it), so three
@@ -1401,3 +1401,30 @@ announcements. The user chose two new instructor placements; everything else in 
   student class stream and dashboard announcements keep what they show today.
 - **Spec:** `e2e/empty-illustrations.spec.ts` (Stream, My classes, and the Overview's EMPTY node)
   and `AnnouncementsTab.test.tsx`. No journey changed.
+
+### D-086 · Student dashboard: Announcements as wide and as tall as Next due
+`2026-12-02` · saheejuu2 (PR #106) · scope: student · confidence: medium
+Amends D-071's top row. Announcements took 7 columns and sized itself to its rows, so its height
+depended on how many announcements there were.
+- **Layout:** Next due 6 | Announcements 6. Next due sets the row's height. Announcements always
+  matches it, with 0, 1, 2 or 3 rows (`@4xl:h-0 @4xl:min-h-full`), and no longer fits its content.
+- **Overflow:** rows that don't fit scroll inside the panel. The list ("Latest announcements")
+  takes keyboard focus (`tabIndex={0}`, with the focus ring), so it can be scrolled without a mouse.
+  axe's `scrollable-region-focusable` failed without that, which was #106's red CI.
+- Phones are unchanged: one column, and the panel takes its rows' height.
+- Spec: `class-view` "announcements sit beside Next due" still holds (same top, same height).
+  No journey changed.
+
+### D-087 · Graded handed-in work shows its score once, in Your grade
+`2026-12-02` · saheejuu2 (PR #107) · scope: student · confidence: medium
+Follows D-082. A graded, handed-in assignment showed its score twice: in the status line
+("Submitted · 9 / 10 points") and in the Your grade panel.
+- The status line is gone when the work has a grade. If the instructor left feedback, the line
+  shows only the feedback, which Your grade doesn't show.
+- Unchanged: "Waiting for instructor review", "Excused", and work graded "not handed in" (its
+  `ScoreBanner`, D-082). Every assignment has the hand-in panel (`handIn` is set for every
+  assignment), so a handed-in grade always appears in Your grade.
+- **Journeys changed:** both checked the text "S / N points" and now check the "Your grade"
+  region's progress bar "Score S out of N points":
+  - `close-activities` CLOSE → CLOSED, in #107.
+  - `instructor-flow` E → I → F → J, in the integration PR. #107's CI failed on it.

@@ -123,7 +123,7 @@ Student: every ✔ row passed unchanged on the rebuilt UI before cutover (Phase 
 | MODULES | Add, rename, and reorder a submodule; create a material in it; move content into it (D-033) | ✔ `submodules` | ✅ |
 | F, REVIEW | Pending submission → review | ✔ `instructor-flow` | ✅ |
 | SCORE, VALID | Out-of-range score rejected; valid saves | ✔ `instructor-flow` | ✅ |
-| J | Student sees score + feedback (assignment) | ✔ `instructor-flow` | ✅ |
+| J | Student sees score (in Your grade, D-087) + feedback (assignment) | ✔ `instructor-flow` | ✅ |
 | J (exam) | Student sees exam grade later | ✔ rebuilt UI (`student-new`, D-015); classic keeps the gap | ✅ |
 | E: assessment (reuse) | Builder → Use a question set; set lists both exams (D-034, D-040) | ✔ `question-sets` QS → E | ✅ |
 | QS | Question sets page: count, points, exams using each, Locked badge; edit an unlocked set | ✔ `question-sets`, `QuestionSetEditor.test.tsx` | ✅ |
