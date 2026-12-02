@@ -70,22 +70,28 @@ test.describe("Empty-state illustrations (D-057)", () => {
     await expect(page.getByRole("main").locator("img")).toHaveCount(0);
   });
 
-  test("Instructor My classes: no class assigned shows the picture; the Overview keeps its icon @all", async ({ page }) => {
-    // Demo mode gives every instructor a class (L-117), so the workspace is emptied on its way in.
-    await page.route("**/api/me/overview", async (route) => {
-      const response = await route.fetch();
-      const body = (await response.json()) as Record<string, unknown>;
-      const empty = Object.fromEntries(Object.entries(body).map(([key, value]) => [key, Array.isArray(value) ? [] : value]));
-      await route.fulfill({ response, json: empty });
-    });
-    await page.goto("/instructor/classes");
-    await expect(page.getByRole("main").getByText("No classrooms yet")).toBeVisible();
-    await expectIllustration(page);
+  // In the production build the service worker fetches for the page once it is in control, and
+  // WebKit's page.route doesn't see those requests (L-124), so the stub would stop working.
+  test.describe("with the service worker blocked", () => {
+    test.use({ serviceWorkers: "block" });
 
-    // EMPTY: a dashboard never has a picture (D-057).
-    await page.goto("/instructor");
-    await expect(page.getByRole("main").getByText("No classrooms assigned yet")).toBeVisible();
-    await expect(page.getByRole("button", { name: "Open Admin workspace" })).toBeVisible();
-    await expect(page.getByRole("main").locator("img")).toHaveCount(0);
+    test("Instructor My classes: no class assigned shows the picture; the Overview keeps its icon @all", async ({ page }) => {
+      // Demo mode gives every instructor a class (L-117), so the workspace is emptied on its way in.
+      await page.route("**/api/me/overview", async (route) => {
+        const response = await route.fetch();
+        const body = (await response.json()) as Record<string, unknown>;
+        const empty = Object.fromEntries(Object.entries(body).map(([key, value]) => [key, Array.isArray(value) ? [] : value]));
+        await route.fulfill({ response, json: empty });
+      });
+      await page.goto("/instructor/classes");
+      await expect(page.getByRole("main").getByText("No classrooms yet")).toBeVisible();
+      await expectIllustration(page);
+
+      // EMPTY: a dashboard never has a picture (D-057).
+      await page.goto("/instructor");
+      await expect(page.getByRole("main").getByText("No classrooms assigned yet")).toBeVisible();
+      await expect(page.getByRole("button", { name: "Open Admin workspace" })).toBeVisible();
+      await expect(page.getByRole("main").locator("img")).toHaveCount(0);
+    });
   });
 });

@@ -1006,3 +1006,8 @@ fresh `E2E_PORT` and `E2E_API_PORT` before blaming the change.
   still reach "no classes" by passing `/api/me/overview` through `page.route` with every array
   emptied (`route.fetch()`, then `route.fulfill({ response, json })`), so the rest of the response
   stays real.
+- **The service worker gets past `page.route`:** on the production build (`E2E_PREVIEW=1`, as in
+  CI) the worker is in control from the second page load and fetches for the page, and WebKit's
+  `page.route` never sees those requests. The stub worked on My classes, then the Overview showed
+  the real class on iPhone only. A spec that stubs the API across page loads needs
+  `test.use({ serviceWorkers: "block" })`; run it once with `E2E_PREVIEW=1` on `iphone-webkit`.
