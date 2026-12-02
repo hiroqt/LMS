@@ -693,6 +693,7 @@ A narrow exception to C-016 and D-024, from [`WORKSPACE_ILLUSTRATIONS_PLAN.md`](
 `EmptyState` takes an `illustration` from `src/shared/assets/illustrations` in place of its icon.
 - **Where:** Student My classes with no enrollment (Open Book), Student class Materials with no
   materials (Reading), Instructor class Materials at "No materials yet" (Folder files).
+  D-085 adds the Instructor class Stream and My classes.
 - **Never:** a search or filter miss (those keep the plain line or the icon), a dashboard, Admin,
   an assessment being taken, loading, or an error. The Student dashboard's "not enrolled" tile
   keeps its icon. A new placement needs an entry here.
@@ -1384,3 +1385,19 @@ fewer tabs, Create as a menu, a compact header, and a section menu on phones.
   `submodules`, `assessment-builder`. They reach the old tabs through the fixtures'
   `openClassTab`, `openClassSection`, `classSectionTab`, and `createInClass`, which use the tab or
   the Go to menu, whichever is showing.
+
+### D-085 · Instructor Stream and My classes get an illustration when nothing exists yet
+`2026-12-02` · hiro (user request) · scope: instructor · confidence: high
+The user asked whether students have an illustration in empty states, "like in announcement", and
+for the same on the instructor side. Students have three (D-057, D-083), none of them in
+announcements. The user chose two new instructor placements; everything else in D-057 still holds.
+- **Class Stream, "No announcements yet."**: **Pin to board**
+  (`src/shared/assets/illustrations/pin-to-board.svg`, `pinToBoard`), from the reserve list in
+  [`WORKSPACE_ILLUSTRATION_ASSETS.md`](../WORKSPACE_ILLUSTRATION_ASSETS.md). It shows only while
+  the class has no announcement and the form is closed.
+- **My classes, "No classrooms yet"**: **Open Book**, the same picture as the student's My
+  classes. The year filter falls back to All years, so this state always means no class at all.
+- **Unchanged:** the Overview's "No classrooms assigned yet" keeps its icon (a dashboard), and the
+  student class stream and dashboard announcements keep what they show today.
+- **Spec:** `e2e/empty-illustrations.spec.ts` (Stream, My classes, and the Overview's EMPTY node)
+  and `AnnouncementsTab.test.tsx`. No journey changed.

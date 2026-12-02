@@ -990,3 +990,15 @@ fresh `E2E_PORT` and `E2E_API_PORT` before blaming the change.
   after `goto`. Before the page rendered, that took a desktop for a phone and waited on the hidden
   Go to menu. It now waits for exactly one of the tab and the menu to be visible
   (`tab.or(menu).filter({ visible: true })`) before choosing.
+
+### L-124 · unDraw art comes from its CDN in purple; an emptied overview gives "no classes"
+`2026-12-02` · hiro (D-085) · scope: assets, e2e · confidence: high
+- **Getting art:** the files in the asset list's "Local download" column are no longer on the Mac
+  they were saved on. An illustration's page (`undraw.co/illustration/<slug>`) links its SVG at
+  `cdn.undraw.co/illustration/<slug>.svg`, in unDraw's default accent `#6c63ff`. Replace that one
+  color with `#32806d` (TMCC `primary-600`) and check the file has no script, `href`, `<image>`,
+  or `<foreignObject>` before adding it.
+- **Testing a state Demo mode never has:** every Demo instructor has a class (L-117). A spec can
+  still reach "no classes" by passing `/api/me/overview` through `page.route` with every array
+  emptied (`route.fetch()`, then `route.fulfill({ response, json })`), so the rest of the response
+  stays real.
