@@ -42,7 +42,9 @@ const AssignmentGradingPage = lazy(() => import("./pages/AssignmentGradingPage")
 const AssignmentPreviewPage = lazy(() => import("./pages/AssignmentPreviewPage"));
 const RubricsPage = lazy(() => import("./pages/RubricsPage"));
 const RubricPage = lazy(() => import("./pages/RubricPage"));
+const MaterialCreatePage = lazy(() => import("./pages/MaterialCreatePage"));
 const MaterialPage = lazy(() => import("./pages/MaterialPage"));
+const ModulePage = lazy(() => import("./pages/ModulePage"));
 
 export interface RoleAppProps {
   onNavigateRole: (role: string) => void;
@@ -175,7 +177,7 @@ function Workspace({ onNavigateRole, guard, leaveDialog }: RoleAppProps & { guar
       search={(query) => searchInstructor(store, rooms, query)}
       onSelect={(result) => {
         setMobileSearch(false);
-        const tab = result.target === "material" ? "Materials" : result.target === "assessment" ? "Classwork" : "Stream";
+        const tab = result.target === "material" ? "Modules" : result.target === "assessment" ? "Classwork" : "Stream";
         navigate(instructorPaths.classPage(result.classroomId, tab));
       }}
     />
@@ -279,7 +281,9 @@ function Workspace({ onNavigateRole, guard, leaveDialog }: RoleAppProps & { guar
           <Route path="instructor/classes/:classId/assignments/:assignmentId/edit" element={<AssignmentBuilderPage />} />
           <Route path="instructor/classes/:classId/assignments/:assignmentId/preview" element={<AssignmentPreviewPage />} />
           <Route path="instructor/classes/:classId/assignments/:assignmentId/grading" element={<AssignmentGradingPage />} />
+          <Route path="instructor/classes/:classId/materials/new" element={<MaterialCreatePage />} />
           <Route path="instructor/classes/:classId/materials/:materialId" element={<MaterialPage />} />
+          <Route path="instructor/classes/:classId/modules/:moduleId" element={<ModulePage />} />
           <Route path="instructor/classes/:classId/rubrics" element={<RubricsPage />} />
           <Route path="instructor/classes/:classId/rubrics/new" element={<RubricPage />} />
           <Route path="instructor/classes/:classId/rubrics/:rubricId" element={<RubricPage />} />

@@ -8,6 +8,7 @@ import { PageHeader } from "../../../shared/layout/PageHeader";
 import { Button } from "../../../shared/ui/Button";
 import { EmptyState } from "../../../shared/ui/EmptyState";
 import { Skeleton, SkeletonGroup } from "../../../shared/ui/Skeleton";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "../../../shared/ui/Tabs";
 import { useToast } from "../../../shared/ui/toast/useToast";
 import {
   filterCounts,
@@ -24,7 +25,11 @@ import {
   type GradingFilter,
 } from "../api/assignmentGrading";
 import { classContent, classMark, gradedLabel, subjectOf } from "../api/selectors";
+import { CourseworkCommentsTab } from "../components/CourseworkCommentsTab";
+import { CourseworkManualGradingTab } from "../components/CourseworkManualGradingTab";
+import { useCourseworkClose } from "../components/CourseworkCloseControl";
 import { useInstructorSession } from "../hooks/useInstructorSession";
+import { useModuleOrigin } from "../hooks/useModuleOrigin";
 import { useInstructorWorkspace } from "../hooks/useInstructorWorkspace";
 import { instructorPaths } from "../paths";
 import { GradeEveryoneMissing } from "./assignmentGrading/GradeEveryoneMissing";
@@ -63,26 +68,42 @@ export default function AssignmentGradingPage() {
   const [now] = useState(() => new Date());
 
   const requested = params.get("filter");
+  const rawView = params.get("view");
+  const urlView = rawView === "comments" ? "comments" : rawView === "manual-grading" ? "manual-grading" : "submissions";
   const fromUrl: Selection = { filter: isGradingFilter(requested) ? requested : "all", student: params.get("student") ?? undefined };
   // Respond at once; the URL follows in a transition (L-028).
   const [pending, setPending] = useState<Selection | null>(null);
+  const [pendingView, setPendingView] = useState<"submissions" | "manual-grading" | "comments" | null>(null);
   const urlKey = `${fromUrl.filter}|${fromUrl.student ?? ""}`;
   useEffect(() => {
     // oxlint-disable-next-line react/set-state-in-effect -- clears the optimistic selection once the URL catches up
     if (pending && `${pending.filter}|${pending.student ?? ""}` === urlKey) setPending(null);
   }, [pending, urlKey]);
+  useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- clears the optimistic tab once the URL catches up
+    if (pendingView === urlView) setPendingView(null);
+  }, [pendingView, urlView]);
 
   const room = rooms.find((item) => item.id === classId);
-  const activity = room ? classContent(store, room.id).activities.find((item) => item.id === assignmentId) : undefined;
+  const content = room ? classContent(store, room.id) : undefined;
+  const activity = content?.activities.find((item) => item.id === assignmentId);
+  const closeControl = useCourseworkClose(classId, activity);
+  const { backLabel, backPath, state: originState } = useModuleOrigin(classId, "Back to classwork", instructorPaths.classPage(classId, "Classwork"));
   const rows = useMemo(() => (query.data ? studentRows(query.data) : []), [query.data]);
   const download = useDownloadAllWork(classId, assignmentId, activity?.title ?? "");
   if (!room) return <Navigate to={instructorPaths.classes()} replace />;
   if (!activity) return <Navigate to={instructorPaths.classPage(room.id, "Classwork")} replace />;
 
+  const view = pendingView ?? urlView;
+  const roster = (content?.students ?? []).map((item) => ({ id: item.id, name: `${item.firstName} ${item.lastName}`.trim() }));
   const { filter, student } = pending ?? fromUrl;
   const go = (next: Selection) => {
     setPending(next);
-    navigate(instructorPaths.assignmentGrading(room.id, activity.id, { filter: next.filter === "all" ? undefined : next.filter, student: next.student }), { replace: true });
+    navigate(instructorPaths.assignmentGrading(room.id, activity.id, { view, filter: next.filter === "all" ? undefined : next.filter, student: next.student }), { replace: true, state: originState });
+  };
+  const goView = (nextView: "submissions" | "manual-grading" | "comments") => {
+    setPendingView(nextView);
+    navigate(instructorPaths.assignmentGrading(room.id, activity.id, { view: nextView, filter: filter === "all" ? undefined : filter, student }), { replace: true, state: originState });
   };
   const held = activity.gradeRelease === "returned";
   const selected = rows.find((row) => row.studentId === student);
@@ -160,12 +181,13 @@ export default function AssignmentGradingPage() {
 
   return (
     <>
-      <BackLink label="Back to classwork" onBack={() => navigate(instructorPaths.classPage(room.id, "Classwork"))} />
+      <BackLink label={backLabel} onBack={() => navigate(backPath)} />
       <PageHeader
         title={activity.title}
         description={`${classMark(subjectOf(store, room))} · ${room.section} · ${gradedLabel({ gradedCount: activity.gradedCount ?? 0, rosterCount: activity.rosterCount ?? 0 })} · ${activity.maxScore} points`}
         actions={
-          <>
+          <div className="flex flex-wrap gap-2">
+            {closeControl.button}
             <Button
               variant="secondary"
               className="max-w-full shrink whitespace-normal"
@@ -188,16 +210,30 @@ export default function AssignmentGradingPage() {
                 Return all graded
               </Button>
             )}
-          </>
+          </div>
         }
       />
+      {closeControl.refusalAlert}
       {noWork && <p id="download-reason" className="m-0 text-body text-muted">Nobody has handed in work yet, so there is nothing to download.</p>}
       {held && (
         <p className="m-0 text-body">
           Students don't see grades until you return them. {waiting.length ? `${studentsLabel(waiting.length)} graded, not returned yet.` : "Nothing is waiting to be returned."}
         </p>
       )}
-      {body}
+      <Tabs value={view} onValueChange={(value) => goView(value === "comments" ? "comments" : value === "manual-grading" ? "manual-grading" : "submissions")}>
+        <TabsList aria-label="Assignment grading">
+          <TabsTrigger value="submissions">Submissions</TabsTrigger>
+          <TabsTrigger value="manual-grading">Manual grading</TabsTrigger>
+          <TabsTrigger value="comments">Comments</TabsTrigger>
+        </TabsList>
+        <TabsContent value="submissions">{body}</TabsContent>
+        <TabsContent value="manual-grading">
+          <CourseworkManualGradingTab classId={room.id} courseworkId={activity.id} kind="activity" store={store} />
+        </TabsContent>
+        <TabsContent value="comments">
+          <CourseworkCommentsTab classId={room.id} courseworkId={activity.id} roster={roster} />
+        </TabsContent>
+      </Tabs>
       <ReturnDialog
         classId={room.id}
         assignmentId={activity.id}

@@ -38,7 +38,7 @@ export function StreamTab(props: ClassTabProps & { compose?: boolean }) {
             <div className="flex flex-1 flex-col gap-1">
               <strong className="text-body font-semibold">Material · {item.title}</strong>
               <span className="text-body text-muted">{item.kind ?? "Class material"}</span>
-              <Button variant="ghost" className="-ml-4 self-start" onClick={() => goTab("Materials")}>View materials<ArrowRight aria-hidden className="size-4" /></Button>
+              <Button variant="ghost" className="-ml-4 self-start" onClick={() => goTab("Modules")}>View modules<ArrowRight aria-hidden className="size-4" /></Button>
             </div>
           </Card>
         ))}

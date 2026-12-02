@@ -1,5 +1,4 @@
 /** Instructor routes. Every screen, tab, open form, and selected submission has a URL. */
-
 /** A class page's six sections, one tab each (D-084). */
 export const CLASS_SECTIONS = ["Stream", "Classwork", "To review", "People", "Meetings", "Reports"] as const;
 export type ClassSection = (typeof CLASS_SECTIONS)[number];
@@ -24,7 +23,7 @@ export const sectionSlug = (section: ClassSection) => section.toLowerCase().repl
 export const sectionFromSlug = (value: string): ClassSection => CLASS_SECTIONS.find((section) => sectionSlug(section) === value) ?? "Stream";
 
 /** What the class page's Create menu makes (D-084). */
-export type CreateKind = "material" | "assignment" | "assessment" | "announcement" | "rubrics";
+export type CreateKind = "material" | "assignment" | "assessment" | "announcement";
 
 export interface ClassPlace {
   section: ClassSection;
@@ -60,7 +59,7 @@ export type ContentType = "material" | "activity" | "exam";
 export const isContentType = (value: unknown): value is ContentType => value === "material" || value === "activity" || value === "exam";
 
 /** The views of an exam's grading page; each has its own URL (`?view=`). */
-export const GRADING_VIEWS = ["submissions", "spelling-review", "item-analysis"] as const;
+export const GRADING_VIEWS = ["submissions", "manual-grading", "spelling-review", "item-analysis", "comments"] as const;
 export type GradingView = (typeof GRADING_VIEWS)[number];
 export const isGradingView = (value: unknown): value is GradingView => GRADING_VIEWS.includes(value as GradingView);
 
@@ -112,8 +111,9 @@ export const instructorPaths = {
   /** "Preview as student" for an assignment. */
   assignmentPreview: (classId: string, id: number | string) => `/instructor/classes/${encodeURIComponent(classId)}/assignments/${id}/preview`,
   /** One assignment's grading: its students, their files, points and feedback, and Return (D-058). */
-  assignmentGrading: (classId: string, id: number | string, extra: { student?: string; filter?: string } = {}) => {
+  assignmentGrading: (classId: string, id: number | string, extra: { student?: string; filter?: string; view?: string } = {}) => {
     const params = new URLSearchParams();
+    if (extra.view && extra.view !== "submissions") params.set("view", extra.view);
     if (extra.filter) params.set("filter", extra.filter);
     if (extra.student) params.set("student", extra.student);
     const query = params.toString();
@@ -121,6 +121,11 @@ export const instructorPaths = {
   },
   /** One class material: its preview, file, and the instructor's changes to it (D-067). */
   material: (classId: string, id: number | string) => `/instructor/classes/${encodeURIComponent(classId)}/materials/${encodeURIComponent(String(id))}`,
+  /** Upload a new class material on its own page. */
+  materialNew: (classId: string, moduleId?: string) =>
+    moduleId ? `/instructor/classes/${encodeURIComponent(classId)}/materials/new?moduleId=${encodeURIComponent(moduleId)}` : `/instructor/classes/${encodeURIComponent(classId)}/materials/new`,
+  /** One top-level module of a class on its own page. */
+  module: (classId: string, moduleId: string) => `/instructor/classes/${encodeURIComponent(classId)}/modules/${encodeURIComponent(moduleId)}`,
   /** A class's grading rubrics (D-062): the list, and one rubric to write or change. */
   rubrics: (classId: string) => `/instructor/classes/${encodeURIComponent(classId)}/rubrics`,
   rubricNew: (classId: string) => `/instructor/classes/${encodeURIComponent(classId)}/rubrics/new`,
