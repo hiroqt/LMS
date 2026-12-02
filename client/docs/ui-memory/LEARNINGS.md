@@ -990,6 +990,10 @@ fresh `E2E_PORT` and `E2E_API_PORT` before blaming the change.
   after `goto`. Before the page rendered, that took a desktop for a phone and waited on the hidden
   Go to menu. It now waits for exactly one of the tab and the menu to be visible
   (`tab.or(menu).filter({ visible: true })`) before choosing.
+- **Tests that skip locally still run in CI:** without `E2E_LIVEKIT_URL` the meeting tests that
+  join skip, so a local run missed one that still checked the hidden Meetings tab on a phone; CI
+  caught it. When a change touches the class page, also run `meetings` and `idle-sign-out` with
+  `E2E_LIVEKIT_URL=ws://127.0.0.1:7880` against `meet-server/` (`docker compose up -d`).
 
 ### L-124 · unDraw art comes from its CDN in purple; an emptied overview gives "no classes"
 `2026-12-02` · hiro (D-085) · scope: assets, e2e · confidence: high
