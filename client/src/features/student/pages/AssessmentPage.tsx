@@ -44,8 +44,18 @@ function ActivityStatus({ submission, points, excused }: { submission: ActivityS
       />
     );
   }
+  // Graded handed-in work already displays the dominant "Your grade" section in AssignmentWork.
+  if (submission.grade !== null) {
+    if (!submission.feedback) return null;
+    return (
+      <p role="status" className="m-0 flex flex-wrap items-center gap-2 rounded-card border border-line bg-canvas p-3 text-body">
+        <Check aria-hidden className="size-4 text-success" />
+        <span>{submission.feedback}</span>
+      </p>
+    );
+  }
   // Excused work is not graded for the student's average, so it is not "waiting for review" (D-062).
-  const result = submission.grade !== null ? `${submission.grade} / ${points} points` : excused ? "Excused" : "Waiting for instructor review";
+  const result = excused ? "Excused" : "Waiting for instructor review";
   return (
     <p role="status" className="m-0 flex flex-wrap items-center gap-2 rounded-card border border-line bg-canvas p-3 text-body">
       <Check aria-hidden className="size-4 text-success" />
@@ -141,24 +151,24 @@ export default function AssessmentPage() {
             </AssignmentWork>
           ) : (
             <>
-            <Card className="flex flex-col gap-2 p-5">
-              <h2 className="m-0 flex items-center gap-2 font-sans text-card-title font-semibold"><FileText aria-hidden className="size-4 text-primary-700" />Instructions</h2>
-              <p className="m-0 text-body whitespace-pre-line">{assessment.instructions}</p>
-              <p className="m-0 text-body text-muted">Answer every question. You may revisit questions before submitting.</p>
-              {assessment.spellingMode && (
-                <p className="m-0 flex items-center gap-2 text-body text-ink"><SpellCheck aria-hidden className="size-4 shrink-0 text-muted" />{SPELLING_RULES[assessment.spellingMode]}.</p>
-              )}
-              {assessment.answerReview && (
-                <p className="m-0 flex items-center gap-2 text-body text-ink"><Eye aria-hidden className="size-4 shrink-0 text-muted" />{ANSWER_REVIEW_NOTES[assessment.answerReview]}</p>
-              )}
-              {!isActivity && (
-                <p className="m-0 flex items-start gap-2 text-body text-accent-700">
-                  <AlarmClock aria-hidden className="mt-0.5 size-4 shrink-0" />
-                  <span><strong className="font-semibold">Each question has its own timer,</strong> one minute unless your instructor set another. Time pauses while you review other questions.</span>
-                </p>
-              )}
-            </Card>
-            {closedNote}
+              <Card className="flex flex-col gap-2 p-5">
+                <h2 className="m-0 flex items-center gap-2 font-sans text-card-title font-semibold"><FileText aria-hidden className="size-4 text-primary-700" />Instructions</h2>
+                <p className="m-0 text-body whitespace-pre-line">{assessment.instructions}</p>
+                <p className="m-0 text-body text-muted">Answer every question. You may revisit questions before submitting.</p>
+                {assessment.spellingMode && (
+                  <p className="m-0 flex items-center gap-2 text-body text-ink"><SpellCheck aria-hidden className="size-4 shrink-0 text-muted" />{SPELLING_RULES[assessment.spellingMode]}.</p>
+                )}
+                {assessment.answerReview && (
+                  <p className="m-0 flex items-center gap-2 text-body text-ink"><Eye aria-hidden className="size-4 shrink-0 text-muted" />{ANSWER_REVIEW_NOTES[assessment.answerReview]}</p>
+                )}
+                {!isActivity && (
+                  <p className="m-0 flex items-start gap-2 text-body text-accent-700">
+                    <AlarmClock aria-hidden className="mt-0.5 size-4 shrink-0" />
+                    <span><strong className="font-semibold">Each question has its own timer,</strong> one minute unless your instructor set another. Time pauses while you review other questions.</span>
+                  </p>
+                )}
+              </Card>
+              {closedNote}
             </>
           )}
 
