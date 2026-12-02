@@ -1,4 +1,4 @@
-import { callApi, expect, INSTRUCTOR, openRole, STUDENT, test, type Page, uploadAsStudent } from "./fixtures";
+import { callApi, expect, expectClassSection, INSTRUCTOR, openClassTab, openRole, STUDENT, test, uploadAsStudent, type Page } from "./fixtures";
 
 // Closing an activity once every student is graded (D-036): INSTRUCTOR_USER_FLOW CLOSE and
 // STUDENT_USER_FLOW CLOSED. Every demo student (12) is in the biology class.
@@ -35,8 +35,8 @@ test.describe("Close an activity @all", () => {
     await expect(row.getByText("Published")).toBeVisible();
 
     // Give 0 to the eleven who handed in nothing.
-    await page.getByRole("button", { name: "Grade in Submissions" }).click();
-    await expect(page.getByRole("tab", { name: /^Submissions/ })).toHaveAttribute("aria-selected", "true");
+    await page.getByRole("button", { name: "Grade in To review" }).click();
+    await expectClassSection(page, "To review");
     await page.getByRole("combobox", { name: "Assignment or assessment" }).selectOption({ label: TITLE });
     await expect(page.getByRole("list", { name: `Didn't hand in ${TITLE}` }).getByRole("listitem")).toHaveCount(11);
     await page.getByRole("button", { name: "Give 0 to everyone who didn't hand in" }).click();
@@ -54,7 +54,7 @@ test.describe("Close an activity @all", () => {
     await expect(page.getByRole("status").filter({ hasText: "Grade saved" })).toBeVisible();
 
     // Now it closes.
-    await page.getByRole("tab", { name: /^Classwork/ }).click();
+    await openClassTab(page, "Classwork");
     await expect(row.getByText("12 of 12 graded")).toBeVisible();
     await row.getByRole("button", { name: `Close ${TITLE}` }).click();
     await expect(row.getByRole("button", { name: `Reopen ${TITLE}` })).toBeVisible();

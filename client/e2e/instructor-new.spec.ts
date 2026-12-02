@@ -1,5 +1,5 @@
 import { expectNoAxeViolations, expectReadableText } from "./a11y";
-import { expect, test, type Page, seedHandedInAssignment } from "./fixtures";
+import { classSectionTab, expect, seedHandedInAssignment, test, type Page } from "./fixtures";
 
 // The rebuilt Instructor UI (Phase 3): strict accessibility on every screen and
 // tab, a 320px sweep, and behavior new in the rebuild. Flow parity itself is
@@ -79,13 +79,13 @@ test.describe("Rebuilt Instructor behavior", () => {
   test("deleting a material asks first; Keep material cancels", async ({ page }) => {
     await useNewInstructorUi(page);
     await page.goto(`${CLASS}?tab=Materials`);
-    await expect(tab(page, /^Materials\s?3/)).toBeVisible();
+    await expect(page.getByRole("heading", { name: /^Class materials\s?3$/ })).toBeVisible();
     await page.getByRole("button", { name: "Delete Programming Logic and Pseudocode" }).click();
     await page.getByRole("button", { name: "Keep material" }).click();
-    await expect(tab(page, /^Materials\s?3/)).toBeVisible();
+    await expect(page.getByRole("heading", { name: /^Class materials\s?3$/ })).toBeVisible();
     await page.getByRole("button", { name: "Delete Programming Logic and Pseudocode" }).click();
     await page.getByRole("button", { name: "Delete material" }).click();
-    await expect(tab(page, /^Materials\s?2/)).toBeVisible();
+    await expect(page.getByRole("heading", { name: /^Class materials\s?2$/ })).toBeVisible();
     await expect(page.getByRole("status").filter({ hasText: "Material deleted" })).toBeVisible();
   });
 
@@ -122,7 +122,7 @@ test.describe("Rebuilt Instructor behavior", () => {
     await page.getByRole("spinbutton", { name: /Score/ }).fill("10");
     await page.getByRole("button", { name: "Save grade" }).click();
     await expect(page.getByRole("status").filter({ hasText: "Grade saved" })).toBeVisible();
-    await expect(tab(page, /^Submissions\s?0/)).toBeVisible();
+    await expect(classSectionTab(page, /^To review\s?0/)).toBeVisible();
   });
 
   test("gradebook warns when weights do not add up to 100%", async ({ page }) => {

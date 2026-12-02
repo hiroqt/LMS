@@ -3,24 +3,25 @@ import { useState } from "react";
 import { Button } from "../../../../shared/ui/Button";
 import { Card } from "../../../../shared/ui/Card";
 import { classWork, publishedWork } from "../../api/selectors";
+import { AnnouncementsTab } from "./AnnouncementsTab";
 import { dueLabel } from "./classUtils";
 import type { ClassTabProps } from "./shared";
 
-export function StreamTab({ room, subject, instructor, content, goTab }: ClassTabProps) {
+/**
+ * The class's stream (D-084): its announcements and the form to post one, then recent work and
+ * materials, with what is coming up and the class's details beside them.
+ */
+export function StreamTab(props: ClassTabProps & { compose?: boolean }) {
+  const { room, subject, content, goTab, compose = false } = props;
   const [now] = useState(Date.now);
   const work = classWork(content);
   const upcoming = publishedWork(content).filter((item) => item.dueAt && new Date(item.dueAt).getTime() >= now).slice(0, 4);
-  const name = `${instructor.firstName} ${instructor.lastName}`;
 
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
       <div className="flex flex-col gap-4">
-        <Card className="flex flex-col gap-2 p-5">
-          <p className="m-0 text-body text-muted">{name} · Class announcement</p>
-          <h2 className="m-0 font-sans text-section font-semibold">{subject?.title ?? "This class"} is ready for the term</h2>
-          <p className="m-0 text-body">{subject?.description ?? "Course information and resources for this classroom."} Use the class tabs to share resources, organize coursework, and keep track of student progress.</p>
-          <Button className="mt-1 self-start" onClick={() => goTab("Create content")}>Post class content<ArrowRight aria-hidden className="size-4" /></Button>
-        </Card>
+        {/* Create › Announcement opens the form; closing it drops the request from the URL. */}
+        <AnnouncementsTab {...props} key={compose ? "compose" : "stream"} startOpen={compose} onClosed={compose ? () => goTab("Stream") : undefined} />
         {work.slice(0, 3).map((item) => (
           <Card key={item.id} className="flex items-start gap-3 p-4">
             <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-control bg-accent-100 text-accent-700"><ClipboardList className="size-5" /></span>

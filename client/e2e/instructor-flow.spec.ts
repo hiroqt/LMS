@@ -1,5 +1,5 @@
 import { pdfFile } from "./assignmentFixtures";
-import { expect, openRole, test, type Page } from "./fixtures";
+import { classSectionTab, createInClass, expect, openClassSection, openClassTab, openRole, test, type Page } from "./fixtures";
 
 // Journeys from docs/INSTRUCTOR_USER_FLOW.md. Letters refer to the chart connectors.
 
@@ -34,25 +34,39 @@ test.describe("Instructor · Overview", () => {
 });
 
 test.describe("Instructor · Class workspace", () => {
-  test("A → TABS: a class opens on Stream and every tab is reachable", async ({ page }) => {
+  // D-084: six sections; Modules and Materials are views of Classwork, Attendance of People,
+  // Announcements are in Stream, Submissions is To review, and Create is a menu.
+  test("A → TABS: a class opens on Stream and every section and view is reachable", async ({ page }) => {
     await openClass(page);
     await expect(classTab(page, /^Stream/)).toHaveAttribute("aria-selected", "true");
-    for (const name of [/^Classwork/, /^Announcements/, /^Materials/, /^People/, /^Submissions/, /^Create content/]) {
+    await expect(page.getByRole("heading", { name: /^Announcements/ })).toBeVisible();
+    for (const name of [/^Classwork/, /^To review/, /^People/, /^Meetings/, /^Reports/, /^Stream/]) {
       await classTab(page, name).click();
       await expect(classTab(page, name)).toHaveAttribute("aria-selected", "true");
     }
+    await openClassTab(page, "Materials");
+    await expect(page.getByRole("heading", { name: /^Class materials/ })).toBeVisible();
+    await openClassTab(page, "Modules");
+    await expect(page.getByRole("heading", { name: /^Modules/ })).toBeVisible();
+    await openClassTab(page, "Classwork");
+    await expect(page.getByRole("heading", { name: /^Coursework/ })).toBeVisible();
+    await openClassTab(page, "Attendance");
+    await expect(classTab(page, /^People/)).toHaveAttribute("aria-selected", "true");
+    await page.getByRole("main").getByRole("button", { name: "Create", exact: true }).click();
+    await expect(page.getByRole("menu")).toContainText("MaterialAssignmentAssessmentAnnouncementManage rubrics");
+    await page.keyboard.press("Escape");
   });
 
   test("People: roster search filters enrolled students", async ({ page }) => {
     await openClass(page);
-    await classTab(page, /^People/).click();
+    await openClassTab(page, "People");
     await page.getByRole("textbox", { name: "Search students" }).fill("zzzz-no-match");
     await expect(page.getByText("No students match your search.")).toBeVisible();
   });
 
   test("B: posting an announcement shows it in the class and in the Student class Stream", async ({ page }) => {
     await openClass(page);
-    await classTab(page, /^Announcements/).click();
+    await openClassTab(page, "Announcements");
     await page.getByRole("main").getByRole("button", { name: /New announcement|Post announcement|\+ Create/ }).first().click();
 
     const title = "Lab moved to Room 204";
@@ -60,7 +74,7 @@ test.describe("Instructor · Class workspace", () => {
     await page.getByPlaceholder("Write an update for your students").fill("Bring your laptops on Friday.");
     await page.getByRole("button", { name: "Post announcement" }).click();
     await expect(page.getByRole("main").getByText(title)).toBeVisible();
-    await expect(classTab(page, /^Announcements\s?1/)).toBeVisible();
+    await expect(page.getByRole("heading", { name: /^Announcements\s?1$/ })).toBeVisible();
 
     // Student-facing result (connector B → STUDENTNOTICE).
     await page.goto("/student");
@@ -88,15 +102,15 @@ test.describe("Instructor · Grading round trip", () => {
   test("E → I → F → J: instructor publishes an assignment, student submits, instructor grades, student sees feedback", async ({ page }) => {
     const title = "Trace a loop by hand";
 
-    // E: publish an assignment from Create content. D-059: it opens the assignment builder, not an inline form.
+    // E: publish an assignment from Create. D-059: it opens the assignment builder, not an inline form.
     await openClass(page);
-    await classTab(page, /^Create content/).click();
-    await page.locator("header").filter({ hasText: "Collect student work and provide feedback" }).getByRole("button", { name: /Create/ }).click();
+    await createInClass(page, "Assignment");
     await expect(page.getByRole("heading", { level: 1, name: "New assignment" })).toBeVisible();
     await page.getByRole("textbox", { name: /^Assignment title/ }).fill(title);
     await page.getByRole("textbox", { name: /^Instructions/ }).fill("Write each iteration's variable values.");
     await page.getByRole("button", { name: "Publish" }).click();
-    await expect(classTab(page, /^Classwork\s?4/)).toBeVisible();
+    await expect(classTab(page, /^Classwork/)).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByRole("heading", { name: /^Coursework\s?4$/ })).toBeVisible();
 
     // I: the student opens the assignment, writes a note, uploads a file, and turns it in (D-060).
     await openRole(page, "student");
@@ -112,19 +126,19 @@ test.describe("Instructor · Grading round trip", () => {
 
     // F: the submission is waiting in the instructor's review queue.
     await openClass(page);
-    await expect(classTab(page, /^Submissions\s?1/)).toBeVisible();
-    await classTab(page, /^Submissions/).click();
+    await expect(classSectionTab(page, /^To review\s?1/)).toBeVisible();
+    await openClassSection(page, "To review");
     await page.getByRole("main").getByRole("button", { name: new RegExp(title) }).first().click();
 
     // SCORE → VALID: an out-of-range score keeps it pending; a valid one saves.
     const score = page.getByRole("main").getByRole("spinbutton").first();
     await score.fill("9999");
     await page.getByRole("button", { name: "Save grade" }).click();
-    await expect(classTab(page, /^Submissions\s?1/)).toBeVisible();
+    await expect(classSectionTab(page, /^To review\s?1/)).toBeVisible();
     await score.fill("8");
     await page.getByPlaceholder("Optional feedback").fill("Clear trace, check the last iteration.");
     await page.getByRole("button", { name: "Save grade" }).click();
-    await expect(classTab(page, /^Submissions\s?0/)).toBeVisible();
+    await expect(classSectionTab(page, /^To review\s?0/)).toBeVisible();
 
     // J: the matching Student work detail (via CL → Classwork) shows the score and feedback.
     await openRole(page, "student");

@@ -1,19 +1,18 @@
 import { expectNoAxeViolations } from "./a11y";
-import { callApi, expect, INSTRUCTOR, openRole, test, type Page } from "./fixtures";
+import { callApi, createInClass, expect, INSTRUCTOR, openClassTab, openRole, test, type Page } from "./fixtures";
 
 // Submodules (D-033): an instructor organizes a module into submodules and
 // places content in them; the student sees the same tree on the class page.
 
 const UNIT = "Unit 1 · Foundations";
 
-const tab = (page: Page, name: RegExp) => page.getByRole("tablist", { name: "Classroom sections" }).getByRole("tab", { name });
 const submodules = (page: Page) => page.getByRole("list", { name: `Submodules of ${UNIT}` });
 
 async function openModules(page: Page) {
   await openRole(page, "instructor");
   await page.getByRole("complementary").getByRole("button", { name: /^IT101 Introduction to Programming/ }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Introduction to Programming" })).toBeVisible();
-  await tab(page, /^Modules/).click();
+  await openClassTab(page, "Modules");
   await expect(page.getByRole("heading", { level: 3, name: UNIT })).toBeVisible();
 }
 
@@ -55,15 +54,14 @@ test.describe("Submodules", () => {
     await expect(submodules(page).getByRole("heading", { level: 4 })).toHaveText(["1.1 Writing pseudocode", "1.2 Flowcharts"]);
 
     // A new material goes straight into a submodule.
-    await tab(page, /^Create content/).click();
-    await page.getByRole("button", { name: "Create material" }).click();
+    await createInClass(page, "Material");
     await page.getByRole("combobox", { name: /Curriculum Unit \/ Module/ }).selectOption({ label: `${UNIT} › 1.2 Flowcharts` });
     await page.getByRole("textbox", { name: /Material title/ }).fill("Flowchart symbols");
     await page.getByRole("button", { name: "Save and publish" }).click();
-    await expect(tab(page, /^Materials/)).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByRole("group", { name: "Classwork view" }).getByRole("button", { name: "Materials" })).toHaveAttribute("aria-pressed", "true");
 
     // An existing material moves from the module into a submodule.
-    await tab(page, /^Modules/).click();
+    await openClassTab(page, "Modules");
     await expect(page.getByRole("list", { name: "Content in 1.2 Flowcharts" }).getByText("Flowchart symbols")).toBeVisible();
     await page.getByRole("list", { name: `Content in ${UNIT}` }).getByRole("button", { name: "Move Programming Logic and Pseudocode" }).click();
     const move = page.getByRole("dialog", { name: "Move Programming Logic and Pseudocode" });

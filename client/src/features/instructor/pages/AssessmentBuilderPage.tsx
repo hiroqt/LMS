@@ -93,7 +93,7 @@ function Frame({ room, title, children }: { room: Classroom; title: string; chil
   const subject = subjectOf(store, room);
   return (
     <>
-      <BackLink label={`Back to ${subject?.title ?? "the class"}`} onBack={() => navigate(instructorPaths.classPage(room.id, "Create content"))} />
+      <BackLink label={`Back to ${subject?.title ?? "the class"}`} onBack={() => navigate(instructorPaths.classPage(room.id, "Classwork"))} />
       <PageHeader title={title} description={`${subject?.title ?? "Classroom"} · ${room.section}`} />
       {children}
     </>
