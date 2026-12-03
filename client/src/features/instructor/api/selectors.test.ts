@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createInitialData } from "../../admin/data/lmsData.js";
-import { activeInstructors, classMark, classroomsOf, classWork, contentByModule, gradebookAverages, gradedLabel, notHandedInGrades, publishedWork, reviewQueue, searchInstructor, studentsWithoutWork, subjectOf, yearLevels, yearOf } from "./selectors";
+import { activeInstructors, calendarEntries, classMark, classroomsOf, classWork, contentByModule, gradebookAverages, gradedLabel, notHandedInGrades, publishedWork, reviewQueue, searchInstructor, studentsWithoutWork, subjectOf, yearLevels, yearOf } from "./selectors";
 import type { User } from "./types";
 import type { RoleStore } from "./types";
 
@@ -132,5 +132,41 @@ describe("instructor selectors", () => {
     expect(studentsWithoutWork(store, { id: "7", kind: "Assessment" }, people).map((s) => s.id)).toEqual(["s0", "s2"]);
     expect(notHandedInGrades(store, { id: "7", kind: "Assignment" }, people)).toEqual([{ student: people[2], score: 0 }]);
     expect(notHandedInGrades(store, { id: "7", kind: "Assessment" }, people)).toEqual([]);
+  });
+});
+
+describe("calendarEntries (D-088)", () => {
+  const events = [
+    { id: "e1", title: "Fall term ends", date: "2026-12-18", category: "Term date" },
+    { id: "e0", title: "Advising week", date: "2026-10-05", category: "Academic event" },
+  ];
+  const store = {
+    ...seed(),
+    modules: [{ id: "m1", classroomId: "c1", title: "Unit 1", order: 1 }, { id: "m2", classroomId: "other", title: "Unit 1", order: 1 }],
+    exams: [
+      { id: "x1", classroomId: "c1", title: "Quiz", dueAt: "2026-10-25T08:00:00.000Z", status: "active" },
+      { id: "x2", classroomId: "c1", title: "Draft quiz", dueAt: "2026-10-26T08:00:00.000Z", status: "active", draft: true },
+      { id: "x3", classroomId: "c1", title: "Old quiz", dueAt: "2026-10-27T08:00:00.000Z", status: "inactive" },
+      { id: "x4", classroomId: "other", title: "Not my quiz", dueAt: "2026-10-28T08:00:00.000Z", status: "active" },
+      { id: "x5", classroomId: "c1", title: "Undated quiz", status: "active" },
+    ],
+    activities: [
+      { id: "a1", moduleId: "m1", title: "Lab", dueAt: "2026-10-24T08:00:00.000Z" },
+      { id: "a2", moduleId: "m2", title: "Not my lab", dueAt: "2026-10-24T09:00:00.000Z" },
+    ],
+  } as unknown as RoleStore;
+  const rooms = [{ id: "c1", subjectId: "", instructorId: "", section: "A", status: "active" }];
+
+  it("lists school dates and the published, dated work of these classes, earliest first", () => {
+    const entries = calendarEntries(store, rooms, events);
+    expect(entries.map((item) => item.id)).toEqual(["e0", "a1", "x1", "e1"]);
+    expect(entries[1]).toMatchObject({ kind: "deadline", category: "Assignment", classroomId: "c1" });
+    expect(entries[2]).toMatchObject({ kind: "deadline", category: "Assessment", classroomId: "c1" });
+    expect(entries[3]).toMatchObject({ kind: "event", category: "Term date" });
+    expect(entries[3]?.classroomId).toBeUndefined();
+  });
+
+  it("has no deadlines without classes", () => {
+    expect(calendarEntries(store, [], events).map((item) => item.kind)).toEqual(["event", "event"]);
   });
 });

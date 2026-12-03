@@ -22,14 +22,13 @@ async function check(page: Page) {
 const tab = (page: Page, name: RegExp) => page.getByRole("tablist", { name: "Classroom sections" }).getByRole("tab", { name });
 
 test.describe("Rebuilt Instructor screens: zero axe violations, text ≥14px", () => {
-  test("Overview, News, Classes, and Gradebook @all", async ({ page }) => {
+  test("Overview, Calendar, Classes, and Gradebook @all", async ({ page }) => {
   test.slow(); // many page loads, each with a full axe scan (L-030)
     await useNewInstructorUi(page);
+    // Teacher announcements are on the Overview (D-090).
+    await expect(page.getByRole("heading", { name: /^Teacher announcements/ })).toBeVisible();
     await check(page);
-    await page.getByRole("button", { name: "News & announcements" }).click();
-    await expect(page.getByRole("heading", { name: "Teacher announcements" })).toBeVisible();
-    await check(page);
-    for (const path of ["/instructor/classes", "/instructor/gradebook"]) {
+    for (const path of ["/instructor/calendar", "/instructor/classes", "/instructor/gradebook"]) {
       await page.goto(path);
       await check(page);
     }
@@ -58,7 +57,7 @@ test("no rebuilt Instructor page scrolls sideways at 320px @mobile", async ({ pa
   test.slow(); // many page loads, each with a full axe scan (L-030)
   await useNewInstructorUi(page);
   await page.setViewportSize({ width: 320, height: 640 });
-  for (const path of ["/instructor", "/instructor/classes", "/instructor/gradebook", ...TABS.map((query) => `${CLASS}${query}`), `${CLASS}?tab=Create+content&create=exam`]) {
+  for (const path of ["/instructor", "/instructor/calendar", "/instructor/classes", "/instructor/gradebook", ...TABS.map((query) => `${CLASS}${query}`), `${CLASS}?tab=Create+content&create=exam`]) {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);

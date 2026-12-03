@@ -74,6 +74,9 @@ export const ASSIGNMENT_TABS = ["details", "hand-in", "dates"] as const;
 export type AssignmentTab = (typeof ASSIGNMENT_TABS)[number];
 export const isAssignmentTab = (value: unknown): value is AssignmentTab => ASSIGNMENT_TABS.includes(value as AssignmentTab);
 
+/** A month as the calendar's `?month=` value: "2026-12". */
+export const monthParam = (month: Date) => `${month.getFullYear()}-${String(month.getMonth() + 1).padStart(2, "0")}`;
+
 export const instructorPaths = {
   overview: "/instructor",
   classes: (year?: number | "all") => (year && year !== "all" ? `/instructor/classes?year=${year}` : "/instructor/classes"),
@@ -134,6 +137,8 @@ export const instructorPaths = {
   meeting: (classId: string, id: number | string) => `/instructor/meet/${encodeURIComponent(classId)}/${encodeURIComponent(String(id))}`,
   /** A meeting's own page in the class: attendance and the saved chat (D-072, Phase 3). */
   meetingDetails: (classId: string, id: number | string) => `/instructor/classes/${encodeURIComponent(classId)}/meetings/${encodeURIComponent(String(id))}`,
+  /** The academic calendar (D-088): a whole month of school dates and class deadlines (`?month=YYYY-MM`). */
+  calendar: (month?: Date) => (month ? `/instructor/calendar?month=${monthParam(month)}` : "/instructor/calendar"),
   questionSets: "/instructor/question-sets",
   questionSet: (id: number) => `/instructor/question-sets/${id}`,
   /**

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CLASS_TABS, instructorPaths, placeOf, sectionFromSlug, sectionSlug } from "./paths";
+import { CLASS_TABS, instructorPaths, monthParam, placeOf, sectionFromSlug, sectionSlug } from "./paths";
 
 describe("class page places (D-084)", () => {
   it("lands every tab name from before on its new section and view", () => {
@@ -38,5 +38,13 @@ describe("class page places (D-084)", () => {
     expect(sectionSlug("To review")).toBe("to-review");
     expect(sectionFromSlug("to-review")).toBe("To review");
     expect(sectionFromSlug("unknown")).toBe("Stream");
+  });
+});
+
+describe("calendar path (D-088)", () => {
+  it("writes the month as YYYY-MM, and no month for the current one", () => {
+    expect(instructorPaths.calendar()).toBe("/instructor/calendar");
+    expect(instructorPaths.calendar(new Date(2026, 0, 15))).toBe("/instructor/calendar?month=2026-01");
+    expect(monthParam(new Date(2026, 11, 1))).toBe("2026-12");
   });
 });

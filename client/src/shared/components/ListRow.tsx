@@ -50,9 +50,12 @@ export function ListRow({ lead, title, meta, trail, below, onOpen, chevron = Boo
   );
 }
 
-/** The list that holds `ListRow`s: rows split by a 1px rule. */
-export function RowList({ label, className, children }: { label?: string; className?: string; children: ReactNode }) {
-  return <ul aria-label={label} className={cn("m-0 flex list-none flex-col divide-y divide-line p-0", className)}>{children}</ul>;
+/**
+ * The list that holds `ListRow`s: rows split by a 1px rule. A read-only list that scrolls needs
+ * `tabIndex={0}` and a `label`, so the keyboard can scroll it (axe scrollable-region-focusable).
+ */
+export function RowList({ label, className, tabIndex, children }: { label?: string; className?: string; tabIndex?: number; children: ReactNode }) {
+  return <ul aria-label={label} tabIndex={tabIndex} className={cn("m-0 flex list-none flex-col divide-y divide-line p-0", className)}>{children}</ul>;
 }
 
 /** A 40px tinted square holding an icon: the lead for tasks and activity rows. */

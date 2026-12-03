@@ -35,7 +35,8 @@ test.describe("Instructor · review entry points (F)", () => {
 });
 
 test.describe("Instructor · class content (B, C, D, E)", () => {
-  test("NEWS → B1: a teacher announcement opens its class Announcements tab", async ({ page }) => {
+  // D-090: teacher announcements are on the Overview, beside the Review queue (there is no News view).
+  test("NEWS → B1: a teacher announcement on the Overview opens its class Announcements tab", async ({ page }) => {
     await openClass(page);
     await openClassTab(page, "Announcements");
     await page.getByRole("main").getByRole("button", { name: /New announcement|Post announcement|\+ Create/ }).first().click();
@@ -44,8 +45,7 @@ test.describe("Instructor · class content (B, C, D, E)", () => {
     await page.getByRole("button", { name: "Post announcement" }).click();
 
     await page.getByRole("banner").getByRole("button", { name: "Workspace" }).click();
-    await page.getByRole("group", { name: "Dashboard content" }).getByRole("button", { name: "News & announcements" }).click();
-    await page.getByRole("main").getByRole("button", { name: /Quiz moved to Monday/ }).click();
+    await page.getByRole("region", { name: /^Teacher announcements/ }).getByRole("button", { name: /Quiz moved to Monday/ }).click();
     await expect(classSectionTab(page, "Stream")).toHaveAttribute("aria-selected", "true");
     await expect(page.getByRole("main").getByText("Quiz moved to Monday")).toBeVisible();
   });
