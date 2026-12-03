@@ -70,10 +70,11 @@ Student: every ✔ row passed unchanged on the rebuilt UI before cutover (Phase 
 
 | Node | Journey | Spec | Status |
 | --- | --- | --- | --- |
-| HOME, OVERVIEW | Overview (greeting h1, D-066); Overview ↔ News | ✔ `instructor-flow` | ✅ |
+| HOME, DASH | Overview (greeting h1, D-066); no News view, teacher and school announcements on the Overview (D-090); fits 1440×900, two totals (D-088) | ✔ `instructor-flow` | ✅ |
+| CAL | Overview lists upcoming school events → Calendar page (month grid, month navigation, deadline → class Classwork); sidebar Calendar (D-088) | ✔ `instructor-flow` CAL | ✅ |
 | CHOOSE | Switch demo instructor | ✔ `instructor-flow` CHOOSE | ✅ |
 | EMPTY | No classrooms → message + Admin link; My classes shows its picture (D-085) | ✔ `empty-illustrations` Instructor My classes | ✅ |
-| NEWS → B1 | Select a teacher announcement → class Announcements | ✔ `instructor-more` | ✅ |
+| DASH → B1 | Select a teacher announcement on the Overview → class Announcements (D-090) | ✔ `instructor-more` | ✅ |
 | TOOLS | Search → class, notifications (empty state), breadcrumb → Overview | ✔ `shell` TOOLS | ✅ |
 | TOOLS | Notification → pending review | ✔ `instructor-more` | ✅ |
 | F | "Review student work" → review queue | ✔ `instructor-more` | ✅ |

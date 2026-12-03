@@ -1428,3 +1428,62 @@ Follows D-082. A graded, handed-in assignment showed its score twice: in the sta
   region's progress bar "Score S out of N points":
   - `close-activities` CLOSE → CLOSED, in #107.
   - `instructor-flow` E → I → F → J, in the integration PR. #107's CI failed on it.
+
+### D-088 · Instructor Overview fits one screen; the Academic calendar is its own page
+`2026-12-03` · saheejuu2 · scope: instructor · confidence: medium
+Amends D-066 for the Instructor dashboard. The Overview scrolled (about 1190px at 1440×900), its
+four totals took two rows, and its calendar panel held a month grid and a list.
+- **Layout (container `@4xl`+):** Review queue 4 | Summary 8, then three equal columns:
+  Classes in progress | Meetings (when there are any) above Needs your review | Academic calendar.
+  The grid is capped at the screen (`max-h-[max(28rem,calc(100dvh-14rem))]`, rows
+  `auto minmax(0,1fr)`): the panels keep their own height when they fit, and when they don't, their
+  lists scroll inside the panel instead of the page. Below `@4xl` it is one column and the page
+  scrolls as before.
+- **Totals:** two, Awaiting review and Active assessments, in one row, with
+  `SummaryStrip size="compact"` (the icon beside the number from 12rem, less padding, the same text
+  sizes; one short line per cell since D-090) and a short label for small phones. "Students reached" and "Assigned classrooms" are gone
+  (user request): the class cards show each class and its students, and the heading's date line
+  shows the term.
+- **Calendar:** the Overview lists the next six dates (school dates and class deadlines,
+  `calendarEntries`) and its one link is **Calendar** (was Announcements; News is still the switch
+  in the heading). The **Calendar** page (`/instructor/calendar?month=YYYY-MM`, a sidebar item
+  after Overview) shows a whole month beside that month's list; deadlines open their class's
+  Classwork, school dates are read-only. News's "View calendar" opens it too.
+- **Journeys added:** `instructor-flow` OVERVIEW fits 1440×900 and CAL; `instructor-new` checks the
+  Calendar page with axe and at 320px.
+
+### D-089 · The instructor's class lists are cards only
+`2026-12-03` · saheejuu2 (user request) · scope: instructor · confidence: medium
+Amends D-024 for the Instructor. Classes in progress on the Overview and the My classes page no
+longer have the "Class list view" switch: classes are always cards (`InstructorClassList` has no
+`view`). On the Overview the panel's one action is All classrooms (removed in D-090), which also gives the capped
+panel more room for cards (D-088). The Student keeps its switch, so `ViewToggle`, `ClassTable`, and
+the `tmcc-classes-view` preference stay; the Instructor no longer reads that preference.
+- **Journey changed:** `class-view` "instructor: My classes switches to a table and back" is now
+  "instructor: classes are cards only, with no table switch", which checks both pages have
+  cards, no switch, and no table.
+
+### D-090 · Instructor dashboard: no News view; announcements on the Overview, compact top row
+`2026-12-03` · saheejuu2 (user request) · scope: instructor · confidence: medium
+Amends D-088 and the Instructor's half of D-066's Overview ↔ News switch.
+- **No News view.** The "Dashboard content" switch and the News & announcements view (featured
+  carousel, teacher list, school list) are gone; the heading keeps only the demo instructor picker.
+- **Teacher announcements** sit beside the Review queue: the five latest active class
+  announcements, each opening its class's Announcements in Stream. The panel fills the row's
+  height without setting it (`@4xl:h-0 @4xl:min-h-full`) and scrolls inside, so many
+  announcements never make the top row taller.
+- **Compact top row:** Review queue 4 | Teacher announcements 5 | Summary 3. The Review queue and
+  announcements use `p-4` and small gaps, and announcement rows `py-2` with the day only ("Oct 23").
+  The two totals are stacked, and `SummaryStrip size="compact"` makes each one short line: the
+  icon, the label with its note at the top, and the number centered on the right (first in the
+  DOM, so the name still starts with it), so the card has no blank space. The row is about 140px at
+  1440×900 (was 227px).
+- **Classes in progress** has no "All classrooms" link; My classes is reached from a class page's
+  breadcrumb.
+- **Academic calendar** is subtitled "School announcements" and lists the next six school events
+  only. Class deadlines are on the Calendar page (D-088).
+- **Journeys changed:** `instructor-flow` HOME → OVERVIEW now checks both announcement lists and
+  that there is no view switch; `instructor-more` NEWS → B1 opens the announcement from the
+  Overview; `instructor-new` scans the Overview (with its announcements) instead of a News view;
+  `instructor-flow` CAL finds the "School announcements" list; `class-view` (instructor) checks the
+  panel has no All classrooms link and opens My classes by its URL.

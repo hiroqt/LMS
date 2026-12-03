@@ -16,16 +16,12 @@ flowchart TD
     ASSIGNED -->|No| EMPTY[Show no-classrooms message and Open Admin link]
     EMPTY -->|My classes dropdown is still available| NEWCLASS
     ASSIGNED -->|Yes| HOME[Overview: greeting, review queue, classes]
-    HOME --> OVERVIEW{Choose dashboard view}
-    OVERVIEW -->|Overview| DASH[Review counts, assigned class cards, review previews, and current-month calendar]
-    OVERVIEW -->|News & announcements| NEWS[Featured upcoming school notice, class notices, and school event list]
-    DASH -->|Select a class card or All classrooms| A1((A))
+    HOME --> DASH[One screen: review queue, teacher announcements, review counts, class cards, review previews, and upcoming school events]
+    DASH -->|Select a class card| A1((A))
     DASH -->|Review student work / open review queue| F1((F))
-    DASH -->|Academic date markers| CAL[View current-month dates; markers are informational]
-    CAL -->|View announcements| NEWS
-    NEWS -->|Select a teacher announcement| B1((B))
-    NEWS -->|View calendar| HOME
-    NEWS -->|Carousel controls| NEWS
+    DASH -->|Calendar| CAL[Calendar page: a whole month and its dates; change month]
+    CAL -->|Select a class deadline| A5((A))
+    DASH -->|Select a teacher announcement| B1((B))
 
     IDENT --> TOOLS[Shared top bar: search, notifications, breadcrumbs, role switch]
     TOOLS -->|Search class result| A2((A))
@@ -34,7 +30,8 @@ flowchart TD
     TOOLS -->|Breadcrumb home| HOME
     TOOLS -->|Switch role| ROLE[Open Student, Instructor, or Admin workspace]
 
-    IDENT --> SIDEBAR[Sidebar: Overview, Gradebook, Question sets, expandable My classes]
+    IDENT --> SIDEBAR[Sidebar: Overview, Calendar, Gradebook, Question sets, expandable My classes]
+    SIDEBAR -->|Calendar| CAL
     SIDEBAR -->|Choose existing class| A3((A))
     ISMS[ISMS classes and class lists, read through the LMS API] --> K1((K))
     SIDEBAR -->|Gradebook| G1((G))
@@ -42,6 +39,7 @@ flowchart TD
     A1 --> A4((A))
     A2 --> A4
     A3 --> A4
+    A5 --> A4
     A4 --> PICK[Choose a class; filter by All years or available year levels]
     PICK --> CLASS[Open class; choose among visible class tabs]
     K1 --> K2((K))
@@ -80,7 +78,7 @@ flowchart TD
     COMPOSE -->|Post announcement| POSTED[Save class, instructor, timestamp, and active status]
     POSTED --> B3((B))
     B3 -->|Student-facing result| STUDENTNOTICE[Notice appears in connected Student class Stream]
-    B3 -->|Instructor-facing result| NEWSNOTICE[Notice appears in instructor News & announcements]
+    B3 -->|Instructor-facing result| NEWSNOTICE[Notice appears in Teacher announcements on the instructor Overview]
     NEWSNOTICE -->|Select notice| B1
 
     C1 --> C3((C))
@@ -177,8 +175,8 @@ flowchart TD
 ## Code-based details
 
 - **Initial state:** the page chooses the first active instructor by default. When several are active, a selector lets the demo user switch instructors. Active classrooms are filtered by the selected instructor. With no active classrooms, the normal dashboard is replaced by a no-classrooms message and an Admin link; there is no Create class action; classes are assigned in ISMS.
-- **Overview:** the dashboard shows assigned classroom, awaiting review, active assessment, and active enrollment counts. Class cards show student and coursework counts. Year filters are **All years** plus year levels present in that instructor's assigned classrooms. The review panel previews at most three submissions. The calendar is a static current-month grid that marks academic events and class deadlines; dates are not links. Its **View announcements** control switches to News.
-- **News & announcements:** the featured school announcement carousel can be changed with its controls. The teacher list includes active class announcements; selecting one opens that class's Announcements tab. The school event list shows up to six upcoming entries. **View calendar** returns to the Overview calendar.
+- **Overview:** on a wide screen the whole dashboard fits without scrolling; a panel whose list is longer scrolls inside itself (D-088). There is one view; the News & announcements view was removed (D-090). Beside the Review queue, **Teacher announcements** lists the five latest active class announcements; selecting one opens that class's Announcements in Stream. It shows awaiting review and active assessment counts. Class cards show student and coursework counts. Year filters are **All years** plus year levels present in that instructor's assigned classrooms. The review panel previews at most three submissions. The Academic calendar panel, subtitled **School announcements**, lists the next six school events; they are not links. Its **Calendar** control opens the Calendar page, which also has class deadlines.
+- **Calendar:** a month grid of academic dates and class deadlines beside that month's list, opened from the sidebar, the Overview, or News (`/instructor/calendar?month=YYYY-MM`). Previous month, Next month, and This month change the month. A class deadline opens that class's Classwork; academic dates are informational.
 - **Shared top bar:** search matches up to six displayed results from assigned classes, instructor materials, and assessments. A class result selects that class and opens Stream. A material or assessment result only changes to the Classes view; it does not open the specific result. Notifications contain up to five pending submissions and open the selected review. Breadcrumb home returns to Overview; the role switch navigates to Student, Instructor, or Admin.
 - **Classes:** year-level filters are also available on the Classes page, which shows a chooser for the visible classrooms. The class header includes the subject, section, term, enrolled count, and enrollment code. Stream shows a static welcome post, up to three work updates, up to two material updates, up to four upcoming due items, and the About panel. Stream links into Classwork, Materials, or Create content.
 - **Class sections (D-084):** a class page has six sections: Stream (announcements and the form to post one), Classwork (Coursework, Materials, and Modules views), To review (with its count), People (Class list and Attendance views), Meetings, and Reports, plus a **Create** menu (Material, Assignment, Assessment, Announcement, Manage rubrics). Where the tabs don't fit, a **Go to** menu lists the sections. The header is one compact card: path, code, section, and term; the title beside Start meeting; and students, coursework, and to review on one line. Links to the old tab names land on their new place.
