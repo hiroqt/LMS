@@ -33,7 +33,12 @@ export function Field({ label, hint, error, required = false, className, childre
   const describedBy = [hintId, errorId].filter(Boolean).join(" ") || undefined;
   return (
     <FieldContext.Provider value={{ id, describedBy, invalid: Boolean(error), required }}>
-      <div className={cn("flex flex-col gap-1.5 font-sans", className)}>
+      {/*
+        The box sits at the bottom of the field (mt-auto), so fields side by side in a row line up
+        even when only some have a hint or their hints wrap differently (L-126). A field on its own
+        has no extra height, so nothing moves.
+      */}
+      <div className={cn("flex flex-col gap-1.5 font-sans [&>input]:mt-auto [&>select]:mt-auto [&>textarea]:mt-auto", className)}>
         <label htmlFor={id} className="text-body font-medium text-ink">
           {label}
           {/* The control's required attribute is announced, so the asterisk is visual only. */}
