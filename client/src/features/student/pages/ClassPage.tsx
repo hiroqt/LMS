@@ -15,7 +15,7 @@ import { ClassMaterials, MaterialRows } from "../components/MaterialList";
 import { SectionHeading } from "../../../shared/components/SectionHeading";
 import { CourseHeader } from "../../../shared/components/CourseHeader";
 import { termStatus } from "../../../shared/lib/term";
-import { toneFor } from "../../../shared/lib/tones";
+import { fillFor, toneFor } from "../../../shared/lib/tones";
 import { courseCode } from "../api/catalog";
 import { useWorkspace } from "../hooks/useWorkspace";
 import { useStudentSession } from "../hooks/useStudentSession";
@@ -40,11 +40,10 @@ function Stream({ course, catalog, completed, now, onTab }: { course: Course; ca
             </Card>
           ))
         ) : (
+          // A plain empty state, not a sample post signed by the teacher (D-091).
           <Card className="flex flex-col gap-2 p-5">
-            <p className="m-0 text-body text-muted">{course.teacher} · Posted an announcement</p>
-            <h2 className="m-0 font-sans text-section font-semibold">Welcome to another week of learning!</h2>
-            <p className="m-0 text-body">We’re building on what we learned last week. Check the classwork tab for this week’s activities and take a look at the study notes before our next class.</p>
-            <Button variant="ghost" className="self-start" onClick={() => onTab("Classwork")}>Explore this week’s work<ArrowRight aria-hidden className="size-4" /></Button>
+            <p className="m-0 text-body text-muted">No announcements in this class yet. When {course.teacher} posts one, it appears here.</p>
+            <Button variant="ghost" className="self-start" onClick={() => onTab("Classwork")}>Open Classwork<ArrowRight aria-hidden className="size-4" /></Button>
           </Card>
         )}
         {resource && (
@@ -287,6 +286,8 @@ export default function ClassPage() {
         term={term}
         title={course.name}
         subject={course.subject}
+        // The class's own color, the same as its tiles and icons (D-093).
+        fill={fillFor(index)}
         breadcrumbLabel="My classes"
         onBreadcrumb={() => navigate(studentPaths.classes)}
         facts={[
