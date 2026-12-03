@@ -1428,3 +1428,80 @@ Follows D-082. A graded, handed-in assignment showed its score twice: in the sta
   region's progress bar "Score S out of N points":
   - `close-activities` CLOSE → CLOSED, in #107.
   - `instructor-flow` E → I → F → J, in the integration PR. #107's CI failed on it.
+
+### D-091 · Student dashboard: Announcements is teacher posts only; no sample posts
+`2026-12-03` · saheejuu2 (user request) · scope: student · confidence: high
+With no teacher posts, the dashboard's Announcements card said "No announcements yet." while News &
+Announcements showed a card signed by the first class's teacher. That card was a placeholder, so the
+two pages looked like they disagreed.
+- **Card:** the three latest teacher announcements only; empty, it says "No teacher announcements
+  yet." It no longer adds featured school news: school dates are in the Academic Calendar tile beside
+  it, and all school news stays on News & Announcements (carousel and "School announcements"), which
+  is unchanged.
+- **No sample posts:** with no announcements, News' Teacher announcements and a class's Stream say so
+  in a plain line instead of a made-up post with a teacher's name and title (C-016: copy states facts).
+  The Stream keeps one link, "Open Classwork".
+- Spec: `student-new` "Announcements card" (empty card with no school items, News keeps its school
+  dates, then a new teacher post in both). No journey changed.
+
+### D-092 · Student dashboard: Tasks over My Classes beside the calendar, fits one screen
+`2026-12-03` · saheejuu2 (user request) · scope: student · confidence: medium
+Amends D-071's lower rows. The dashboard was 1144px tall at 1440×900 because My Classes had its own
+full-width row under Tasks 7 | Calendar 5.
+- **Layout (from `@4xl`):** Tasks & Assessments 7 over My Classes 7, with the Academic Calendar 5
+  spanning both (`@4xl:row-span-2`). DOM order is unchanged (tasks, calendar, classes), so phones
+  still stack next due, announcements, tasks, calendar, classes.
+- **Heights:** the calendar is a fixed `@4xl:h-100` (25rem); Tasks and My Classes take no height of
+  their own (`@4xl:h-0 @4xl:min-h-full`), so the grid splits the calendar's height into two equal
+  halves. Tasks' "Due soon" list and the calendar's "Upcoming dates" list scroll inside their tile
+  and take keyboard focus. The calendar no longer sizes to its content (D-071's `self-start`).
+- **Compact tiles:** the three use `gap-2 p-4` (not the panel's `sm:p-5`, `gap-3`). The
+  dashboard class tile puts its icon beside one line each of name, section, and code with next
+  class (truncated; the full text is in the button's name), so a tile is about 106px tall. My
+  Classes stays one row that scrolls sideways (`CardRow`).
+- **Result:** no page scroll at 1440×900 or 1920×1080, on the seed day (Next due with an assessment)
+  and with nothing due. At 1280×720 the page still scrolls (about 185px), since the heading and top
+  row take most of that height. On the seed day the Tasks list shows part of one row and the
+  rest scroll inside the tile.
+- **Journeys changed:** `class-view` "the page fills the area…" now finds My Classes under Tasks,
+  beside the calendar; "announcements sit beside Next due…" checks the two equal halves, the
+  calendar ending level with My Classes, and no page scroll at 1440×900; "the status buttons…"
+  compares Tasks with My Classes instead of the calendar, and the filled buttons are over 80px
+  (was 120px).
+
+### D-093 · Student class header in its class's color
+`2026-12-03` · saheejuu2 (user request) · scope: student · confidence: high
+The student's class page header (`CourseHeader`, full layout) is filled with the class's own soft
+color instead of white: `fillFor(index)` in `shared/lib/tones.ts`, the background half of
+`toneFor`, so a class has the same color on its dashboard tile, its icons, and its page.
+- **One flat color.** A blended background was asked for first; the user chose a flat tint to keep C-019
+  and D-037 (and `npm run style:check`) as they are.
+- Text keeps its colors (ink, muted, the primary-700 breadcrumb link); the course code chip uses its
+  `onColor` look so it doesn't vanish on the green fill. `tokens.test.ts` checks every text color and
+  the focus ring on all four fills.
+- The Instructor's compact class header stays white.
+
+### D-094 · Student My classes: cards only, each with every fact the table had
+`2026-12-03` · saheejuu2 (user request) · scope: student · confidence: high
+Supersedes the Student half of D-024's cards-or-table switch. The Instructor keeps its switch.
+- **No table view.** The Student's My classes has no "Class list view" switch and no table, and
+  `ClassList` no longer takes a `view`. `ViewToggle`, `ClassTable`, and `useClassView` stay, since
+  the Instructor's class lists still use them; once nothing does, delete them.
+- **Complete cards.** The table's columns were Code, Section, Instructor, Room, and Next class; the
+  card had the code, section, and next class, and now also the instructor and room, each with a
+  decorative icon and an `sr-only` label ("Instructor: ", "Room: ") so the card's accessible name
+  says what each fact is. The dashboard's compact tiles (D-092) are unchanged.
+- **Journey changed:** `class-view` "student: My classes switches to a table, and a row opens its
+  class" is now "student: My classes is cards only, each with its code, section, instructor, room,
+  and next class", which checks there is no switch or table, reads the card's name, and opens the
+  class from the card.
+
+### D-095 · Student dashboard: class tiles are neutral; only the icon has the class color
+`2026-12-03` · saheejuu2 (user request) · scope: student · confidence: high
+Amends D-071 and D-092's class tile, and C-018's "flat tinted tiles for collections" for this page.
+The Tasks & Assessments status buttons are already yellow, red, and green, and four tinted class
+tiles under them made the page too colorful.
+- The dashboard class tile (`ClassCard` with `tile`) is `bg-canvas` like the Announcements rows,
+  with ink title and muted details. Only the subject icon square keeps the class color
+  (`toneFor(index)`), the same as on My classes and the class header (D-093).
+- Size and layout are unchanged (D-092). No journey changed.

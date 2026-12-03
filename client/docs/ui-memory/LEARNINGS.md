@@ -1011,3 +1011,16 @@ fresh `E2E_PORT` and `E2E_API_PORT` before blaming the change.
   `page.route` never sees those requests. The stub worked on My classes, then the Overview showed
   the real class on iPhone only. A spec that stubs the API across page loads needs
   `test.use({ serviceWorkers: "block" })`; run it once with `E2E_PREVIEW=1` on `iphone-webkit`.
+
+### L-127 · A placeholder dressed as a post reads as real data
+`2026-12-03` · saheejuu2 (D-091) · scope: student, copy · confidence: high
+Student News and the class Stream showed "Welcome to another week of learning!" under a real
+teacher's name when a class had no announcements, so a person reported the dashboard as missing an
+announcement that never existed. Make an empty state look empty: no names, titles or dates that a
+real record would have.
+
+### L-128 · The style guard matches its banned words in comments too
+`2026-12-03` · saheejuu2 (D-093) · scope: tooling · confidence: high
+A doc comment saying the class header is "never a" g-word failed `npm run style:check`: the guard
+tests each line with a plain pattern, comments included. Describe what the code does ("one flat
+tint") instead of naming the banned decoration.
