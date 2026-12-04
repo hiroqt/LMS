@@ -42,7 +42,7 @@ import { focusTarget } from "../components/questionEditor/focus";
 import { useEditRevision } from "../hooks/useEditRevision";
 import { useGuardedNavigate } from "../hooks/useGuardedNavigate";
 import { useInstructorWorkspace } from "../hooks/useInstructorWorkspace";
-import { useModuleOrigin } from "../hooks/useModuleOrigin";
+import { originModuleId, useModuleOrigin } from "../hooks/useModuleOrigin";
 import { useUnsavedChanges } from "../hooks/useUnsavedChanges";
 import { ASSIGNMENT_TABS, instructorPaths, isAssignmentTab, type AssignmentTab } from "../paths";
 import { AssignmentSummary, type AssignmentAction, type BuilderMode } from "./assignment/AssignmentSummary";
@@ -136,7 +136,9 @@ function Builder({ room, start, onCreated }: { room: Classroom; start?: BuilderS
 
   const [id, setId] = useState<number | null>(start?.id ?? null);
   const mode: BuilderMode = start?.mode ?? "draft";
-  const [form, setForm] = useState<AssignmentForm>(() => start?.form ?? defaultForm(modules[0]?.id ?? ""));
+  // Added from a module page, it starts in that module (D-096).
+  const fromModule = originModuleId(originState);
+  const [form, setForm] = useState<AssignmentForm>(() => start?.form ?? defaultForm(modules.find((item) => item.id === fromModule)?.id ?? modules[0]?.id ?? ""));
   const [errors, setErrors] = useState<AssignmentErrors>({});
   const [saving, setSaving] = useState<AssignmentAction | null>(null);
   const [status, setStatus] = useState(start ? (start.mode === "draft" ? "Draft saved." : "") : "");

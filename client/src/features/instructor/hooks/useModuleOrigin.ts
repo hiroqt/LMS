@@ -9,6 +9,9 @@ export interface ModuleOrigin {
 /** Router state attached when navigating from inside an instructor module page. */
 export const moduleOriginState = (module: ModuleOrigin) => ({ fromModule: { id: module.id, title: module.title } });
 
+/** The module a page was opened from, if any: where new content starts (D-096). */
+export const originModuleId = (state: unknown): string | undefined => (state as { fromModule?: ModuleOrigin } | null)?.fromModule?.id;
+
 /** Resolves BackLink label and target path, returning to the origin module when opened from one. */
 export function useModuleOrigin(classId: string, fallbackLabel: string, fallbackPath: string) {
   const location = useLocation();

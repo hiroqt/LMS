@@ -34,7 +34,7 @@ import { ImportDialog } from "../components/questionEditor/ImportDialog";
 import type { QuestionEditorHandle } from "../components/questionEditor/QuestionEditor";
 import { useGuardedNavigate } from "../hooks/useGuardedNavigate";
 import { useInstructorWorkspace } from "../hooks/useInstructorWorkspace";
-import { useModuleOrigin } from "../hooks/useModuleOrigin";
+import { originModuleId, useModuleOrigin } from "../hooks/useModuleOrigin";
 import { useEditRevision } from "../hooks/useEditRevision";
 import { useUnsavedChanges } from "../hooks/useUnsavedChanges";
 import { BUILDER_TABS, instructorPaths, isBuilderTab, type BuilderTab } from "../paths";
@@ -150,7 +150,9 @@ function Builder({ room, start, onCreated }: { room: Classroom; start?: BuilderS
   const modules = moduleChoices(classContent(store, room.id).modules);
 
   const [examId, setExamId] = useState<number | null>(start?.examId ?? null);
-  const [settings, setSettings] = useState<AssessmentSettings>(() => start?.settings ?? defaultSettings(modules[0]?.id ?? ""));
+  // Added from a module page, it starts in that module (D-096).
+  const fromModule = originModuleId(originState);
+  const [settings, setSettings] = useState<AssessmentSettings>(() => start?.settings ?? defaultSettings(modules.find((item) => item.id === fromModule)?.id ?? modules[0]?.id ?? ""));
   const [source, setSource] = useState<QuestionSource>(start?.source ?? "write");
   const [sections, setSections] = useState<DraftSection[]>(() => start?.sections ?? [blankSection()]);
   const [ownSet, setOwnSet] = useState<{ id: number | null; title: string | null }>({ id: start?.ownSetId ?? null, title: start?.ownSetTitle ?? null });

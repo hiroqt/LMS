@@ -49,7 +49,8 @@ export default function MaterialPage() {
   const previewSupport = usePreviewSupport({ id: instructor.id, role: "instructor" }, missingPreview);
   const [making, setMaking] = useState(false);
   if (!room || !content) return <Navigate to={instructorPaths.classes()} replace />;
-  if (!material) return <Navigate to={instructorPaths.classPage(room.id, "Modules")} replace />;
+  // Also where a deleted material goes: its module when it was opened from one (D-096).
+  if (!material) return <Navigate to={backPath} replace />;
 
   const viewer: Viewer = { id: instructor.id, role: "instructor" };
   const subject = subjectOf(store, room);
