@@ -76,31 +76,32 @@ Student: every ✔ row passed unchanged on the rebuilt UI before cutover (Phase 
 | EMPTY | No classrooms → message + Admin link; My classes shows its picture (D-085) | ✔ `empty-illustrations` Instructor My classes | ✅ |
 | DASH → B1 | Select a teacher announcement on the Overview → class Announcements (D-090) | ✔ `instructor-more` | ✅ |
 | TOOLS | Search → class, notifications (empty state), breadcrumb → Overview | ✔ `shell` TOOLS | ✅ |
-| TOOLS | Notification → pending review | ✔ `instructor-more` | ✅ |
+| TOOLS | Notification → the submission on its grading page (D-096) | ✔ `instructor-more` | ✅ |
 | F | "Review student work" → review queue | ✔ `instructor-more` | ✅ |
 | ROLE | Switch role through Log out and sign-in (URL, title, Back; D-080) | ✔ `routing` | ✅ |
 | A, PICK | Sidebar class; year filter | ✔ `instructor-flow` / `shell` PICK | ✅ |
-| TABS | The six class sections, Classwork's views (Coursework, Materials, Modules), People's Attendance, and the Create menu are reachable (D-084; was eleven tabs) | ✔ `instructor-flow` A → TABS | ✅ |
+| TABS | The six class sections, Classwork's views (Coursework, Modules; D-096), People's Attendance, and the Create menu (Material, Assignment, Assessment, Announcement) are reachable (D-084; was eleven tabs) | ✔ `instructor-flow` A → TABS | ✅ |
 | PEOPLE | Roster search | ✔ `instructor-flow` People | ✅ |
 | AT | Attendance tab: month, school days, days present, live %, field errors, Save (D-035) | ✔ `attendance` AT → CL-AT | ✅ |
 | MT | Meetings tab: Schedule a meeting (title, time) → upcoming list → Delete, confirmed; Start meeting → full-screen meeting page in the same tab → pre-join (mic on) → Join now → a student joins (D-072) | ✔ `meetings` MT → CL-MT | ✅ |
-| CLOSE | Classwork "N of M graded", Close refused with the ungraded list, Reopen (D-036) | ✔ `close-activities` CLOSE → CLOSED | ✅ |
-| NHI | Submissions: grade a student who handed in nothing; Give 0 to everyone who didn't hand in (D-036) | ✔ `close-activities` CLOSE → CLOSED | ✅ |
+| CLOSE | Classwork "N of M graded"; the row's grading page: Close refused with the ungraded list in a dialog, Reopen (D-036, D-096) | ✔ `close-activities` CLOSE → CLOSED | ✅ |
+| NHI | Grading page › Manual grading: grade a student who handed in nothing; Give 0 to everyone who didn't hand in; excused students left out (D-036, D-096) | ✔ `close-activities` CLOSE → CLOSED, `assignment-grading-more` | ✅ |
 | B | Post announcement → class + Student Stream | ✔ `instructor-flow` B | ✅ |
 | B: Post to | Tick several current classes (this one first, Select all, Clear); one copy each, all or none (D-078) | ✔ Vitest `AnnouncementsTab.test.tsx`, server `ContentTests` (every demo instructor has one class, so no browser journey) | ✅ |
 | COMPOSE | Title ≤120 / message ≤1,200 validation; Cancel | ✔ `instructor-more` | ✅ |
 | K | Classes come from ISMS: no Create class; ISMS class opens with its class list and accepts LMS work (D-031) | ✔ `instructor-flow` K, `instructor-isms` (API mocked) | ✅ |
-| E: material | Material form → Materials list | ✔ `instructor-more` | ✅ |
-| C | Archive and restore a material | ✔ `instructor-more` | ✅ |
-| COMMENTS | Read class and private comments on a material (its page) or coursework (Classwork's Comments); reply privately to one student (D-075) | ✔ `discussion` | ✅ |
-| E: material file | Material form with a file → upload with progress → Materials list with the real type and size; a file the server refuses keeps the form and shows why; an Office file with no converter is saved without a preview (D-067) | ✔ `materials` | ✅ |
+| E: material | Create › Material → New material page → its module (D-096) | ✔ `instructor-more` | ✅ |
+| E: from a module | A module page's Add material, assignment, or assessment starts in that module; Back returns to it (D-096) | ✔ `submodules` | ✅ |
+| C | Archive and restore a material, on its page through its module (D-096) | ✔ `instructor-more` | ✅ |
+| COMMENTS | Read class and private comments on a material (its page) or coursework (its grading page's Comments tab, D-096); reply privately to one student (D-075) | ✔ `discussion` | ✅ |
+| E: material file | New material page with a file → upload with progress → the material's page with the real type and size; a file the server refuses keeps the form and shows why; an Office file with no converter is saved without a preview (D-067) | ✔ `materials` | ✅ |
 | MAT-I | A material's page: the same preview students get (PDF pages, image, text, an Office file's PDF copy), page or slide count, Download; Replace file and Remove file (confirmed by name); axe and 320px (D-067) | ✔ `materials` | ✅ |
 | MAT-V | A material's file as a card (picture, name, type, size) that opens the dark full-screen viewer: Close/Esc, Print, Download, Open in a new tab, Page X of Y, zoom (− Fit +), on both roles' material pages (D-079) | ✔ `materials` (`@all`: pages, picture, text, Download, zoom, 5 MB loads on open, axe in the viewer, 320px), `student-flow` STREAM → MD → MAT; Vitest `MaterialPreview.test.tsx` | ✅ |
 | MAT-I: old Office, Make preview | `.doc`, `.xls`, `.ppt` accepted (macros and passwords refused); **Make preview** for an Office file without a PDF copy, only when the server can make one (D-078) | ✔ `materials` (accepted, refused, no button without a converter); Make preview itself in server `MaterialFileTests` (the suite's API has no converter) | ✅ |
 | E: assignment | Create → assignment builder → Publish → Classwork (D-059; was the inline form) | ✔ `instructor-flow` E → I → F → J, `student-new` | ✅ |
 | E: assignment builder | Details · Hand-in · Dates and grading tabs with URLs; presets and Copy a previous assignment; a problem on a hidden tab (or a server field error) opens it and focuses the field; the last day needs late work and a due date; Save draft → Draft in Classwork → Edit draft → Publish → students see it; Preview saves first; a published one is edited with Save changes and a note when work was handed in; a closed one is read-only; leave-without-saving; 320px and axe (D-059) | ✔ `assignment-builder` | ✅ |
 | E: penalty and rubric | Late penalty only with a due date and late work (the reason when not), its sentence in the Summary, saved values; turning late work off sends 0; a rubric makes Points its read-only total and is shown; the server's refusal for graded work lands on the picker (D-063) | ✔ `assignment-builder` | ✅ |
-| RUBRICS | Create content → Manage rubrics → empty list → New rubric with two criteria (add, remove a level, total) → saved; problems on their inputs with focus; edit title and order; leave-without-saving; Copy; Delete confirmed by name, focus to the heading; the in-use refusal in the dialog; a locked rubric read-only with title editable and Copy opening the copy; 320px and axe (D-063) | ✔ `rubrics` | ✅ |
+| RUBRICS | Assignment builder › Manage rubrics (D-096) → empty list → New rubric with two criteria (add, remove a level, total) → saved; problems on their inputs with focus; edit title and order; leave-without-saving; Copy; Delete confirmed by name, focus to the heading; the in-use refusal in the dialog; a locked rubric read-only with title editable and Copy opening the copy; 320px and axe (D-063) | ✔ `rubrics` | ✅ |
 | E: assessment | Create → assessment builder → Publish → Classwork (D-040; was the one-MCQ form) | ✔ `instructor-more` | ✅ |
 | E: builder | Sections with every type; Save draft → Draft in Classwork → Edit draft; Publish refused while a question needs attention; dates can be cleared | ✔ `assessment-builder` | ✅ |
 | E: builder tabs | Details · Questions · Settings tabs with URLs; a problem on a hidden tab opens it and focuses the field; badges fit at 320px (D-056) | ✔ `assessment-builder` | ✅ |
@@ -109,7 +110,7 @@ Student: every ✔ row passed unchanged on the rebuilt UI before cutover (Phase 
 | GRADE (types) | Answers beside the key for every type; points override for typed answers kept on re-score (D-043, D-042) | ✔ `grading-accuracy` | ✅ |
 | SPELL | Accept or reject near misses; count on the Classwork row | ✔ `grading-accuracy` | ✅ |
 | KEY | Item analysis flags a likely wrong key → Fix answer key → attempts re-scored, students see "score updated" | ✔ `grading-accuracy` | ✅ |
-| AGRADE | Classwork Grading → assignment grading page: filters with counts, `?filter=&student=` survive reload, versions, link, files in the viewer (PDF, photo, text), download, "Same file as another student" (D-061) | ✔ `assignment-grading` | ✅ |
+| AGRADE | Classwork row → assignment grading page (D-096): filters with counts, `?filter=&student=` survive reload, versions, link, files in the viewer (PDF, photo, text), download, "Same file as another student" (D-061) | ✔ `assignment-grading` | ✅ |
 | AGRADE: save | Save and next in list order; out-of-range score on the field; grade without work after the last day, the server's sentence before it; Give 0 to everyone (D-061, D-036) | ✔ `assignment-grading` | ✅ |
 | RETURN | Held grades: student sees none until Return (one student, then Return all graded, each confirmed with the count) (D-061, D-054) | ✔ `assignment-grading` | ✅ |
 | RETURN (selected) | Checkboxes on graded rows → Return selected (N), confirmed; the others stay held (D-064) | ✔ `assignment-grading-more` | ✅ |
@@ -119,10 +120,10 @@ Student: every ✔ row passed unchanged on the rebuilt UI before cutover (Phase 
 | AGRADE: excused | Excuse / No longer excused, confirmed; Excused filter; out of Needs grading, Missing and the gradebook; no grade form (D-064) | ✔ `assignment-grading-more` | ✅ |
 | AGRADE: comments | Saved comments: save from feedback, add to feedback, edit, delete, empty state (D-064) | ✔ `assignment-grading-more` | ✅ |
 | AGRADE: zip | Download all work (.zip); disabled with the reason when nobody handed in (D-064) | ✔ `assignment-grading-more` | ✅ |
-| REVIEW (files) | Submissions tab shows an assignment's files and link; Open the grading page (D-061) | ✔ `assignment-grading`, `instructor-new` | ✅ |
+| REVIEW (files) | To review › a submission → the grading page with the student chosen, showing the files and link; a review link (`?review=`) opens it too; Manual grading's late-work note opens it (D-061, D-096) | ✔ `assignment-grading`, `assignment-grading-more`, `instructor-new` | ✅ |
 | D | Classwork search and filter | ✔ `instructor-more` | ✅ |
-| MODULES | Add, rename, and reorder a submodule; create a material in it; move content into it (D-033) | ✔ `submodules` | ✅ |
-| F, REVIEW | Pending submission → review | ✔ `instructor-flow` | ✅ |
+| MODULES | Modules lists the modules; a module's page: add, rename, and reorder a submodule; create a material in it; move content into it (D-033, D-096) | ✔ `submodules` | ✅ |
+| F, REVIEW | Pending submission → its grading page (D-096) | ✔ `instructor-flow`, `grading-accuracy` | ✅ |
 | SCORE, VALID | Out-of-range score rejected; valid saves | ✔ `instructor-flow` | ✅ |
 | J | Student sees score (in Your grade, D-087) + feedback (assignment) | ✔ `instructor-flow` | ✅ |
 | J (exam) | Student sees exam grade later | ✔ rebuilt UI (`student-new`, D-015); classic keeps the gap | ✅ |

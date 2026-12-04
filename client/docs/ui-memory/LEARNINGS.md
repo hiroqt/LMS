@@ -1045,3 +1045,11 @@ real record would have.
 A doc comment saying the class header is "never a" g-word failed `npm run style:check`: the guard
 tests each line with a plain pattern, comments included. Describe what the code does ("one flat
 tint") instead of naming the banned decoration.
+
+### L-129 · A page's "not found" redirect beats the navigation after its own delete
+`2026-12-04` · hiro (D-096) · scope: instructor · confidence: high
+Deleting a material refreshes the store before `run()` returns, so the page re-renders without
+the material and its `<Navigate>` fallback fires first. The `navigate(backPath)` after the delete
+never wins. The fallback went to the class's Modules list while Back pointed at the module the
+material was opened from. When a page can delete what it shows, its missing-item redirect must go
+where its Back goes.
