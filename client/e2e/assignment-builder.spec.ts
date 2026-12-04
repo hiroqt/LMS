@@ -1,6 +1,6 @@
 import { expectNoAxeViolations, expectReadableText } from "./a11y";
 import { gradeWork, seedAssignment, seedRubric, seedTurnedInAssignment } from "./assignmentFixtures";
-import { INSTRUCTOR, STUDENT, callApi, expect, openRole, test, type Page } from "./fixtures";
+import { INSTRUCTOR, STUDENT, callApi, createInClass, expect, openRole, test, type Page } from "./fixtures";
 
 // The assignment builder (D-058, D-059; docs/ASSIGNMENTS_PLAN.md "Instructor"). Shapes follow
 // docs/ASSIGNMENTS_API_CONTRACT.md §1 and §5. Class `biology` is Introduction to Programming.
@@ -26,10 +26,13 @@ async function openBuilder(page: Page) {
 }
 
 test.describe("Instructor · assignment builder (D-059)", () => {
-  test("Create on the Assignments card opens the builder, with three tabs beside the Summary", async ({ page }) => {
+  // D-096: Create › Assignment is the way in; an old `?tab=Create content&create=activity` link opens the builder too.
+  test("Create › Assignment opens the builder, with three tabs beside the Summary", async ({ page }) => {
     await openRole(page, "instructor");
-    await page.goto(`${CLASS}?tab=Create+content`);
-    await page.getByRole("button", { name: "Create assignment" }).click();
+    await page.goto(`${CLASS}?tab=Create+content&create=activity`);
+    await expect(page).toHaveURL(/\/assignments\/new$/);
+    await page.goto(CLASS);
+    await createInClass(page, "Assignment");
     await expect(page.getByRole("heading", { level: 1, name: "New assignment" })).toBeVisible();
     await expect(page.getByRole("tablist", { name: "Assignment builder" }).getByRole("tab")).toHaveText(["Details", "Hand-in", "Dates and grading"]);
     await expect(part(page, "Details")).toHaveAttribute("aria-selected", "true");
@@ -165,7 +168,8 @@ test.describe("Instructor · assignment builder (D-059)", () => {
     await expect(titleBox(page)).toHaveValue("Draft lab");
     await summary(page).getByRole("button", { name: "Publish" }).click();
     await expect(classTab(page, /^Classwork/)).toHaveAttribute("aria-selected", "true");
-    await expect(main(page).getByRole("button", { name: "Grading for Draft lab" })).toBeVisible();
+    // D-096: the row itself opens the grading page.
+    await expect(main(page).getByRole("button", { name: /^Draft lab/ })).toBeVisible();
 
     // The student sees it in their Tasks.
     await openRole(page, "student");
@@ -173,11 +177,12 @@ test.describe("Instructor · assignment builder (D-059)", () => {
     await expect(page.getByRole("button", { name: /Draft lab/ })).toBeVisible();
   });
 
-  test("Create content lists a draft assignment with Edit draft", async ({ page, sandbox }) => {
+  // D-096: drafts are listed in Classwork (there is no Create content list).
+  test("Classwork lists a draft assignment with Edit draft", async ({ page, sandbox }) => {
     await seedAssignment(page, sandbox, { title: "Unpublished essay", settings: { status: "draft" } });
     await openRole(page, "instructor");
-    await page.goto(`${CLASS}?tab=Create+content`);
-    await expect(main(page).getByRole("listitem").filter({ hasText: "Unpublished essay · Draft" })).toBeVisible();
+    await page.goto(`${CLASS}?tab=Classwork`);
+    await expect(main(page).getByRole("listitem").filter({ hasText: "Unpublished essay" }).getByText("Draft", { exact: true })).toBeVisible();
     await main(page).getByRole("button", { name: /^Edit draft Unpublished essay/ }).click();
     await expect(titleBox(page)).toHaveValue("Unpublished essay");
   });

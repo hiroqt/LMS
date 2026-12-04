@@ -1,5 +1,5 @@
 import { expectNoAxeViolations } from "./a11y";
-import { callApi, createInClass, expect, INSTRUCTOR, openClassTab, openRole, test, type Page } from "./fixtures";
+import { callApi, expect, INSTRUCTOR, openClassTab, openRole, test, type Page } from "./fixtures";
 
 // Submodules (D-033): an instructor organizes a module into submodules and
 // places content in them; the student sees the same tree on the class page.
@@ -8,12 +8,14 @@ const UNIT = "Unit 1 · Foundations";
 
 const submodules = (page: Page) => page.getByRole("list", { name: `Submodules of ${UNIT}` });
 
+/** The instructor's module page (D-096): Classwork › Modules lists the modules, and each opens its own page. */
 async function openModules(page: Page) {
   await openRole(page, "instructor");
   await page.getByRole("complementary").getByRole("button", { name: /^IT101 Introduction to Programming/ }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Introduction to Programming" })).toBeVisible();
   await openClassTab(page, "Modules");
-  await expect(page.getByRole("heading", { level: 3, name: UNIT })).toBeVisible();
+  await page.getByRole("list", { name: "Modules" }).getByRole("button", { name: UNIT }).click();
+  await expect(page.getByRole("heading", { level: 1, name: UNIT })).toBeVisible();
 }
 
 async function addSubmodule(page: Page, title: string) {
@@ -22,7 +24,7 @@ async function addSubmodule(page: Page, title: string) {
   await dialog.getByRole("textbox", { name: /Submodule title/ }).fill(title);
   await dialog.getByRole("button", { name: "Add submodule" }).click();
   await expect(dialog).toBeHidden();
-  await expect(submodules(page).getByRole("heading", { level: 4, name: title })).toBeVisible();
+  await expect(submodules(page).getByRole("heading", { level: 3, name: title })).toBeVisible();
 }
 
 // The student's Modules tab lists one button per module; each opens the module's own page (D-073).
@@ -38,38 +40,39 @@ test.describe("Submodules", () => {
     await openModules(page);
     await addSubmodule(page, "1.1 Pseudocode");
     await addSubmodule(page, "1.2 Flowcharts");
-    await expect(submodules(page).getByRole("heading", { level: 4 })).toHaveText(["1.1 Pseudocode", "1.2 Flowcharts"]);
+    await expect(submodules(page).getByRole("heading", { level: 3 })).toHaveText(["1.1 Pseudocode", "1.2 Flowcharts"]);
 
     // Reorder, then put it back.
     await page.getByRole("button", { name: "Move 1.2 Flowcharts up" }).click();
-    await expect(submodules(page).getByRole("heading", { level: 4 })).toHaveText(["1.2 Flowcharts", "1.1 Pseudocode"]);
+    await expect(submodules(page).getByRole("heading", { level: 3 })).toHaveText(["1.2 Flowcharts", "1.1 Pseudocode"]);
     await expect(page.getByRole("button", { name: "Move 1.2 Flowcharts up" })).toBeDisabled();
     await page.getByRole("button", { name: "Move 1.2 Flowcharts down" }).click();
-    await expect(submodules(page).getByRole("heading", { level: 4 })).toHaveText(["1.1 Pseudocode", "1.2 Flowcharts"]);
+    await expect(submodules(page).getByRole("heading", { level: 3 })).toHaveText(["1.1 Pseudocode", "1.2 Flowcharts"]);
 
     await page.getByRole("button", { name: "Rename 1.1 Pseudocode" }).click();
     const rename = page.getByRole("dialog", { name: "Rename 1.1 Pseudocode" });
     await rename.getByRole("textbox", { name: /Submodule title/ }).fill("1.1 Writing pseudocode");
     await rename.getByRole("button", { name: "Save name" }).click();
-    await expect(submodules(page).getByRole("heading", { level: 4 })).toHaveText(["1.1 Writing pseudocode", "1.2 Flowcharts"]);
+    await expect(submodules(page).getByRole("heading", { level: 3 })).toHaveText(["1.1 Writing pseudocode", "1.2 Flowcharts"]);
 
-    // A new material goes straight into a submodule.
-    await createInClass(page, "Material");
-    await page.getByRole("combobox", { name: /Curriculum Unit \/ Module/ }).selectOption({ label: `${UNIT} › 1.2 Flowcharts` });
+    // A new material goes straight into a submodule; the form starts on this module and comes back to it.
+    await page.getByRole("button", { name: "Add material" }).click();
+    const where = page.getByRole("combobox", { name: /Curriculum Unit \/ Module/ });
+    await expect(where.locator("option:checked")).toHaveText(UNIT);
+    await where.selectOption({ label: `${UNIT} › 1.2 Flowcharts` });
     await page.getByRole("textbox", { name: /Material title/ }).fill("Flowchart symbols");
     await page.getByRole("button", { name: "Save and publish" }).click();
-    await expect(page.getByRole("group", { name: "Classwork view" }).getByRole("button", { name: "Materials" })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByRole("heading", { level: 1, name: UNIT })).toBeVisible();
 
     // An existing material moves from the module into a submodule.
-    await openClassTab(page, "Modules");
-    await expect(page.getByRole("list", { name: "Content in 1.2 Flowcharts" }).getByText("Flowchart symbols")).toBeVisible();
-    await page.getByRole("list", { name: `Content in ${UNIT}` }).getByRole("button", { name: "Move Programming Logic and Pseudocode" }).click();
+    await expect(page.getByRole("list", { name: "Materials in 1.2 Flowcharts", exact: true }).getByText("Flowchart symbols")).toBeVisible();
+    await page.getByRole("list", { name: "Materials", exact: true }).getByRole("button", { name: "Move Programming Logic and Pseudocode" }).click();
     const move = page.getByRole("dialog", { name: "Move Programming Logic and Pseudocode" });
     await move.getByRole("combobox", { name: "Module or submodule" }).selectOption({ label: `${UNIT} › 1.1 Writing pseudocode` });
     await move.getByRole("button", { name: "Move here" }).click();
     await expect(move).toBeHidden();
-    await expect(page.getByRole("list", { name: "Content in 1.1 Writing pseudocode" }).getByText("Programming Logic and Pseudocode")).toBeVisible();
-    await expect(page.getByRole("list", { name: `Content in ${UNIT}` }).getByText("Programming Logic and Pseudocode")).toHaveCount(0);
+    await expect(page.getByRole("list", { name: "Materials in 1.1 Writing pseudocode", exact: true }).getByText("Programming Logic and Pseudocode")).toBeVisible();
+    await expect(page.getByRole("list", { name: "Materials", exact: true }).getByText("Programming Logic and Pseudocode")).toHaveCount(0);
 
     // The student sees the module as a button that opens its own page (D-073); the page lists the
     // submodules, and each column groups its items under the submodule they sit in.
@@ -153,10 +156,30 @@ test.describe("Submodules", () => {
     await expect(page.getByRole("button", { name: "Back to classwork" })).toBeVisible();
   });
 
+  // D-096: Add on a module page starts the new material, assignment, or assessment in that module.
+  test("content added from a module page starts in that module", async ({ page, sandbox }) => {
+    await callApi(page, sandbox, INSTRUCTOR, "POST", "/api/classes/biology/modules", { title: "Unit 2 · Practice" });
+    await openRole(page, "instructor");
+    await page.goto("/instructor/classes/biology?tab=Modules");
+    await moduleList(page).getByRole("button", { name: "Unit 2 · Practice" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Unit 2 · Practice" })).toBeVisible();
+    for (const [add, field, heading] of [
+      ["Add material", /Curriculum Unit \/ Module/, "New material"],
+      ["Add assignment", /^Module/, "New assignment"],
+      ["Add assessment", /^Module/, "New assessment"],
+    ] as const) {
+      await page.getByRole("button", { name: add }).click();
+      await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
+      await expect(page.getByRole("combobox", { name: field }).locator("option:checked")).toHaveText("Unit 2 · Practice");
+      await page.getByRole("button", { name: "Back to Unit 2 · Practice" }).click();
+      await expect(page.getByRole("heading", { level: 1, name: "Unit 2 · Practice" })).toBeVisible();
+    }
+  });
+
   test("the Modules tabs have no accessibility violations and no sideways scroll at 320px @all", async ({ page, sandbox }) => {
     const [unit] = await callApi<Array<{ id: number }>>(page, sandbox, INSTRUCTOR, "GET", "/api/classes/biology/modules");
     await callApi(page, sandbox, INSTRUCTOR, "POST", "/api/classes/biology/modules", { title: "1.1 Pseudocode", parentModuleId: unit!.id });
-    const narrow = async (path: string, ready = () => expect(submodules(page).getByRole("heading", { level: 4, name: "1.1 Pseudocode" })).toBeVisible()) => {
+    const narrow = async (path: string, ready = () => expect(submodules(page).getByRole("heading", { level: 3, name: "1.1 Pseudocode" })).toBeVisible()) => {
       const viewport = page.viewportSize();
       await page.setViewportSize({ width: 320, height: 640 });
       await page.goto(path);
@@ -165,11 +188,15 @@ test.describe("Submodules", () => {
       if (viewport) await page.setViewportSize(viewport);
     };
 
-    // By URL: on phones the class list is in the navigation drawer.
+    // By URL: on phones the class list is in the navigation drawer. D-096: the instructor's
+    // Modules view lists the modules, and the submodules are on the module's page.
     await page.goto("/instructor/classes/biology?tab=Modules");
-    await expect(submodules(page).getByRole("heading", { level: 4, name: "1.1 Pseudocode" })).toBeVisible();
+    await expect(moduleList(page).getByRole("button", { name: UNIT })).toBeVisible();
     await expectNoAxeViolations(page);
-    await narrow("/instructor/classes/biology?tab=Modules");
+    await moduleList(page).getByRole("button", { name: UNIT }).click();
+    await expect(submodules(page).getByRole("heading", { level: 3, name: "1.1 Pseudocode" })).toBeVisible();
+    await expectNoAxeViolations(page);
+    await narrow(page.url());
 
     await page.goto("/student/classes/biology?tab=Modules");
     const topicButton = moduleList(page).getByRole("button", { name: UNIT });

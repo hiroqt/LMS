@@ -1,5 +1,5 @@
 import { expectNoAxeViolations, expectReadableText } from "./a11y";
-import { callApi, expect, INSTRUCTOR, openRole, test, type DemoViewer, type Page } from "./fixtures";
+import { callApi, courseworkRow, expect, INSTRUCTOR, openRole, test, type DemoViewer, type Page } from "./fixtures";
 
 // Grading and accuracy tools (D-042, ASSESSMENTS_API_CONTRACT §5, §6): answers beside the key,
 // a typed-answer points override, the spelling review list, item analysis, and fixing the key.
@@ -71,7 +71,9 @@ test.describe("Instructor · grading and accuracy (GRADE)", () => {
     const { examId } = await seedExam(page, sandbox);
     await openRole(page, "instructor");
     await page.goto("/instructor/classes/biology?tab=Submissions");
+    // D-096: To review opens the attempt on the exam's grading page.
     await page.getByRole("button", { name: /Alex Rivera · Assessment · awaiting grade/ }).click();
+    await expect(page).toHaveURL(new RegExp(`/assessments/${examId}/grading\\?review=\\d+$`));
 
     const form = page.getByRole("form", { name: TITLE });
     const first = form.getByRole("listitem").filter({ hasText: "The father of computers." });
@@ -106,7 +108,7 @@ test.describe("Instructor · grading and accuracy (GRADE)", () => {
     await page.goto("/instructor/classes/biology?tab=Classwork");
     const row = page.getByRole("main").getByRole("listitem").filter({ has: page.getByText(TITLE, { exact: true }) }).first();
     await expect(row.getByText("2 spelling answers to review")).toBeVisible();
-    await row.getByRole("button", { name: `Grading for ${TITLE}` }).click();
+    await courseworkRow(page, TITLE).click(); // D-096: the row opens grading
     await expect(page.getByRole("heading", { level: 1, name: TITLE })).toBeVisible();
     await gradingTab(page, /^Spelling review/).click();
     await expect(page).toHaveURL(/view=spelling-review/);
@@ -132,6 +134,10 @@ test.describe("Instructor · grading and accuracy (GRADE)", () => {
     await jamie.getByRole("button", { name: "Reject Jamie Lee, question 1" }).click();
     await expect(jamie.getByText("You marked this spelling wrong")).toBeVisible();
     await expect(gradingTab(page, /^Spelling review\s?0/)).toBeVisible();
+    // A decision shows at once; wait for the server to keep both before reloading (a reload
+    // would cancel a save still on its way).
+    await expect(page.getByRole("status").filter({ hasText: "Accepted" })).toBeVisible();
+    await expect(page.getByRole("status").filter({ hasText: "Marked wrong" })).toBeVisible();
 
     // The decisions stick after a reload, and the Classwork row has nothing left to review.
     await page.reload();
@@ -212,6 +218,7 @@ test("The grading pages do not scroll sideways at 320px @mobile", async ({ page,
   }
   await page.goto("/instructor/classes/biology?tab=Submissions");
   await page.getByRole("button", { name: /Alex Rivera · Assessment · awaiting grade/ }).click();
+  await expect(page).toHaveURL(/\/grading\?review=\d+$/);
   await expect(page.getByRole("spinbutton", { name: "Points for question 1 (0–1)" })).toBeVisible();
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow, "grading form scrolls sideways").toBeLessThanOrEqual(0);

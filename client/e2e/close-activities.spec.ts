@@ -1,7 +1,7 @@
-import { callApi, expect, expectClassSection, INSTRUCTOR, openClassTab, openRole, STUDENT, test, uploadAsStudent, type Page } from "./fixtures";
+import { callApi, courseworkRow, expect, INSTRUCTOR, openRole, STUDENT, test, uploadAsStudent, type Page } from "./fixtures";
 
-// Closing an activity once every student is graded (D-036): INSTRUCTOR_USER_FLOW CLOSE and
-// STUDENT_USER_FLOW CLOSED. Every demo student (12) is in the biology class.
+// Closing an activity once every student is graded (D-036), from its grading page (D-096):
+// INSTRUCTOR_USER_FLOW CLOSE and STUDENT_USER_FLOW CLOSED. Every demo student (12) is in the biology class.
 
 const TITLE = "Lab report 1";
 const workRow = (page: Page) => page.getByRole("main").getByRole("listitem").filter({ has: page.getByText(TITLE, { exact: true }) }).first();
@@ -27,39 +27,43 @@ test.describe("Close an activity @all", () => {
     const row = workRow(page);
     await expect(row.getByText("0 of 12 graded")).toBeVisible();
 
+    // D-096: the row opens the grading page, where Close is.
+    await courseworkRow(page, TITLE).click();
+    await expect(page.getByRole("heading", { level: 1, name: TITLE })).toBeVisible();
+
     // Closing is refused and names who is left.
-    await row.getByRole("button", { name: `Close ${TITLE}` }).click();
-    const left = page.getByRole("list", { name: `Still to grade for ${TITLE}` });
+    await page.getByRole("button", { name: `Close ${TITLE}` }).click();
+    const refused = page.getByRole("dialog", { name: `${TITLE} cannot close yet` });
+    const left = refused.getByRole("list", { name: `Still to grade for ${TITLE}` });
     await expect(left.getByRole("listitem")).toHaveCount(12);
     await expect(left.getByRole("listitem").filter({ hasText: "Alex Rivera" })).toBeVisible();
-    await expect(row.getByText("Published")).toBeVisible();
+    await refused.getByRole("button", { name: "OK" }).click();
+    await expect(page.getByRole("button", { name: `Close ${TITLE}` })).toBeVisible();
 
-    // Give 0 to the eleven who handed in nothing.
-    await page.getByRole("button", { name: "Grade in To review" }).click();
-    await expectClassSection(page, "To review");
-    await page.getByRole("combobox", { name: "Assignment or assessment" }).selectOption({ label: TITLE });
+    // Give 0 to the eleven who handed in nothing, on the Manual grading tab.
+    await page.getByRole("tablist", { name: "Assignment grading" }).getByRole("tab", { name: /^Manual grading/ }).click();
     await expect(page.getByRole("list", { name: `Didn't hand in ${TITLE}` }).getByRole("listitem")).toHaveCount(11);
     await page.getByRole("button", { name: "Give 0 to everyone who didn't hand in" }).click();
     const dialog = page.getByRole("dialog", { name: "Grade everyone who didn't hand in?" });
     await expect(dialog.getByRole("spinbutton", { name: /Points for each student/ })).toHaveValue("0");
     await dialog.getByRole("button", { name: "Give the grade" }).click();
-    await expect(page.getByRole("status").filter({ hasText: "for 11 students who didn't hand in" })).toBeVisible();
-    await expect(page.getByText("Everyone has handed in or has a grade.")).toBeVisible();
+    await expect(page.getByRole("status").filter({ hasText: "0 / 10 for 11 students." })).toBeVisible();
+    await expect(page.getByRole("list", { name: `Didn't hand in ${TITLE}` })).toHaveCount(0);
     await expect(page.getByRole("listitem").filter({ hasText: "Jamie Lee · Not handed in · 0 / 10" })).toBeVisible();
 
     // Grade the one who handed in.
-    await page.getByRole("button", { name: /Alex Rivera · Assignment · awaiting grade/ }).click();
+    await page.getByRole("list", { name: "Submissions waiting for manual grading" }).getByRole("button", { name: /^Alex Rivera/ }).click();
     await page.getByRole("spinbutton", { name: /^Score/ }).fill("9");
     await page.getByRole("button", { name: "Save grade", exact: true }).click();
     await expect(page.getByRole("status").filter({ hasText: "Grade saved" })).toBeVisible();
 
     // Now it closes.
-    await openClassTab(page, "Classwork");
+    await page.getByRole("button", { name: `Close ${TITLE}` }).click();
+    await expect(page.getByRole("button", { name: `Reopen ${TITLE}` })).toBeVisible();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await page.goto("/instructor/classes/biology?tab=Classwork");
     await expect(row.getByText("12 of 12 graded")).toBeVisible();
-    await row.getByRole("button", { name: `Close ${TITLE}` }).click();
-    await expect(row.getByRole("button", { name: `Reopen ${TITLE}` })).toBeVisible();
     await expect(row.getByText("Closed", { exact: true })).toBeVisible();
-    await expect(page.getByRole("alert")).toHaveCount(0);
 
     // Alex sees it closed, with the grade and no way to hand in.
     await openRole(page, "student");
@@ -92,9 +96,12 @@ test.describe("Close an activity @all", () => {
     await openRole(page, "instructor");
     await page.goto("/instructor/classes/biology?tab=Classwork");
     const row = workRow(page);
-    await row.getByRole("button", { name: `Reopen ${TITLE}` }).click();
+    await expect(row.getByText("Closed", { exact: true })).toBeVisible();
+    await courseworkRow(page, TITLE).click();
+    await page.getByRole("button", { name: `Reopen ${TITLE}` }).click();
     await expect(page.getByRole("status").filter({ hasText: `${TITLE} accepts work again.` })).toBeVisible();
-    await expect(row.getByRole("button", { name: `Close ${TITLE}` })).toBeVisible();
+    await expect(page.getByRole("button", { name: `Close ${TITLE}` })).toBeVisible();
+    await page.goto("/instructor/classes/biology?tab=Classwork");
     await expect(row.getByText("Published")).toBeVisible();
   });
 });

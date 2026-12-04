@@ -72,8 +72,9 @@ test.describe("Instructor · Overview", () => {
 });
 
 test.describe("Instructor · Class workspace", () => {
-  // D-084: six sections; Modules and Materials are views of Classwork, Attendance of People,
-  // Announcements are in Stream, Submissions is To review, and Create is a menu.
+  // D-084: six sections; Modules is a view of Classwork, Attendance of People, Announcements
+  // are in Stream, Submissions is To review, and Create is a menu. D-096: materials are in
+  // their modules, and an old Materials link lands on Modules.
   test("A → TABS: a class opens on Stream and every section and view is reachable", async ({ page }) => {
     await openClass(page);
     await expect(classTab(page, /^Stream/)).toHaveAttribute("aria-selected", "true");
@@ -82,16 +83,15 @@ test.describe("Instructor · Class workspace", () => {
       await classTab(page, name).click();
       await expect(classTab(page, name)).toHaveAttribute("aria-selected", "true");
     }
-    await openClassTab(page, "Materials");
-    await expect(page.getByRole("heading", { name: /^Class materials/ })).toBeVisible();
     await openClassTab(page, "Modules");
+    await expect(page.getByRole("group", { name: "Classwork view" }).getByRole("button")).toHaveText(["Coursework", "Modules"]);
     await expect(page.getByRole("heading", { name: /^Modules/ })).toBeVisible();
     await openClassTab(page, "Classwork");
     await expect(page.getByRole("heading", { name: /^Coursework/ })).toBeVisible();
     await openClassTab(page, "Attendance");
     await expect(classTab(page, /^People/)).toHaveAttribute("aria-selected", "true");
     await page.getByRole("main").getByRole("button", { name: "Create", exact: true }).click();
-    await expect(page.getByRole("menu")).toContainText("MaterialAssignmentAssessmentAnnouncementManage rubrics");
+    await expect(page.getByRole("menuitem")).toHaveText(["Material", "Assignment", "Assessment", "Announcement"]);
     await page.keyboard.press("Escape");
   });
 
@@ -162,20 +162,25 @@ test.describe("Instructor · Grading round trip", () => {
     await page.getByRole("dialog", { name: "Turn in your work?" }).getByRole("button", { name: "Turn in" }).click();
     await expect(page.getByText(/Waiting for instructor review/)).toBeVisible();
 
-    // F: the submission is waiting in the instructor's review queue.
+    // F: the submission is waiting in the instructor's review queue, and opens on the
+    // assignment's grading page (D-096).
     await openClass(page);
     await expect(classSectionTab(page, /^To review\s?1/)).toBeVisible();
     await openClassSection(page, "To review");
-    await page.getByRole("main").getByRole("button", { name: new RegExp(title) }).first().click();
+    await page.getByRole("list", { name: "Recent submissions" }).getByRole("button", { name: new RegExp(title) }).click();
+    await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
 
-    // SCORE → VALID: an out-of-range score keeps it pending; a valid one saves.
-    const score = page.getByRole("main").getByRole("spinbutton").first();
+    // SCORE → VALID: an out-of-range score is refused on the field; a valid one saves.
+    const form = page.getByRole("form", { name: /^Grade for / });
+    const score = form.getByRole("spinbutton", { name: /Score/ });
     await score.fill("9999");
-    await page.getByRole("button", { name: "Save grade" }).click();
-    await expect(classSectionTab(page, /^To review\s?1/)).toBeVisible();
+    await form.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(form.getByText("Enter a score from 0 to 10.")).toBeVisible();
     await score.fill("8");
-    await page.getByPlaceholder("Optional feedback").fill("Clear trace, check the last iteration.");
-    await page.getByRole("button", { name: "Save grade" }).click();
+    await form.getByRole("textbox", { name: /Feedback/ }).fill("Clear trace, check the last iteration.");
+    await form.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Grade saved" })).toBeVisible();
+    await openClass(page);
     await expect(classSectionTab(page, /^To review\s?0/)).toBeVisible();
 
     // J: the matching Student work detail (via CL → Classwork) shows the score and feedback.

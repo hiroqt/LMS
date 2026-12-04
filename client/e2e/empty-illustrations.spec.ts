@@ -4,7 +4,6 @@ import { callApi, expect, INSTRUCTOR, test, type Page } from "./fixtures";
 // miss keeps its plain message, and assistive technology never hears the picture.
 
 const STUDENT_MATERIALS = "/student/classes/biology?tab=Materials";
-const INSTRUCTOR_MATERIALS = "/instructor/classes/biology?tab=Materials";
 
 async function removeEveryMaterial(page: Page, sandbox: string) {
   const { items } = await callApi<{ items: Array<{ id: number }> }>(page, sandbox, INSTRUCTOR, "GET", "/api/classes/biology/materials?pageSize=100");
@@ -37,22 +36,8 @@ test.describe("Empty-state illustrations (D-057)", () => {
     await expect(page.getByRole("main").locator("img")).toHaveCount(0);
   });
 
-  test("Instructor Materials: no materials shows the picture and Add material opens the form", async ({ page, sandbox }) => {
-    await removeEveryMaterial(page, sandbox);
-    await page.goto(INSTRUCTOR_MATERIALS);
-    await expect(page.getByRole("main").getByText("No materials yet")).toBeVisible();
-    await expectIllustration(page);
-    // The tab's heading has its own Add material; this is the one inside the empty state.
-    await page.getByRole("button", { name: "Add material" }).last().click();
-    await expect(page.getByRole("textbox", { name: /Material title/ })).toBeVisible();
-  });
-
-  test("Instructor Materials: a filter miss keeps the icon", async ({ page }) => {
-    await page.goto(INSTRUCTOR_MATERIALS);
-    await page.getByRole("searchbox", { name: "Search materials" }).or(page.getByRole("textbox", { name: "Search materials" })).fill("zzzz-no-match");
-    await expect(page.getByRole("main").getByText("No materials match these filters")).toBeVisible();
-    await expect(page.getByRole("main").locator("img")).toHaveCount(0);
-  });
+  // D-096: the instructor's Materials view, and its "No materials yet" picture, are gone;
+  // materials are listed in their modules.
 
   // D-085: the class stream with nothing posted, and My classes with no class.
   test("Instructor Stream: no announcements shows the picture, and posting one removes it @all", async ({ page }) => {

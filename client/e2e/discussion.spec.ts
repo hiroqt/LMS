@@ -1,4 +1,4 @@
-import { demoAssessment, demoMaterial, expect, test, type Page } from "./fixtures";
+import { courseworkRow, demoAssessment, demoMaterial, expect, test, type Page } from "./fixtures";
 
 // Class and private comments on materials and coursework (D-075, D-076).
 
@@ -35,6 +35,7 @@ test.describe("Discussion on a material and an assessment", () => {
     await expect(mine.getByText("Instructor")).toBeVisible();
   });
 
+  // D-096: Classwork's row opens the assessment's grading page, whose Comments tab has them.
   test("the instructor reads an assessment's comments from Classwork", async ({ page }) => {
     await page.goto(`/student/assessments/${demoAssessment("biology-0")}`);
     await expect(page.getByRole("heading", { name: "Assessment details" })).toBeVisible({ timeout: 15_000 });
@@ -42,9 +43,10 @@ test.describe("Discussion on a material and an assessment", () => {
     await expect(page.getByRole("list", { name: "Class comments" })).toContainText("Does the quiz cover loops?");
 
     await page.goto("/instructor/classes/biology?tab=Classwork");
-    await page.getByRole("button", { name: "Comments on Quiz 03: Variables and Data Types" }).click();
-    const dialog = page.getByRole("dialog", { name: "Comments on Quiz 03: Variables and Data Types" });
-    await expect(dialog.getByRole("list", { name: "Class comments" })).toContainText("Does the quiz cover loops?");
+    await courseworkRow(page, "Quiz 03: Variables and Data Types").click();
+    await page.getByRole("tablist", { name: "Exam grading" }).getByRole("tab", { name: /^Comments/ }).click();
+    await expect(page).toHaveURL(/view=comments/);
+    await expect(page.getByRole("tabpanel").getByRole("list", { name: "Class comments" })).toContainText("Does the quiz cover loops?");
   });
 
   test("an assessment has class comments and private comments under its details @all", async ({ page }) => {

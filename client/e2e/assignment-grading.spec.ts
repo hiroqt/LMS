@@ -1,6 +1,6 @@
 import { expectNoAxeViolations, expectReadableText } from "./a11y";
 import { pdfFile, pngFile, seedAssignment, textFile, turnInWork } from "./assignmentFixtures";
-import { callApi, expect, INSTRUCTOR, openRole, test, type DemoViewer, type Page } from "./fixtures";
+import { callApi, courseworkRow, expect, INSTRUCTOR, openRole, test, type DemoViewer, type Page } from "./fixtures";
 
 // The assignment grading page (D-061; ASSIGNMENTS_PLAN "Instructor"; contract §3, §4, §6, §8):
 // the class list with filters, one student's work with the file viewer, Save and next, Return,
@@ -42,7 +42,7 @@ test.describe("Assignment grading", () => {
     await seedClassWork(page, sandbox, {}, true);
     await openRole(page, "instructor");
     await page.goto("/instructor/classes/biology?tab=Classwork");
-    await page.getByRole("button", { name: `Grading for ${TITLE}` }).click();
+    await courseworkRow(page, TITLE).click(); // D-096: the row opens grading
     await expect(page.getByRole("heading", { level: 1, name: TITLE })).toBeVisible();
 
     await expect(chip(page, "All")).toHaveText(/12$/);
@@ -225,16 +225,16 @@ test.describe("Assignment grading", () => {
     await expect(versions.getByRole("button", { name: /^Version 1/ })).toHaveAttribute("aria-current", "true");
   });
 
-  test("the Submissions tab shows the files and opens the grading page", async ({ page, sandbox }) => {
+  // D-096: To review lists the work, and each one opens on the grading page with the student chosen.
+  test("To review opens the work on the grading page, which shows the files", async ({ page, sandbox }) => {
     const { courseworkId } = await seedClassWork(page, sandbox);
     await openRole(page, "instructor");
     await page.goto("/instructor/classes/biology?tab=Submissions");
-    await page.getByRole("button", { name: new RegExp(`^${TITLE}\\s+Alex Rivera`) }).click();
-    await expect(page.getByText("whiteboard.png")).toBeVisible();
-    await expect(page.getByRole("link", { name: /https:\/\/example\.com\/er-diagram/ })).toHaveAttribute("rel", "noopener noreferrer");
-    await page.getByRole("button", { name: "Open the grading page" }).click();
+    await page.getByRole("list", { name: "Recent submissions" }).getByRole("button", { name: new RegExp(`^${TITLE}[\\s\\S]*Alex Rivera`) }).click();
     await expect(page).toHaveURL(new RegExp(`/assignments/${courseworkId}/grading\\?student=s0$`));
     await expect(page.getByRole("heading", { level: 2, name: "Alex Rivera" })).toBeVisible();
+    await expect(page.getByText("whiteboard.png")).toBeVisible();
+    await expect(page.getByRole("link", { name: /https:\/\/example\.com\/er-diagram/ })).toHaveAttribute("rel", "noopener noreferrer");
   });
 
   test("zero axe violations and text ≥14px @all", async ({ page, sandbox }) => {

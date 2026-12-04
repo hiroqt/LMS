@@ -1,5 +1,5 @@
 import { expectNoAxeViolations, expectReadableText } from "./a11y";
-import { expect, openRole, test, type Page } from "./fixtures";
+import { createInClass, expect, openRole, test, type Page } from "./fixtures";
 
 // The assessment builder (D-040; docs/QUESTION_TYPES_PLAN.md). Shapes follow
 // docs/ASSESSMENTS_API_CONTRACT.md. Tests marked "needs the assessments API" use
@@ -38,10 +38,14 @@ async function fillMultipleChoice(page: Page, n: number) {
 }
 
 test.describe("Instructor · assessment builder (D-040)", () => {
-  test("Create on the Assessments card opens the builder, and its back link returns to the class", async ({ page }) => {
+  // D-096: Create › Assessment is the way in; the Create content cards are gone, and an old
+  // `?tab=Create content&create=exam` link opens the builder too.
+  test("Create › Assessment opens the builder, and its back link returns to the class", async ({ page }) => {
     await openRole(page, "instructor");
-    await page.goto(`${CLASS}?tab=Create+content`);
-    await page.locator("header").filter({ hasText: "Build and publish a quiz or exam" }).getByRole("button", { name: /Create/ }).click();
+    await page.goto(`${CLASS}?tab=Create+content&create=exam`);
+    await expect(page).toHaveURL(/\/assessments\/new$/);
+    await page.goto(CLASS);
+    await createInClass(page, "Assessment");
     await expect(page.getByRole("heading", { level: 1, name: "New assessment" })).toBeVisible();
     // D-056: Details, Questions, and Settings are tabs; only the chosen one is shown, beside the Summary.
     await expect(page.getByRole("tablist", { name: "Assessment builder" }).getByRole("tab")).toHaveText([/^Details/, /^Questions/, /^Settings/]);
@@ -63,7 +67,8 @@ test.describe("Instructor · assessment builder (D-040)", () => {
     // Still the same page: the question typed before saving is there.
     await expect(prompt(page, 1)).toHaveValue("Which organelle makes energy?");
 
-    await page.goto(`${CLASS}?tab=Create+content`);
+    // D-096: Classwork lists drafts with Edit draft.
+    await page.goto(`${CLASS}?tab=Classwork`);
     await main(page).getByRole("button", { name: /^Edit draft Cell quiz/ }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Edit assessment" })).toBeVisible();
     await expect(prompt(page, 1)).toHaveValue("Which organelle makes energy?");
@@ -224,9 +229,11 @@ test.describe("Instructor · assessment builder (D-040)", () => {
     await page.getByRole("button", { name: "Next: Settings" }).click();
     await expect(page).toHaveURL(/\?tab=settings$/);
     await expect(page.getByRole("spinbutton", { name: /^Attempts allowed/ })).toBeVisible();
-    // The Summary sums up the settings and opens them from any part.
+    // The Summary lists the settings and opens them from any part (D-096: one item each).
     await part(page, "Details").click();
-    await page.getByRole("complementary", { name: "Summary" }).getByRole("button", { name: "Settings: No due date · 1 attempt · No time limit" }).click();
+    const summary = page.getByRole("complementary", { name: "Summary" });
+    await expect(summary.getByRole("list", { name: "Assessment settings" }).getByRole("listitem")).toHaveText(["No due date", "1 attempt", "No time limit"]);
+    await summary.getByRole("button", { name: "Settings", exact: true }).click();
     await expect(part(page, "Settings")).toHaveAttribute("aria-selected", "true");
     // Keyboard: arrow keys move between the tabs, and the URL follows.
     await part(page, "Settings").focus();

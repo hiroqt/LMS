@@ -22,9 +22,10 @@ async function openRubrics(page: Page) {
 }
 
 test.describe("Instructor · rubrics (D-063)", () => {
-  test("Create content leads to an empty list, and a rubric with two criteria is created", async ({ page, sandbox }) => {
+  // D-096: rubrics are reached from the assignment builder's Dates and grading tab.
+  test("the assignment builder leads to an empty list, and a rubric with two criteria is created", async ({ page, sandbox }) => {
     await openRole(page, "instructor");
-    await page.goto(`${CLASS}?tab=Create+content`);
+    await page.goto(`${CLASS}/assignments/new?tab=dates`);
     await main(page).getByRole("button", { name: "Manage rubrics" }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Rubrics" })).toBeVisible();
     await expect(main(page).getByText("No rubrics yet")).toBeVisible();

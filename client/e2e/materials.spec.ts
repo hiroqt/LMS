@@ -25,15 +25,20 @@ async function openViewer(page: Page, name: string) {
   return viewer;
 }
 
-async function openMaterial(page: Page, title: string) {
-  await page.goto(`${CLASS}?tab=Materials`);
-  await page.getByRole("main").getByRole("button", { name: title, exact: true }).click();
+/**
+ * Opens a material through its module (D-096): the demo classes keep their materials, and the
+ * form files new ones, in the first module.
+ */
+async function openMaterial(page: Page, title: string, classPage = CLASS) {
+  await page.goto(`${classPage}?tab=Classwork&view=modules`);
+  await page.getByRole("list", { name: "Modules" }).getByRole("button").first().click();
+  await page.getByRole("main").getByRole("button", { name: new RegExp(`^${title}`) }).click();
   await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
 }
 
 test.describe("Instructor · class material files", () => {
   test("a new material is published with its PDF, which previews and downloads @all", async ({ page }) => {
-    await page.goto(`${CLASS}?tab=Create+content&create=material`);
+    await page.goto(`${CLASS}/materials/new`);
     await page.getByRole("textbox", { name: /Material title/ }).fill("Loops guide");
     await page.getByLabel("Attach file / document").setInputFiles(demoFile("programming-logic-and-pseudocode.pdf", "application/pdf", "loops-guide.pdf"));
     await expect(page.getByText("loops-guide.pdf (5 KB)")).toBeVisible();
@@ -60,7 +65,7 @@ test.describe("Instructor · class material files", () => {
   });
 
   test("a file the server refuses keeps the form open with its reason", async ({ page }) => {
-    await page.goto(`${CLASS}?tab=Create+content&create=material`);
+    await page.goto(`${CLASS}/materials/new`);
     await page.getByRole("textbox", { name: /Material title/ }).fill("Code bundle");
     // Named like a PDF, but the bytes are not one.
     await page.getByLabel("Attach file / document").setInputFiles({ name: "bundle.pdf", mimeType: "application/pdf", buffer: Buffer.from("MZ not a pdf") });
@@ -70,7 +75,7 @@ test.describe("Instructor · class material files", () => {
   });
 
   test("an Office file is saved without a preview when the server has no converter", async ({ page }) => {
-    await page.goto(`${CLASS}?tab=Create+content&create=material`);
+    await page.goto(`${CLASS}/materials/new`);
     await page.getByRole("textbox", { name: /Material title/ }).fill("Semantic HTML handout");
     await page.getByLabel("Attach file / document").setInputFiles(demoFile("semantic-html-reference.docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"));
     await page.getByRole("button", { name: "Save and publish" }).click();
@@ -86,7 +91,7 @@ test.describe("Instructor · class material files", () => {
 
   test("an old Word file (.doc) is kept; one with macros is refused; no Make preview without a converter (D-078)", async ({ page }) => {
     const doc = (name: string) => ({ name, mimeType: "application/msword", buffer: readFileSync(fileURLToPath(new URL(`./files/${name}`, import.meta.url))) });
-    await page.goto(`${CLASS}?tab=Create+content&create=material`);
+    await page.goto(`${CLASS}/materials/new`);
     await expect(page.getByText("PDF, Word, PowerPoint, Excel (new or 97–2003), JPEG, PNG, or text, up to 25 MB.")).toBeVisible();
     await page.getByRole("textbox", { name: /Material title/ }).fill("Lab notes");
     await page.getByLabel("Attach file / document").setInputFiles(doc("lab-notes.doc"));
@@ -126,8 +131,7 @@ test.describe("Instructor · class material files", () => {
   test("a seeded PowerPoint shows its PDF copy", async ({ page }) => {
     // Daniel Cruz teaches the class with the seeded PowerPoint.
     await page.addInitScript(() => sessionStorage.setItem("tmcc-viewing-instructor", "instructor-2"));
-    await page.goto("/instructor/classes/math?tab=Materials");
-    await page.getByRole("main").getByRole("button", { name: "Relational Database Design", exact: true }).click();
+    await openMaterial(page, "Relational Database Design", "/instructor/classes/math");
     const viewer = await openViewer(page, "relational-database-design.pptx");
     await expect(viewer).toHaveAccessibleDescription("PowerPoint · 32 KB · shown as PDF");
     await expect(viewer.getByRole("region", { name: "Pages of Relational Database Design" }).getByRole("group", { name: /^Page 1 of \d+$/ })).toContainText("Relational Database");
