@@ -1,5 +1,6 @@
 import { ClipboardCheck } from "lucide-react";
 import { useState, type FormEvent } from "react";
+import { useNavigate } from "react-router";
 import { cn } from "../../../shared/lib/cn";
 import { Button } from "../../../shared/ui/Button";
 import { Card } from "../../../shared/ui/Card";
@@ -12,6 +13,7 @@ import { classContent, gradedLabel, notHandedInGrades, studentsWithoutWork, type
 import type { RoleStore, User } from "../api/types";
 import { useInstructorWorkspace } from "../hooks/useInstructorWorkspace";
 import { GradeForm } from "../pages/class/SubmissionsTab";
+import { instructorPaths } from "../paths";
 
 function ManualStudentRow({ student, item, classroomId }: { student: User; item: Pick<WorkItem, "id" | "points">; classroomId: string }) {
   const toast = useToast();
@@ -45,7 +47,7 @@ function ManualStudentRow({ student, item, classroomId }: { student: User; item:
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-body font-medium">{name}</span>
         {!open && (
-          <Button variant="secondary" onClick={() => { setPoints("0"); setError(""); setOpen(true); }} aria-label={`Grade ${name} for ${item.id}`}>
+          <Button variant="secondary" onClick={() => { setPoints("0"); setError(""); setOpen(true); }} aria-label={`Grade ${name}`}>
             Grade
           </Button>
         )}
@@ -82,6 +84,7 @@ export function CourseworkManualGradingTab({
 }) {
   const toast = useToast();
   const actions = useInstructorActions();
+  const navigate = useNavigate();
   const { queue } = useInstructorWorkspace();
   const items = queue.filter((item) => item.classroomId === classId && item.courseworkId === courseworkId && item.kind === kind);
   const [selectedId, setSelectedId] = useState<string>();
@@ -176,6 +179,8 @@ export function CourseworkManualGradingTab({
               key={selected.id}
               item={selected}
               onDone={() => setSelectedId(undefined)}
+              // Rubric or late-penalty work is graded on the Submissions tab, which shows the sum (D-064).
+              onOpenAssignmentGrading={kind === "activity" ? () => navigate(instructorPaths.assignmentGrading(classId, courseworkId, { student: selected.student?.id })) : undefined}
               byRubric={kind === "activity" && Boolean(store.activities.find((activity) => activity.id === courseworkId)?.rubricId)}
               latePenalty={
                 kind === "activity" &&
