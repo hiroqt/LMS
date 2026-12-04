@@ -1,4 +1,4 @@
-import { BookOpen, ChevronDown, ClipboardList, GraduationCap, ListChecks, Megaphone, Plus } from "lucide-react";
+import { BookOpen, ChevronDown, ClipboardList, GraduationCap, Megaphone, Plus } from "lucide-react";
 import { Button } from "../../../../shared/ui/Button";
 import { Field, Select } from "../../../../shared/ui/Field";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "../../../../shared/ui/Menu";
@@ -10,7 +10,6 @@ const CREATE: Array<{ kind: CreateKind; label: string; icon: typeof BookOpen }> 
   { kind: "assignment", label: "Assignment", icon: ClipboardList },
   { kind: "assessment", label: "Assessment", icon: GraduationCap },
   { kind: "announcement", label: "Announcement", icon: Megaphone },
-  { kind: "rubrics", label: "Manage rubrics", icon: ListChecks },
 ];
 
 /**

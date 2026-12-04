@@ -1,10 +1,13 @@
 /** Instructor routes. Every screen, tab, open form, and selected submission has a URL. */
-
 /** A class page's six sections, one tab each (D-084). */
 export const CLASS_SECTIONS = ["Stream", "Classwork", "To review", "People", "Meetings", "Reports"] as const;
 export type ClassSection = (typeof CLASS_SECTIONS)[number];
 
-/** Classwork's views: assignments and assessments, materials, by module, and the create forms. */
+/**
+ * Classwork's views: assignments and assessments ("work"), and the modules (D-096). "materials"
+ * and "create" are only read from links made before D-096: materials now live in their modules,
+ * and the create forms are pages of their own.
+ */
 export const CLASSWORK_VIEWS = ["work", "materials", "modules", "create"] as const;
 export type ClassworkView = (typeof CLASSWORK_VIEWS)[number];
 /** People's views: the class list and attendance. */
@@ -24,7 +27,7 @@ export const sectionSlug = (section: ClassSection) => section.toLowerCase().repl
 export const sectionFromSlug = (value: string): ClassSection => CLASS_SECTIONS.find((section) => sectionSlug(section) === value) ?? "Stream";
 
 /** What the class page's Create menu makes (D-084). */
-export type CreateKind = "material" | "assignment" | "assessment" | "announcement" | "rubrics";
+export type CreateKind = "material" | "assignment" | "assessment" | "announcement";
 
 export interface ClassPlace {
   section: ClassSection;
@@ -40,7 +43,8 @@ export function placeOf(tab: ClassTab, view?: string | null): ClassPlace {
     case "Modules":
       return { section: "Classwork", view: "modules" };
     case "Materials":
-      return { section: "Classwork", view: "materials" };
+      // Materials live in their modules (D-096).
+      return { section: "Classwork", view: "modules" };
     case "Create content":
       return { section: "Classwork", view: "create" };
     case "Submissions":
@@ -48,6 +52,7 @@ export function placeOf(tab: ClassTab, view?: string | null): ClassPlace {
     case "Attendance":
       return { section: "People", view: "attendance" };
     case "Classwork":
+      if (view === "materials") return { section: "Classwork", view: "modules" };
       return { section: "Classwork", view: CLASSWORK_VIEWS.includes(view as ClassworkView) ? (view as ClassworkView) : "work" };
     case "People":
       return { section: "People", view: PEOPLE_VIEWS.includes(view as PeopleView) ? (view as PeopleView) : "list" };
@@ -57,10 +62,18 @@ export function placeOf(tab: ClassTab, view?: string | null): ClassPlace {
 }
 
 export type ContentType = "material" | "activity" | "exam";
+
+/** Where a create link from before D-096 (`view=create&create=…`) opens its form, now a page of its own. */
+export function createTarget(classId: string, create: string | null): string {
+  if (create === "material") return instructorPaths.materialNew(classId);
+  if (create === "activity") return instructorPaths.assignmentNew(classId);
+  if (create === "exam") return instructorPaths.assessmentNew(classId);
+  return instructorPaths.classPage(classId, "Classwork");
+}
 export const isContentType = (value: unknown): value is ContentType => value === "material" || value === "activity" || value === "exam";
 
 /** The views of an exam's grading page; each has its own URL (`?view=`). */
-export const GRADING_VIEWS = ["submissions", "spelling-review", "item-analysis"] as const;
+export const GRADING_VIEWS = ["submissions", "manual-grading", "spelling-review", "item-analysis", "comments"] as const;
 export type GradingView = (typeof GRADING_VIEWS)[number];
 export const isGradingView = (value: unknown): value is GradingView => GRADING_VIEWS.includes(value as GradingView);
 
@@ -74,6 +87,9 @@ const builderQuery = (tab?: BuilderTab | AssignmentTab) => (tab ? `?tab=${tab}` 
 export const ASSIGNMENT_TABS = ["details", "hand-in", "dates"] as const;
 export type AssignmentTab = (typeof ASSIGNMENT_TABS)[number];
 export const isAssignmentTab = (value: unknown): value is AssignmentTab => ASSIGNMENT_TABS.includes(value as AssignmentTab);
+
+/** A month as the calendar's `?month=` value: "2026-12". */
+export const monthParam = (month: Date) => `${month.getFullYear()}-${String(month.getMonth() + 1).padStart(2, "0")}`;
 
 export const instructorPaths = {
   overview: "/instructor",
@@ -112,8 +128,9 @@ export const instructorPaths = {
   /** "Preview as student" for an assignment. */
   assignmentPreview: (classId: string, id: number | string) => `/instructor/classes/${encodeURIComponent(classId)}/assignments/${id}/preview`,
   /** One assignment's grading: its students, their files, points and feedback, and Return (D-058). */
-  assignmentGrading: (classId: string, id: number | string, extra: { student?: string; filter?: string } = {}) => {
+  assignmentGrading: (classId: string, id: number | string, extra: { student?: string; filter?: string; view?: string } = {}) => {
     const params = new URLSearchParams();
+    if (extra.view && extra.view !== "submissions") params.set("view", extra.view);
     if (extra.filter) params.set("filter", extra.filter);
     if (extra.student) params.set("student", extra.student);
     const query = params.toString();
@@ -121,6 +138,11 @@ export const instructorPaths = {
   },
   /** One class material: its preview, file, and the instructor's changes to it (D-067). */
   material: (classId: string, id: number | string) => `/instructor/classes/${encodeURIComponent(classId)}/materials/${encodeURIComponent(String(id))}`,
+  /** Upload a new class material on its own page. */
+  materialNew: (classId: string, moduleId?: string) =>
+    moduleId ? `/instructor/classes/${encodeURIComponent(classId)}/materials/new?moduleId=${encodeURIComponent(moduleId)}` : `/instructor/classes/${encodeURIComponent(classId)}/materials/new`,
+  /** One top-level module of a class on its own page. */
+  module: (classId: string, moduleId: string) => `/instructor/classes/${encodeURIComponent(classId)}/modules/${encodeURIComponent(moduleId)}`,
   /** A class's grading rubrics (D-062): the list, and one rubric to write or change. */
   rubrics: (classId: string) => `/instructor/classes/${encodeURIComponent(classId)}/rubrics`,
   rubricNew: (classId: string) => `/instructor/classes/${encodeURIComponent(classId)}/rubrics/new`,
@@ -129,6 +151,8 @@ export const instructorPaths = {
   meeting: (classId: string, id: number | string) => `/instructor/meet/${encodeURIComponent(classId)}/${encodeURIComponent(String(id))}`,
   /** A meeting's own page in the class: attendance and the saved chat (D-072, Phase 3). */
   meetingDetails: (classId: string, id: number | string) => `/instructor/classes/${encodeURIComponent(classId)}/meetings/${encodeURIComponent(String(id))}`,
+  /** The academic calendar (D-088): a whole month of school dates and class deadlines (`?month=YYYY-MM`). */
+  calendar: (month?: Date) => (month ? `/instructor/calendar?month=${monthParam(month)}` : "/instructor/calendar"),
   questionSets: "/instructor/question-sets",
   questionSet: (id: number) => `/instructor/question-sets/${id}`,
   /**

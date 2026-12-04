@@ -154,14 +154,14 @@ export async function openClassSection(page: Page, section: ClassSection) {
 }
 
 /**
- * Opens a place on the instructor's class page by the tab name it had before D-084: Modules and
- * Materials are views of Classwork, Attendance a view of People, Announcements are in Stream,
- * and Submissions is To review.
+ * Opens a place on the instructor's class page by the tab name it had before D-084: Modules is a
+ * view of Classwork, Attendance a view of People, Announcements are in Stream, and Submissions
+ * is To review. Materials are in their modules (D-096).
  */
-export async function openClassTab(page: Page, name: "Stream" | "Classwork" | "Modules" | "Announcements" | "Materials" | "People" | "Attendance" | "Meetings" | "Submissions" | "Reports") {
+export async function openClassTab(page: Page, name: "Stream" | "Classwork" | "Modules" | "Announcements" | "People" | "Attendance" | "Meetings" | "Submissions" | "Reports") {
   const place: Record<typeof name, [ClassSection, string?]> = {
     Stream: ["Stream"], Announcements: ["Stream"], Meetings: ["Meetings"], Reports: ["Reports"], Submissions: ["To review"],
-    Classwork: ["Classwork", "Coursework"], Modules: ["Classwork", "Modules"], Materials: ["Classwork", "Materials"],
+    Classwork: ["Classwork", "Coursework"], Modules: ["Classwork", "Modules"],
     People: ["People", "Class list"], Attendance: ["People", "Attendance"],
   };
   const [section, view] = place[name];
@@ -169,8 +169,15 @@ export async function openClassTab(page: Page, name: "Stream" | "Classwork" | "M
   if (view) await page.getByRole("group", { name: `${section} view` }).getByRole("button", { name: view, exact: true }).click();
 }
 
-/** Create › Material, Assignment, Assessment, Announcement, or Manage rubrics on the instructor's class page (D-084). */
-export async function createInClass(page: Page, item: "Material" | "Assignment" | "Assessment" | "Announcement" | "Manage rubrics") {
+/**
+ * A row of Classwork's coursework list: the button, named by its title, that opens the
+ * coursework's grading page (D-096).
+ */
+export const courseworkRow = (page: Page, title: string) =>
+  page.getByRole("main").getByRole("button", { name: new RegExp(`^${title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`) });
+
+/** Create › Material, Assignment, Assessment, or Announcement on the instructor's class page (D-084, D-096). */
+export async function createInClass(page: Page, item: "Material" | "Assignment" | "Assessment" | "Announcement") {
   await page.getByRole("main").getByRole("button", { name: "Create", exact: true }).click();
   await page.getByRole("menuitem", { name: item, exact: true }).click();
 }

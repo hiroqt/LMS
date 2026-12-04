@@ -692,8 +692,8 @@ tab and adds the settings at a glance, so nothing depends on which tab is open.
 A narrow exception to C-016 and D-024, from [`WORKSPACE_ILLUSTRATIONS_PLAN.md`](../WORKSPACE_ILLUSTRATIONS_PLAN.md).
 `EmptyState` takes an `illustration` from `src/shared/assets/illustrations` in place of its icon.
 - **Where:** Student My classes with no enrollment (Open Book), Student class Materials with no
-  materials (Reading), Instructor class Materials at "No materials yet" (Folder files).
-  D-085 adds the Instructor class Stream and My classes.
+  materials (Reading), Instructor class Materials at "No materials yet" (Folder files; gone with
+  that view in D-096). D-085 adds the Instructor class Stream and My classes.
 - **Never:** a search or filter miss (those keep the plain line or the icon), a dashboard, Admin,
   an assessment being taken, loading, or an error. The Student dashboard's "not enrolled" tile
   keeps its icon. A new placement needs an entry here.
@@ -1429,6 +1429,65 @@ Follows D-082. A graded, handed-in assignment showed its score twice: in the sta
   - `close-activities` CLOSE → CLOSED, in #107.
   - `instructor-flow` E → I → F → J, in the integration PR. #107's CI failed on it.
 
+### D-088 · Instructor Overview fits one screen; the Academic calendar is its own page
+`2026-12-03` · saheejuu2 · scope: instructor · confidence: medium
+Amends D-066 for the Instructor dashboard. The Overview scrolled (about 1190px at 1440×900), its
+four totals took two rows, and its calendar panel held a month grid and a list.
+- **Layout (container `@4xl`+):** Review queue 4 | Summary 8, then three equal columns:
+  Classes in progress | Meetings (when there are any) above Needs your review | Academic calendar.
+  The grid is capped at the screen (`max-h-[max(28rem,calc(100dvh-14rem))]`, rows
+  `auto minmax(0,1fr)`): the panels keep their own height when they fit, and when they don't, their
+  lists scroll inside the panel instead of the page. Below `@4xl` it is one column and the page
+  scrolls as before.
+- **Totals:** two, Awaiting review and Active assessments, in one row, with
+  `SummaryStrip size="compact"` (the icon beside the number from 12rem, less padding, the same text
+  sizes; one short line per cell since D-090) and a short label for small phones. "Students reached" and "Assigned classrooms" are gone
+  (user request): the class cards show each class and its students, and the heading's date line
+  shows the term.
+- **Calendar:** the Overview lists the next six dates (school dates and class deadlines,
+  `calendarEntries`) and its one link is **Calendar** (was Announcements; News is still the switch
+  in the heading). The **Calendar** page (`/instructor/calendar?month=YYYY-MM`, a sidebar item
+  after Overview) shows a whole month beside that month's list; deadlines open their class's
+  Classwork, school dates are read-only. News's "View calendar" opens it too.
+- **Journeys added:** `instructor-flow` OVERVIEW fits 1440×900 and CAL; `instructor-new` checks the
+  Calendar page with axe and at 320px.
+
+### D-089 · The instructor's class lists are cards only
+`2026-12-03` · saheejuu2 (user request) · scope: instructor · confidence: medium
+Amends D-024 for the Instructor. Classes in progress on the Overview and the My classes page no
+longer have the "Class list view" switch: classes are always cards (`InstructorClassList` has no
+`view`). On the Overview the panel's one action is All classrooms (removed in D-090), which also gives the capped
+panel more room for cards (D-088). The Student keeps its switch, so `ViewToggle`, `ClassTable`, and
+the `tmcc-classes-view` preference stay; the Instructor no longer reads that preference.
+- **Journey changed:** `class-view` "instructor: My classes switches to a table and back" is now
+  "instructor: classes are cards only, with no table switch", which checks both pages have
+  cards, no switch, and no table.
+
+### D-090 · Instructor dashboard: no News view; announcements on the Overview, compact top row
+`2026-12-03` · saheejuu2 (user request) · scope: instructor · confidence: medium
+Amends D-088 and the Instructor's half of D-066's Overview ↔ News switch.
+- **No News view.** The "Dashboard content" switch and the News & announcements view (featured
+  carousel, teacher list, school list) are gone; the heading keeps only the demo instructor picker.
+- **Teacher announcements** sit beside the Review queue: the five latest active class
+  announcements, each opening its class's Announcements in Stream. The panel fills the row's
+  height without setting it (`@4xl:h-0 @4xl:min-h-full`) and scrolls inside, so many
+  announcements never make the top row taller.
+- **Compact top row:** Review queue 4 | Teacher announcements 5 | Summary 3. The Review queue and
+  announcements use `p-4` and small gaps, and announcement rows `py-2` with the day only ("Oct 23").
+  The two totals are stacked, and `SummaryStrip size="compact"` makes each one short line: the
+  icon, the label with its note at the top, and the number centered on the right (first in the
+  DOM, so the name still starts with it), so the card has no blank space. The row is about 140px at
+  1440×900 (was 227px).
+- **Classes in progress** has no "All classrooms" link; My classes is reached from a class page's
+  breadcrumb.
+- **Academic calendar** is subtitled "School announcements" and lists the next six school events
+  only. Class deadlines are on the Calendar page (D-088).
+- **Journeys changed:** `instructor-flow` HOME → OVERVIEW now checks both announcement lists and
+  that there is no view switch; `instructor-more` NEWS → B1 opens the announcement from the
+  Overview; `instructor-new` scans the Overview (with its announcements) instead of a News view;
+  `instructor-flow` CAL finds the "School announcements" list; `class-view` (instructor) checks the
+  panel has no All classrooms link and opens My classes by its URL.
+
 ### D-091 · Student dashboard: Announcements is teacher posts only; no sample posts
 `2026-12-03` · saheejuu2 (user request) · scope: student · confidence: high
 With no teacher posts, the dashboard's Announcements card said "No announcements yet." while News &
@@ -1505,3 +1564,61 @@ tiles under them made the page too colorful.
   with ink title and muted details. Only the subject icon square keeps the class color
   (`toneFor(index)`), the same as on My classes and the class header (D-093).
 - Size and layout are unchanged (D-092). No journey changed.
+
+### D-096 · An instructor's class content lives in its modules, and each piece of work opens on its grading page
+`2026-12-04` · saheejuu2 (#111, #112), hiro · scope: instructor · confidence: medium
+Amends D-084 (Classwork's views and the Create menu), D-036 (where Close and Didn't hand in are),
+D-061 (where review opens), D-075 (coursework comments), and D-057 (one placement). saheejuu2's
+redesign shipped without an entry; this records it and the fixes made while merging it.
+- **Classwork** has two views: **Coursework** and **Modules**. There is no Materials view and no
+  Create content page.
+  - A coursework row is one button that opens its grading page. The row keeps its badge, plus
+    Edit (assignments) or Edit draft. Close, Reopen, Grading, and Comments left the row.
+  - **Modules** lists the class's modules as buttons. Each opens its own page
+    (`instructorPaths.module`, `/instructor/classes/:classId/modules/:moduleId`). It has the
+    submodules (add, rename, reorder) and columns of materials, assignments, and assessments, each
+    with Add and Move.
+  - Every material belongs to a module (the API requires one), so none is lost with the Materials
+    view. A material's page (Archive, Restore, Delete, the file) is reached through its module.
+- **Create** is Material, Assignment, Assessment, and Announcement.
+  - Material opens **New material** (`/instructor/classes/:classId/materials/new?moduleId=`).
+  - Rubrics are reached from the assignment builder's Manage rubrics.
+  - Added from a module page, a material, assignment, or assessment starts in that module. Back
+    and saving return to it (`useModuleOrigin`; the builders read the origin's module, added in
+    the merge).
+- **Grading pages** have tabs. An assignment has Submissions, Manual grading, and Comments; an
+  assessment adds Spelling review and Item analysis.
+  - **Close** and **Reopen** are in the header (`useCourseworkClose`). A refused close lists who
+    is left in a dialog.
+  - **Manual grading** holds the work waiting for a grade and **Didn't hand in** (one student, or
+    Give 0 to everyone).
+  - Rubric or late-penalty work there sends the instructor to the Submissions tab through Open
+    the grading page, which shows the sum (D-064; the link was added in the merge).
+- **To review** lists the waiting work. Each item opens its grading page: the assignment's with
+  the student chosen, or the exam's with the attempt open (`reviewTarget`).
+- **Old links still work** (merge fixes in `paths.ts` and `ClassPage`). `?tab=Materials` and
+  `view=materials` land on Modules. `?tab=Create content&create=material|activity|exam` opens
+  the new page or builder. A `?review=` link (notifications, the Overview queue) opens the work
+  on its grading page; one already graded stays on To review. The Overview's "Review student
+  work" opens To review.
+- **Also changed:**
+  - The assessment builder's Summary lists the settings, one item each, under a Settings link.
+  - A deleted material returns to the module it was opened from.
+- **Empty state (D-057):** the instructor's "No materials yet" picture went with the Materials
+  view. "No modules yet" keeps its icon.
+- **Journeys changed:**
+  - `assessment-builder`: Create › Assessment; drafts in Classwork; the settings list.
+  - `assignment-builder`: Create › Assignment; drafts in Classwork; a row opens grading.
+  - `assignment-grading`: the row; To review opens the grading page.
+  - `assignment-grading-more`: a review link; Manual grading's late note and Didn't hand in.
+  - `close-activities`: Close and Didn't hand in on the grading page.
+  - `discussion`: the Comments tab.
+  - `empty-illustrations`: the instructor Materials cases removed.
+  - `grading-accuracy`: To review opens the attempt; the row.
+  - `instructor-flow`: A → TABS and F, graded on the grading page.
+  - `instructor-more`: the notification, E: material, and C through modules.
+  - `instructor-new`: tabs, forms, delete, and the review link.
+  - `materials`: New material; materials opened through their module.
+  - `rubrics`: from the assignment builder.
+  - `submodules`: on the module page; plus "content added from a module page starts in that
+    module".

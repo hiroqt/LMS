@@ -16,14 +16,52 @@ function classTab(page: Page, name: RegExp) {
 }
 
 test.describe("Instructor · Overview", () => {
-  test("HOME → OVERVIEW: teaching day dashboard and News & announcements", async ({ page }) => {
+  // D-090: one Overview with teacher announcements beside the Review queue; no News view.
+  test("HOME → OVERVIEW: teaching day dashboard with teacher and school announcements", async ({ page }) => {
     await openRole(page, "instructor");
     await expect(page.getByRole("heading", { level: 1, name: /Good morning, Angela/ })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Classes in progress" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /^Teacher announcements/ })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Academic calendar" }).getByRole("list", { name: "School announcements" })).toBeVisible();
+    await expect(page.getByRole("group", { name: "Dashboard content" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "News & announcements" })).toHaveCount(0);
+  });
 
-    const views = page.getByRole("group", { name: "Dashboard content" });
-    await views.getByRole("button", { name: "News & announcements" }).click();
-    await expect(views.getByRole("button", { name: "News & announcements" })).toHaveAttribute("aria-pressed", "true");
+  // D-088: the Overview fits one screen, lists the next dates only, and links to the Calendar page.
+  test("OVERVIEW fits a 1440×900 screen without scrolling; two totals", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await openRole(page, "instructor");
+    await expect(page.getByRole("heading", { name: "Needs your review" })).toBeVisible();
+    const summary = page.getByRole("list", { name: "Summary" });
+    await expect(summary.getByRole("listitem")).toHaveCount(2);
+    await expect(summary).not.toContainText("Students reached");
+    await expect(summary).not.toContainText("Assigned classrooms");
+    expect(await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBeLessThanOrEqual(0);
+  });
+
+  test("CAL: the Overview lists upcoming school events; Calendar opens the whole month", async ({ page }) => {
+    await openRole(page, "instructor");
+    const panel = page.getByRole("region", { name: "Academic calendar" });
+    await expect(panel.getByRole("list", { name: "School announcements" })).toBeVisible();
+    await expect(panel.getByRole("table")).toHaveCount(0);
+    await expect(page.getByRole("heading", { level: 1, name: "Academic calendar" })).toHaveCount(0);
+
+    await panel.getByRole("button", { name: "Calendar" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Academic calendar" })).toBeVisible();
+    await expect(page.getByRole("table", { name: "October 2026 academic calendar" })).toBeVisible();
+    await page.getByRole("button", { name: "Next month" }).click();
+    await expect(page.getByRole("table", { name: "November 2026 academic calendar" })).toBeVisible();
+    await expect(page).toHaveURL(/month=2026-11/);
+    await page.getByRole("button", { name: "This month" }).click();
+    await expect(page.getByRole("table", { name: "October 2026 academic calendar" })).toBeVisible();
+
+    // A class deadline opens its class's Classwork.
+    await page.getByRole("main").getByRole("button", { name: /Quiz 03/ }).click();
+    await expect(classTab(page, /^Classwork/)).toHaveAttribute("aria-selected", "true");
+
+    // The sidebar has the Calendar too.
+    await page.getByRole("navigation", { name: "instructor navigation" }).getByRole("button", { name: "Calendar" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Academic calendar" })).toBeVisible();
   });
 
   test("CHOOSE: switching the demo instructor changes the assigned classes", async ({ page }) => {
@@ -34,8 +72,9 @@ test.describe("Instructor · Overview", () => {
 });
 
 test.describe("Instructor · Class workspace", () => {
-  // D-084: six sections; Modules and Materials are views of Classwork, Attendance of People,
-  // Announcements are in Stream, Submissions is To review, and Create is a menu.
+  // D-084: six sections; Modules is a view of Classwork, Attendance of People, Announcements
+  // are in Stream, Submissions is To review, and Create is a menu. D-096: materials are in
+  // their modules, and an old Materials link lands on Modules.
   test("A → TABS: a class opens on Stream and every section and view is reachable", async ({ page }) => {
     await openClass(page);
     await expect(classTab(page, /^Stream/)).toHaveAttribute("aria-selected", "true");
@@ -44,16 +83,15 @@ test.describe("Instructor · Class workspace", () => {
       await classTab(page, name).click();
       await expect(classTab(page, name)).toHaveAttribute("aria-selected", "true");
     }
-    await openClassTab(page, "Materials");
-    await expect(page.getByRole("heading", { name: /^Class materials/ })).toBeVisible();
     await openClassTab(page, "Modules");
+    await expect(page.getByRole("group", { name: "Classwork view" }).getByRole("button")).toHaveText(["Coursework", "Modules"]);
     await expect(page.getByRole("heading", { name: /^Modules/ })).toBeVisible();
     await openClassTab(page, "Classwork");
     await expect(page.getByRole("heading", { name: /^Coursework/ })).toBeVisible();
     await openClassTab(page, "Attendance");
     await expect(classTab(page, /^People/)).toHaveAttribute("aria-selected", "true");
     await page.getByRole("main").getByRole("button", { name: "Create", exact: true }).click();
-    await expect(page.getByRole("menu")).toContainText("MaterialAssignmentAssessmentAnnouncementManage rubrics");
+    await expect(page.getByRole("menuitem")).toHaveText(["Material", "Assignment", "Assessment", "Announcement"]);
     await page.keyboard.press("Escape");
   });
 
@@ -124,20 +162,25 @@ test.describe("Instructor · Grading round trip", () => {
     await page.getByRole("dialog", { name: "Turn in your work?" }).getByRole("button", { name: "Turn in" }).click();
     await expect(page.getByText(/Waiting for instructor review/)).toBeVisible();
 
-    // F: the submission is waiting in the instructor's review queue.
+    // F: the submission is waiting in the instructor's review queue, and opens on the
+    // assignment's grading page (D-096).
     await openClass(page);
     await expect(classSectionTab(page, /^To review\s?1/)).toBeVisible();
     await openClassSection(page, "To review");
-    await page.getByRole("main").getByRole("button", { name: new RegExp(title) }).first().click();
+    await page.getByRole("list", { name: "Recent submissions" }).getByRole("button", { name: new RegExp(title) }).click();
+    await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
 
-    // SCORE → VALID: an out-of-range score keeps it pending; a valid one saves.
-    const score = page.getByRole("main").getByRole("spinbutton").first();
+    // SCORE → VALID: an out-of-range score is refused on the field; a valid one saves.
+    const form = page.getByRole("form", { name: /^Grade for / });
+    const score = form.getByRole("spinbutton", { name: /Score/ });
     await score.fill("9999");
-    await page.getByRole("button", { name: "Save grade" }).click();
-    await expect(classSectionTab(page, /^To review\s?1/)).toBeVisible();
+    await form.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(form.getByText("Enter a score from 0 to 10.")).toBeVisible();
     await score.fill("8");
-    await page.getByPlaceholder("Optional feedback").fill("Clear trace, check the last iteration.");
-    await page.getByRole("button", { name: "Save grade" }).click();
+    await form.getByRole("textbox", { name: /Feedback/ }).fill("Clear trace, check the last iteration.");
+    await form.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Grade saved" })).toBeVisible();
+    await openClass(page);
     await expect(classSectionTab(page, /^To review\s?0/)).toBeVisible();
 
     // J: the matching Student work detail (via CL → Classwork) shows the score and feedback.

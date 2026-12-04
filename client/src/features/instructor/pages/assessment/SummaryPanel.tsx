@@ -44,14 +44,21 @@ export function SummaryPanel({ count, totalPoints, types, attention, status, dir
         <p className="m-0 font-semibold text-ink">{plural(count, "question", "questions")} · {plural(totalPoints, "point", "points")}</p>
         {types.length > 0 && <p className="m-0 hidden text-muted @4xl:block">{types.map((type) => QUESTION_TYPE_LABELS[type]).join(", ")}</p>}
         {glance && onOpenSettings && (
-          <button
-            type="button"
-            onClick={onOpenSettings}
-            className="hidden min-h-touch items-center gap-2 self-start rounded-control border-0 bg-transparent px-0 text-left font-sans text-body text-primary-700 underline underline-offset-2 hover:text-primary-800 focus-visible:outline-3 focus-visible:outline-focus @4xl:flex"
-          >
-            <SlidersHorizontal aria-hidden className="size-4 shrink-0" />
-            <span>Settings: {glance}</span>
-          </button>
+          <div className="hidden flex-col gap-1 @4xl:flex">
+            <button
+              type="button"
+              onClick={onOpenSettings}
+              className="flex min-h-touch items-center gap-2 self-start rounded-control border-0 bg-transparent px-0 text-left font-sans text-body font-semibold text-primary-700 underline underline-offset-2 hover:text-primary-800 focus-visible:outline-3 focus-visible:outline-focus"
+            >
+              <SlidersHorizontal aria-hidden className="size-4 shrink-0" />
+              <span>Settings</span>
+            </button>
+            <ul aria-label="Assessment settings" className="m-0 flex list-disc flex-col gap-0.5 pl-5 text-body text-muted">
+              {glance.split(" · ").map((part) => (
+                <li key={part}>{part}</li>
+              ))}
+            </ul>
+          </div>
         )}
         {attention.length > 0 && (
           <>

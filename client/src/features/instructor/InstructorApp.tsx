@@ -1,4 +1,4 @@
-import { BookOpen, CloudOff, GraduationCap, LayoutDashboard, ListChecks, Search } from "lucide-react";
+import { BookOpen, CalendarDays, CloudOff, GraduationCap, LayoutDashboard, ListChecks, Search } from "lucide-react";
 import { lazy, Suspense, useCallback, useMemo, useRef, useState, type ReactNode } from "react";
 import { matchPath, Navigate, Route, Routes, useLocation, useNavigate, useParams } from "react-router";
 import { HelpSupport } from "../../shared/components/HelpSupport";
@@ -32,6 +32,7 @@ import { useInstructorSession } from "./hooks/useInstructorSession";
 const ClassesPage = lazy(() => import("./pages/ClassesPage"));
 const ClassPage = lazy(() => import("./pages/ClassPage"));
 const GradebookPage = lazy(() => import("./pages/GradebookPage"));
+const CalendarPage = lazy(() => import("./pages/CalendarPage"));
 const QuestionSetsPage = lazy(() => import("./pages/QuestionSetsPage"));
 const QuestionSetPage = lazy(() => import("./pages/QuestionSetPage"));
 const ExamGradingPage = lazy(() => import("./pages/ExamGradingPage"));
@@ -42,7 +43,9 @@ const AssignmentGradingPage = lazy(() => import("./pages/AssignmentGradingPage")
 const AssignmentPreviewPage = lazy(() => import("./pages/AssignmentPreviewPage"));
 const RubricsPage = lazy(() => import("./pages/RubricsPage"));
 const RubricPage = lazy(() => import("./pages/RubricPage"));
+const MaterialCreatePage = lazy(() => import("./pages/MaterialCreatePage"));
 const MaterialPage = lazy(() => import("./pages/MaterialPage"));
+const ModulePage = lazy(() => import("./pages/ModulePage"));
 
 export interface RoleAppProps {
   onNavigateRole: (role: string) => void;
@@ -51,18 +54,19 @@ export interface RoleAppProps {
 // "instructor navigation" keeps the classic landmark name (D-013).
 const nav: NavItem[] = [
   { id: "overview", label: "Overview", icon: <LayoutDashboard /> },
+  { id: "calendar", label: "Calendar", icon: <CalendarDays /> },
   { id: "gradebook", label: "Gradebook", icon: <GraduationCap /> },
   { id: "question-sets", label: "Question sets", icon: <ListChecks /> },
 ];
 
-const pageNames: Record<string, string> = { overview: "Overview", classes: "Classes", gradebook: "Gradebook", "question-sets": "Question sets" };
+const pageNames: Record<string, string> = { overview: "Overview", calendar: "Calendar", classes: "Classes", gradebook: "Gradebook", "question-sets": "Question sets" };
 
 function sectionOf(pathname: string): string {
   const [, , section] = pathname.split("/");
-  return section === "classes" || section === "gradebook" || section === "question-sets" ? section : "overview";
+  return section === "classes" || section === "calendar" || section === "gradebook" || section === "question-sets" ? section : "overview";
 }
 
-const navTarget: Record<string, string> = { gradebook: instructorPaths.gradebook(), "question-sets": instructorPaths.questionSets };
+const navTarget: Record<string, string> = { calendar: instructorPaths.calendar(), gradebook: instructorPaths.gradebook(), "question-sets": instructorPaths.questionSets };
 
 /** A meeting's own page (D-072, Phase 3): the class's attendance and saved chat. */
 function MeetingDetailsRoute() {
@@ -175,7 +179,7 @@ function Workspace({ onNavigateRole, guard, leaveDialog }: RoleAppProps & { guar
       search={(query) => searchInstructor(store, rooms, query)}
       onSelect={(result) => {
         setMobileSearch(false);
-        const tab = result.target === "material" ? "Materials" : result.target === "assessment" ? "Classwork" : "Stream";
+        const tab = result.target === "material" ? "Modules" : result.target === "assessment" ? "Classwork" : "Stream";
         navigate(instructorPaths.classPage(result.classroomId, tab));
       }}
     />
@@ -269,6 +273,7 @@ function Workspace({ onNavigateRole, guard, leaveDialog }: RoleAppProps & { guar
           <Route path="instructor/classes/:classId" element={<ClassPage />} />
           <Route path="instructor/classes/:classId/assessments/:examId/grading" element={<ExamGradingPage />} />
           <Route path="instructor/classes/:classId/assessments/:id/preview" element={<AssessmentPreviewPage />} />
+          <Route path="instructor/calendar" element={<CalendarPage />} />
           <Route path="instructor/gradebook" element={<GradebookPage />} />
           <Route path="instructor/question-sets" element={<QuestionSetsPage />} />
           <Route path="instructor/question-sets/:setId" element={<QuestionSetPage />} />
@@ -279,7 +284,9 @@ function Workspace({ onNavigateRole, guard, leaveDialog }: RoleAppProps & { guar
           <Route path="instructor/classes/:classId/assignments/:assignmentId/edit" element={<AssignmentBuilderPage />} />
           <Route path="instructor/classes/:classId/assignments/:assignmentId/preview" element={<AssignmentPreviewPage />} />
           <Route path="instructor/classes/:classId/assignments/:assignmentId/grading" element={<AssignmentGradingPage />} />
+          <Route path="instructor/classes/:classId/materials/new" element={<MaterialCreatePage />} />
           <Route path="instructor/classes/:classId/materials/:materialId" element={<MaterialPage />} />
+          <Route path="instructor/classes/:classId/modules/:moduleId" element={<ModulePage />} />
           <Route path="instructor/classes/:classId/rubrics" element={<RubricsPage />} />
           <Route path="instructor/classes/:classId/rubrics/new" element={<RubricPage />} />
           <Route path="instructor/classes/:classId/rubrics/:rubricId" element={<RubricPage />} />

@@ -265,24 +265,31 @@ test.describe("Assignment grading · Phase 3", () => {
     await expect(toast(page, "Work downloaded")).toBeVisible();
   });
 
-  test("the class Submissions tab sends penalized late work to the grading page, and leaves excused students out", async ({ page, sandbox }) => {
+  // D-096: a review link opens the work on its assignment's grading page, and "handed in nothing"
+  // is on that page's Manual grading tab.
+  test("a review link sends penalized late work to the grading page, and Manual grading leaves excused students out", async ({ page, sandbox }) => {
     const { classId, courseworkId } = await lateAssignment(page, sandbox, { latePenaltyPercentPerDay: 10 });
     const work = await turnInWork(page, sandbox, classId, courseworkId, { viewer: student("s0"), files: [pdfFile()] });
     await excuse(page, sandbox, classId, courseworkId, "s1");
     await openRole(page, "instructor");
 
-    // One score typed there would not say what it becomes, so this work is graded on the assignment's page.
     await page.goto(`/instructor/classes/biology?tab=Submissions&review=${work.id}`);
+    await expect(page).toHaveURL(new RegExp(`/assignments/${courseworkId}/grading\\?student=s0$`));
+    await expect(page.getByRole("region", { name: "Alex Rivera" }).getByText("Late work loses 10% of its score for each day late.")).toBeVisible();
+
+    // One score typed on Manual grading would not say what it becomes, so it sends the work back to Submissions.
+    const tabs = page.getByRole("tablist", { name: "Assignment grading" });
+    await tabs.getByRole("tab", { name: /^Manual grading/ }).click();
+    await page.getByRole("list", { name: "Submissions waiting for manual grading" }).getByRole("button", { name: /^Alex Rivera/ }).click();
     await expect(page.getByText("This work is late, and this assignment takes points off late work.")).toBeVisible();
     await expect(page.getByRole("button", { name: "Save grade" })).toBeDisabled();
     await expect(page.getByRole("spinbutton", { name: /Score/ })).toHaveCount(0);
     await page.getByRole("button", { name: "Open the grading page" }).click();
-    await expect(page.getByRole("region", { name: "Alex Rivera" }).getByText("Late work loses 10% of its score for each day late.")).toBeVisible();
+    await expect(page).toHaveURL(new RegExp(`/assignments/${courseworkId}/grading\\?student=s0$`));
+    await expect(page.getByRole("region", { name: "Alex Rivera" })).toBeVisible();
 
-    // Jamie (s1) is excused: not one of the students who "handed in nothing" there.
-    await page.goto("/instructor/classes/biology?tab=Submissions");
-    const panel = page.getByRole("region", { name: "Didn't hand in" });
-    await panel.getByRole("combobox", { name: "Assignment or assessment" }).selectOption({ label: TITLE });
+    // Jamie (s1) is excused: not one of the students who "handed in nothing".
+    await tabs.getByRole("tab", { name: /^Manual grading/ }).click();
     const missing = page.getByRole("list", { name: `Didn't hand in ${TITLE}` });
     await expect(missing.getByRole("listitem")).toHaveCount(10);
     await expect(missing.getByText("Jamie Lee")).toHaveCount(0);

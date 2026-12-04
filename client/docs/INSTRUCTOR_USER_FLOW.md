@@ -16,16 +16,12 @@ flowchart TD
     ASSIGNED -->|No| EMPTY[Show no-classrooms message and Open Admin link]
     EMPTY -->|My classes dropdown is still available| NEWCLASS
     ASSIGNED -->|Yes| HOME[Overview: greeting, review queue, classes]
-    HOME --> OVERVIEW{Choose dashboard view}
-    OVERVIEW -->|Overview| DASH[Review counts, assigned class cards, review previews, and current-month calendar]
-    OVERVIEW -->|News & announcements| NEWS[Featured upcoming school notice, class notices, and school event list]
-    DASH -->|Select a class card or All classrooms| A1((A))
+    HOME --> DASH[One screen: review queue, teacher announcements, review counts, class cards, review previews, and upcoming school events]
+    DASH -->|Select a class card| A1((A))
     DASH -->|Review student work / open review queue| F1((F))
-    DASH -->|Academic date markers| CAL[View current-month dates; markers are informational]
-    CAL -->|View announcements| NEWS
-    NEWS -->|Select a teacher announcement| B1((B))
-    NEWS -->|View calendar| HOME
-    NEWS -->|Carousel controls| NEWS
+    DASH -->|Calendar| CAL[Calendar page: a whole month and its dates; change month]
+    CAL -->|Select a class deadline| A5((A))
+    DASH -->|Select a teacher announcement| B1((B))
 
     IDENT --> TOOLS[Shared top bar: search, notifications, breadcrumbs, role switch]
     TOOLS -->|Search class result| A2((A))
@@ -34,7 +30,8 @@ flowchart TD
     TOOLS -->|Breadcrumb home| HOME
     TOOLS -->|Switch role| ROLE[Open Student, Instructor, or Admin workspace]
 
-    IDENT --> SIDEBAR[Sidebar: Overview, Gradebook, Question sets, expandable My classes]
+    IDENT --> SIDEBAR[Sidebar: Overview, Calendar, Gradebook, Question sets, expandable My classes]
+    SIDEBAR -->|Calendar| CAL
     SIDEBAR -->|Choose existing class| A3((A))
     ISMS[ISMS classes and class lists, read through the LMS API] --> K1((K))
     SIDEBAR -->|Gradebook| G1((G))
@@ -42,6 +39,7 @@ flowchart TD
     A1 --> A4((A))
     A2 --> A4
     A3 --> A4
+    A5 --> A4
     A4 --> PICK[Choose a class; filter by All years or available year levels]
     PICK --> CLASS[Open class; choose among visible class tabs]
     K1 --> K2((K))
@@ -55,22 +53,21 @@ flowchart TD
     STREAM -->|View materials| C1((C))
     STREAM -->|Post class content| E1((E))
     TABS -->|Classwork| D2((D))
-    TABS -->|Modules| MODULES[Modules with their submodules and content: add, rename, or reorder a submodule; move content between them]
+    TABS -->|Classwork › Modules| MODULES[One button per module; its page lists the submodules (add, rename, reorder) and columns of materials, assignments, and assessments, each with Add and Move]
     TABS -->|Announcements| B2((B))
-    TABS -->|Materials| C2((C))
+    MODULES -->|A material| C2((C))
     TABS -->|People| PEOPLE[Search active enrolled students by name or email]
     TABS -->|Attendance| AT[Pick a month, set school days, enter days present per student, Save]
     TABS -->|Meetings| MT[Schedule, start, or delete a class meeting; Start meeting opens the meeting page]
-    TABS -->|Submissions| F3((F))
-    F3 -->|Didn't hand in| NHI[Give one student a grade, or give 0 or any points to everyone who handed in nothing, after a confirmation]
-    TABS -->|Create content| E2((E))
+    TABS -->|To review| F3((F))
+    TABS -->|Create menu| E2((E))
 
     D1 --> D3((D))
     D2 --> D3
     D3 --> WORK[Search and filter All work, Assignments, or Assessments]
-    WORK -->|Create / no matching work| E3((E))
+    WORK -->|Create menu| E3((E))
     WORK -->|Review published row, due date, points, and status| WORK
-    WORK -->|Close or Reopen, with N of M graded| CLOSE[Close: refused with the students still to grade until everyone has a grade; Reopen returns it to published]
+    WORK -->|Open a row: its grading page, with Close or Reopen| CLOSE[Close: refused with the students still to grade until everyone has a grade; Reopen returns it to published]
     CLOSE -->|Still to grade| F4((F))
 
     B1 --> B2
@@ -80,12 +77,12 @@ flowchart TD
     COMPOSE -->|Post announcement| POSTED[Save class, instructor, timestamp, and active status]
     POSTED --> B3((B))
     B3 -->|Student-facing result| STUDENTNOTICE[Notice appears in connected Student class Stream]
-    B3 -->|Instructor-facing result| NEWSNOTICE[Notice appears in instructor News & announcements]
+    B3 -->|Instructor-facing result| NEWSNOTICE[Notice appears in Teacher announcements on the instructor Overview]
     NEWSNOTICE -->|Select notice| B1
 
     C1 --> C3((C))
     C2 --> C3
-    C3 --> MATERIALS[Browse class materials]
+    C3 --> MATERIALS[A module's materials, on its page]
     MATERIALS -->|Add material| E4((E))
     MATERIALS -->|Open a material| MATPAGE[Material page: the students' preview, Download, Replace or Remove the file, Archive, Delete]
     MATERIALS -->|Student-facing result| STUDENTMAT[Material is shared through the connected Student workspace]
@@ -95,13 +92,12 @@ flowchart TD
     E4 --> E2
     E2 --> E5((E))
     E5 --> CONTENT{Choose a content category}
-    CONTENT -->|Material| MATFORM[Choose module; enter title, resource type, optional description; attach a file, uploaded with progress]
+    CONTENT -->|Material| MATFORM[New material page: module, starting on the one it was added from; title, resource type, optional description; a file, uploaded with progress]
     MATFORM -->|Save and share| MATSAVED[Add material to this class]
     MATSAVED --> C4((C))
     CONTENT -->|Assignment| ACTFORM[Assignment builder: optional preset; Details tab: module, title, short description, instructions, points]
     ACTFORM --> ACTRULES[Hand-in tab: written answer, files, link; file types and count; own-work statement. Dates and grading tab: dates, late work, its last day and its penalty, resubmission, when grades show, an optional rubric]
     ACTRULES -->|Manage rubrics| RUBRICS[Rubrics page: open, copy, delete, or write a rubric]
-    CONTENT -->|Manage rubrics| RUBRICS
     RUBRICS -->|New rubric or Open| RUBRIC[Rubric editor: title; 1 to 12 criteria with 2 to 6 levels each; running total; a locked one keeps its criteria and can be copied]
     RUBRIC -->|Save| RUBRICS
     ACTRULES -->|Save draft| ACTDRAFT[Draft: listed as Draft, students can't see it; Edit draft reopens it]
@@ -128,11 +124,10 @@ flowchart TD
     F3 --> F4
     I2 --> F4
     F4 --> REVIEW[Choose a pending submission for this class]
-    REVIEW -->|Assignment| ACTREVIEW[Review student text, link, and uploaded files]
-    ACTREVIEW -->|Open the grading page| AGRADE[Assignment grading page: filters, versions, file viewer, points or rubric, late penalty, own dates, excused, saved comments, Save and next, Return, zip]
-    AGRADE --> SCORE
-    REVIEW -->|Assessment with essays| EXREVIEW[Review the server-scored attempt and score each essay]
-    ACTREVIEW --> SCORE[Enter final score and optional feedback]
+    REVIEW -->|Assignment| AGRADE[Assignment grading page with the student chosen: filters, versions, file viewer, points or rubric, late penalty, own dates, excused, saved comments, Save and next, Return, zip]
+    AGRADE --> SCORE[Enter final score and optional feedback]
+    AGRADE -->|Manual grading tab · Didn't hand in| NHI[Give one student a grade, or give 0 or any points to everyone who handed in nothing, after a confirmation]
+    REVIEW -->|Assessment with essays| EXREVIEW[Exam grading page with the attempt open: the server's points and each essay to score]
     EXREVIEW --> SCORE
     SCORE --> VALID{Score from 0 through maximum?}
     VALID -->|No| SCORE
@@ -163,10 +158,10 @@ flowchart TD
 
 - **A** — dashboard class cards, class search results, and the sidebar dropdown converge on assigned-class selection.
 - **B** — instructor News opens a classroom announcement; publishing returns the notice to instructor News and the Student class Stream.
-- **C** — Stream and Materials routes lead to the material list; **Add material** then crosses through **E** to the form and returns to the class list.
+- **C** — Classwork › Modules leads to a module's page and its materials (D-096); **Add material** there crosses through **E** to the New material page and returns to the module.
 - **D** — classwork connects with the published assignment and assessment listings.
-- **E** — Stream, Classwork, Materials, and Create content open the organized content form path.
-- **F** — overview review actions, notifications, the Submissions tab, and demo student submissions converge on pending review.
+- **E** — the Create menu and a module page's Add buttons open the content pages (New material, the assignment and assessment builders); old Create content links open them too (D-096).
+- **F** — overview review actions, notifications, the To review section, and demo student submissions converge on pending review; one submission opens on its grading page (D-096).
 - **G** — Gradebook navigation opens classroom settings and aggregate progress.
 - **H** — instructor breadcrumbs return to Overview; role switching redirects to another workspace.
 - **I** — saved classwork reaches the Student demo submission path and returns to instructor review.
@@ -177,16 +172,16 @@ flowchart TD
 ## Code-based details
 
 - **Initial state:** the page chooses the first active instructor by default. When several are active, a selector lets the demo user switch instructors. Active classrooms are filtered by the selected instructor. With no active classrooms, the normal dashboard is replaced by a no-classrooms message and an Admin link; there is no Create class action; classes are assigned in ISMS.
-- **Overview:** the dashboard shows assigned classroom, awaiting review, active assessment, and active enrollment counts. Class cards show student and coursework counts. Year filters are **All years** plus year levels present in that instructor's assigned classrooms. The review panel previews at most three submissions. The calendar is a static current-month grid that marks academic events and class deadlines; dates are not links. Its **View announcements** control switches to News.
-- **News & announcements:** the featured school announcement carousel can be changed with its controls. The teacher list includes active class announcements; selecting one opens that class's Announcements tab. The school event list shows up to six upcoming entries. **View calendar** returns to the Overview calendar.
+- **Overview:** on a wide screen the whole dashboard fits without scrolling; a panel whose list is longer scrolls inside itself (D-088). There is one view; the News & announcements view was removed (D-090). Beside the Review queue, **Teacher announcements** lists the five latest active class announcements; selecting one opens that class's Announcements in Stream. It shows awaiting review and active assessment counts. Class cards show student and coursework counts. Year filters are **All years** plus year levels present in that instructor's assigned classrooms. The review panel previews at most three submissions. The Academic calendar panel, subtitled **School announcements**, lists the next six school events; they are not links. Its **Calendar** control opens the Calendar page, which also has class deadlines.
+- **Calendar:** a month grid of academic dates and class deadlines beside that month's list, opened from the sidebar, the Overview, or News (`/instructor/calendar?month=YYYY-MM`). Previous month, Next month, and This month change the month. A class deadline opens that class's Classwork; academic dates are informational.
 - **Shared top bar:** search matches up to six displayed results from assigned classes, instructor materials, and assessments. A class result selects that class and opens Stream. A material or assessment result only changes to the Classes view; it does not open the specific result. Notifications contain up to five pending submissions and open the selected review. Breadcrumb home returns to Overview; the role switch navigates to Student, Instructor, or Admin.
 - **Classes:** year-level filters are also available on the Classes page, which shows a chooser for the visible classrooms. The class header includes the subject, section, term, enrolled count, and enrollment code. Stream shows a static welcome post, up to three work updates, up to two material updates, up to four upcoming due items, and the About panel. Stream links into Classwork, Materials, or Create content.
-- **Class sections (D-084):** a class page has six sections: Stream (announcements and the form to post one), Classwork (Coursework, Materials, and Modules views), To review (with its count), People (Class list and Attendance views), Meetings, and Reports, plus a **Create** menu (Material, Assignment, Assessment, Announcement, Manage rubrics). Where the tabs don't fit, a **Go to** menu lists the sections. The header is one compact card: path, code, section, and term; the title beside Start meeting; and students, coursework, and to review on one line. Links to the old tab names land on their new place.
-- **Class tabs:** Classwork searches the selected class's assignment and assessment rows, and filters All, Assignments, and Assessments; rows show due date, points, "N of M graded", and Draft, Published or Closed, with Close or Reopen (D-036); an assignment row also has Edit, and a draft has Edit draft (D-059). People searches active enrolled student names and email addresses. Materials shows class resources. Announcements lists active class notices and provides a required title/message composer. Submissions lists only pending items for the selected class. Create content groups existing Materials, Assignments, and Assessments and shows their counts. Modules (D-033) lists each module with its submodules (one level) and the materials, assignments, and assessments placed in each; an instructor adds a submodule under a module, renames it, moves it up or down, and moves any item to another module or submodule of the class.
+- **Class sections (D-084):** a class page has six sections: Stream (announcements and the form to post one), Classwork (Coursework and Modules views; D-096), To review (with its count), People (Class list and Attendance views), Meetings, and Reports, plus a **Create** menu (Material, Assignment, Assessment, Announcement; D-096). Where the tabs don't fit, a **Go to** menu lists the sections. The header is one compact card: path, code, section, and term; the title beside Start meeting; and students, coursework, and to review on one line. Links to the old tab names land on their new place.
+- **Class tabs:** Classwork searches the selected class's assignment and assessment rows, and filters All, Assignments, and Assessments; rows show due date, points, "N of M graded", and Draft, Published or Closed; a row opens its grading page (D-096), an assignment row also has Edit, and a draft has Edit draft (D-059). People searches active enrolled student names and email addresses. Announcements lists active class notices and provides a required title/message composer. To review lists only pending items for the selected class, and each opens on its grading page (D-096). Modules (D-033, D-096) lists the class's modules; each opens its own page (`/instructor/classes/:classId/modules/:moduleId`) with its submodules (one level) and columns of the materials, assignments, and assessments placed in it and its submodules. There an instructor adds a submodule, renames it, moves it up or down, moves any item to another module or submodule of the class, and adds a material, assignment, or assessment that starts in that module.
 - **Classes from ISMS:** the LMS API syncs the current term's ISMS classes and class lists into its database; the workspace shows the classes of the instructor being viewed ("Choose demo instructor" on Overview, a demo identity, not a sign-in). A class seen for the first time gets a starter module and default gradebook settings (40% activity, 60% exam, 60 passing score). A class ISMS stops offering becomes read-only with its content kept. Modules, materials, assignments, assessments, announcements, and grades are LMS-owned and stored by the LMS API (D-032). ISMS classes have no class code.
-- **Create content:** the forms require a title and module; the module picker lists each module followed by its submodules ("Unit 1 › 1.1 Joins"). Materials additionally have one of four resource types (Study guide, Reading, Video, Practice set) and an optional description. Assignments open the **assignment builder** (D-059): Details, Hand-in, and Dates and grading tabs, each at its own URL, with presets (Homework, In-class activity, Project, Copy a previous assignment) and a Summary that shows the rules exactly as students will read them, with Preview as student, Save draft, and Publish. A published assignment opens in the same builder from its Classwork row (Edit) with one Save changes action; a closed one is read-only until it is reopened. On Dates and grading, **Take points off late work** (a whole percent per calendar day late, up to a cap) is available only with a due date and late work, and **Grade with a rubric** chooses one of the class's rubrics: the assignment is then worth the rubric's total, and the rubric can't be changed once work is graded (D-063). **Rubrics** (`/instructor/classes/:classId/rubrics`, from Create content's Manage rubrics or the builder) lists the class's rubrics with Open, Copy, and Delete (confirmed; refused while an assignment uses it or a grade has used it). The rubric editor has a title and 1–12 criteria, each with 2–6 levels worth points, and a running total; a rubric that has been used to grade is locked: only its title changes, and Copy makes an editable copy. Assessments support instructions, due date, time limit (0 means none), and attempts allowed (1 to 20), and then either **Write new questions** (points, one required question, four required answer choices, and one correct answer; this creates a new question set for the class's subject) or **Use an existing question set** (one of the instructor's sets for that subject; the exam is worth the set's points). Each exam keeps its own dates, attempts, and time limit.
+- **Create content:** materials are added on the New material page (`/instructor/classes/:classId/materials/new`, D-096). The forms require a title and module; the module picker lists each module followed by its submodules ("Unit 1 › 1.1 Joins"). Materials additionally have one of four resource types (Study guide, Reading, Video, Practice set) and an optional description. Assignments open the **assignment builder** (D-059): Details, Hand-in, and Dates and grading tabs, each at its own URL, with presets (Homework, In-class activity, Project, Copy a previous assignment) and a Summary that shows the rules exactly as students will read them, with Preview as student, Save draft, and Publish. A published assignment opens in the same builder from its Classwork row (Edit) with one Save changes action; a closed one is read-only until it is reopened. On Dates and grading, **Take points off late work** (a whole percent per calendar day late, up to a cap) is available only with a due date and late work, and **Grade with a rubric** chooses one of the class's rubrics: the assignment is then worth the rubric's total, and the rubric can't be changed once work is graded (D-063). **Rubrics** (`/instructor/classes/:classId/rubrics`, from the assignment builder's Manage rubrics; D-096) lists the class's rubrics with Open, Copy, and Delete (confirmed; refused while an assignment uses it or a grade has used it). The rubric editor has a title and 1–12 criteria, each with 2–6 levels worth points, and a running total; a rubric that has been used to grade is locked: only its title changes, and Copy makes an editable copy. Assessments support instructions, due date, time limit (0 means none), and attempts allowed (1 to 20), and then either **Write new questions** (points, one required question, four required answer choices, and one correct answer; this creates a new question set for the class's subject) or **Use an existing question set** (one of the instructor's sets for that subject; the exam is worth the set's points). Each exam keeps its own dates, attempts, and time limit.
 - **Announcements:** posting requires a nonblank title and message (maximum 120 and 1,200 characters). Saving associates the notice with the selected class and instructor and timestamps it. It appears in the instructor News list and the connected Student class Stream. Cancel closes the composer.
-- **Submissions and grading:** the overview hero, review list, notification menu, and class Submissions tab enter the same review flow. It holds handed-in assignments without a grade, and exam attempts with essays. Multiple-choice and true/false exams are graded by the server on submit, so they never wait for review. Assignments show the student's note, link, and uploaded files (Download), the typed file name only for work from before uploads, and **Open the grading page** (D-061). An exam review shows the server's points for each question and asks for points on each essay.
+- **Submissions and grading:** the overview hero, review list, notification menu, and class To review section enter the same review flow; one submission opens on its grading page, the assignment's with the student chosen or the exam's with the attempt open (D-096). It holds handed-in assignments without a grade, and exam attempts with essays. Multiple-choice and true/false exams are graded by the server on submit, so they never wait for review. Assignments show the student's note, link, and uploaded files (Download), the typed file name only for work from before uploads, and **Open the grading page** (D-061). An exam review shows the server's points for each question and asks for points on each essay.
 - **Attendance (D-035):** monthly totals, not a daily roll call. Pick a month (this month and the eleven before it, plus any older month already recorded), enter the month's school days (1 to the days in that month) and each student's days present (0 to the school days). Each row shows the live attendance % (days present ÷ school days × 100). **Save attendance** stores the whole month in one call (Saving…/Saved); out-of-range values show a field error, and lowering the school days below a saved entry is refused with the students named. Leaving a student blank before the first save means not recorded; a saved entry cannot be cleared. Attendance is recorded only and does not count in the gradebook yet.
 - **Question sets:** each set belongs to one instructor and one subject they teach and can back exams in any of their classes for that subject. The page lists question count, total points, the exams that use each set (archived exams left out), and a **Locked** badge once any student has started one of those exams. An unlocked set can be edited (title, prompts, points, choices, answers; multiple-choice questions can be added; questions removed) and saved as a whole. A locked set is read-only, with an explanation; **Make a copy** (available on every set) creates an unlocked copy used by no exam, which can then be edited and chosen for new exams (D-034).
 - **Gradebook:** select an active classroom and edit category weights and passing score. Changes save once the activity and exam weights add up to 100 (Saving…/Saved); until then a warning says so. The panel reports graded counts and averages for activities and exams.
@@ -208,14 +203,14 @@ The journeys above are unchanged and are verified by `e2e/instructor-flow.spec.t
 - **One announcement to several classes (D-078):** the New announcement form lists the instructor's current classes under **Post to**, this class ticked first, with Select all and Clear. Posting puts its own copy in each ticked class (all of them or none) and the toast says how many. With one class, the form is as before.
 - **Sign-in and idle sign-out (D-078):** as for students. Profile → **Sign out** goes through the unsaved-changes check; the idle warning says when changes on the page would be lost (`e2e/idle-sign-out.spec.ts`).
 - **Every screen, tab, open form, and selected submission has a URL**, so notifications and "Review" open straight into grading.
-- **Search results open the matching class tab** (Materials or Classwork) instead of only the Classes view (D-017).
+- **Search results open the matching class tab** (Modules for a material, or Classwork) instead of only the Classes view (D-017, D-096).
 - **Deleting a material asks first** in a dialog that names it. Forms and the announcement composer explain missing fields inline and show character counts.
 - **Grading** shows the server's points per question for exams with essays and asks for each essay's points; assignment scores start empty. Saving confirms with a message.
 - **Gradebook** warns when the weights do not add up to 100% and saves only once they do (D-032); its averages are correct (the classic page showed NaN% for graded assignments).
 - The class header shows the **class code with a copy button**.
 - **Attendance tab** (D-035): monthly attendance per class, recorded only (`e2e/attendance.spec.ts`).
 - **Class meetings** (D-072): live video for the class on the school's own media server. The class header's **Start meeting** starts one now and opens the meeting page in the same tab; while one is on, a **Live now** banner above the tabs has **Join meeting**. The **Meetings** tab lists upcoming meetings (with **Schedule a meeting**, **Start**, and **Delete**, confirmed) and past ones with their length. The meeting page is full screen: a pre-join screen (camera preview, Microphone and Camera, starting with the mic on), then everyone's tiles with Microphone, Camera, **Share screen**, **Raise hand**, **Reactions**, **Chat**, **People**, **More** (Data saver, Grid or Speaker layout), pinning, and **Leave** (`e2e/meetings.spec.ts`). The instructor also has **Host controls** (lock the meeting; whether students may turn on their mic or camera, share their screen, or chat; save the chat; students join muted, which can also be set when scheduling), an actions menu on each person in **People** (Mute, Ask to unmute, Let speak, Lower hand, Stop their screen share, Remove from the meeting), **Mute everyone**, and **Leave** → **End the meeting for everyone**. The Overview dashboard lists live and coming meetings when there are any. A past meeting in the Meetings tab opens its page: **Attendance** (who joined, when, how often, and for how many minutes; **Download CSV**; not counted in monthly attendance) and the **Saved chat** with **Delete the saved chat**. On a computer, **Blur background** is on the pre-join screen and in More.
-- **Closing an activity** (D-036): each Classwork row shows "N of M graded" with **Close** (and **Reopen** once closed). Close is refused until every student on the class list has a grade and lists who is left; Submissions gains **Didn't hand in** to grade students who handed in nothing, one at a time or with **Give 0 to everyone who didn't hand in** (confirmed; points default to 0). Closed work takes no more hand-ins or attempts; grades can still be corrected (`e2e/close-activities.spec.ts`).
+- **Closing an activity** (D-036): each Classwork row shows "N of M graded"; **Close** (and **Reopen** once closed) is on its grading page (D-096). Close is refused until every student on the class list has a grade and lists who is left, in a dialog; the grading page's **Manual grading** tab has **Didn't hand in** to grade students who handed in nothing, one at a time or with **Give 0 to everyone who didn't hand in** (confirmed; points default to 0). Closed work takes no more hand-ins or attempts; grades can still be corrected (`e2e/close-activities.spec.ts`).
 - **Phones:** the drawer holds navigation and the class list and closes on any choice; search opens in a sheet.
 - **Assessment builder** (D-040): Create on the Assessments card opens its own page (`…/assessments/new`, then `…/:id/edit`): Details, Questions (write them in sections with every type, import a file, or use a question set), Settings (dates, attempts, time limit, what students see after submitting, spelling, shuffle), and a summary with **Preview as student**, **Save draft**, and **Publish**. Publishing is refused while a question needs attention. Drafts show **Draft** in Classwork with **Edit draft** (`e2e/assessment-builder.spec.ts`, journey E in `instructor-more`).
 - **Import** (D-041): a Word, Excel, CSV, or pasted exam becomes draft questions with the original text and warnings beside each; nothing is saved until the instructor saves.

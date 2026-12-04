@@ -16,13 +16,15 @@ const classworkView = (page: Page, name: string) => page.getByRole("group", { na
 /** Student submits an instructor-created exam so the instructor has something to review. */
 test.describe("Instructor · review entry points (F)", () => {
   // D-032: a multiple-choice exam is graded on submit, so a handed-in assignment is what waits.
-  test("a notification opens the pending submission in the class Submissions tab", async ({ page, sandbox }) => {
+  // D-096: the work opens on its assignment's grading page, with the student chosen.
+  test("a notification opens the pending submission on its grading page", async ({ page, sandbox }) => {
     const { title } = await seedHandedInAssignment(page, sandbox);
     await openRole(page, "instructor");
     await page.getByRole("banner").getByRole("button", { name: /^Notifications/ }).click();
     await page.getByRole("banner").getByRole("button", { name: new RegExp(title) }).click();
-    await expect(classSectionTab(page, "To review")).toHaveAttribute("aria-selected", "true");
-    await expect(page.getByRole("button", { name: "Save grade" })).toBeVisible();
+    await expect(page).toHaveURL(/\/assignments\/\d+\/grading\?student=/);
+    await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
+    await expect(page.getByRole("form", { name: /^Grade for / })).toBeVisible();
   });
 
   test("Review student work on Overview opens the review queue", async ({ page, sandbox }) => {
@@ -35,7 +37,8 @@ test.describe("Instructor · review entry points (F)", () => {
 });
 
 test.describe("Instructor · class content (B, C, D, E)", () => {
-  test("NEWS → B1: a teacher announcement opens its class Announcements tab", async ({ page }) => {
+  // D-090: teacher announcements are on the Overview, beside the Review queue (there is no News view).
+  test("NEWS → B1: a teacher announcement on the Overview opens its class Announcements tab", async ({ page }) => {
     await openClass(page);
     await openClassTab(page, "Announcements");
     await page.getByRole("main").getByRole("button", { name: /New announcement|Post announcement|\+ Create/ }).first().click();
@@ -44,8 +47,7 @@ test.describe("Instructor · class content (B, C, D, E)", () => {
     await page.getByRole("button", { name: "Post announcement" }).click();
 
     await page.getByRole("banner").getByRole("button", { name: "Workspace" }).click();
-    await page.getByRole("group", { name: "Dashboard content" }).getByRole("button", { name: "News & announcements" }).click();
-    await page.getByRole("main").getByRole("button", { name: /Quiz moved to Monday/ }).click();
+    await page.getByRole("region", { name: /^Teacher announcements/ }).getByRole("button", { name: /Quiz moved to Monday/ }).click();
     await expect(classSectionTab(page, "Stream")).toHaveAttribute("aria-selected", "true");
     await expect(page.getByRole("main").getByText("Quiz moved to Monday")).toBeVisible();
   });
@@ -62,14 +64,17 @@ test.describe("Instructor · class content (B, C, D, E)", () => {
     await expect(page.getByPlaceholder("Announcement title")).toHaveCount(0);
   });
 
-  test("E: material form adds a material to the Materials tab", async ({ page }) => {
+  // D-096: the material form is a page of its own, and the material is listed in its module.
+  test("E: material form adds a material to its module", async ({ page }) => {
     await openClass(page);
     await createInClass(page, "Material");
+    await expect(page.getByRole("heading", { level: 1, name: "New material" })).toBeVisible();
+    const module = await page.getByRole("combobox", { name: /Curriculum Unit \/ Module/ }).locator("option:checked").textContent();
     await page.getByRole("textbox", { name: /Material title/ }).fill("Recursion cheat sheet");
     await page.getByRole("combobox", { name: "Resource type" }).selectOption("Reference sheet");
     await page.getByRole("button", { name: "Save and publish" }).click();
-    await expect(classworkView(page, "Materials")).toHaveAttribute("aria-pressed", "true");
-    await expect(page.getByRole("heading", { name: /^Class materials\s?4$/ })).toBeVisible();
+    await expect(classworkView(page, "Modules")).toHaveAttribute("aria-pressed", "true");
+    await page.getByRole("list", { name: "Modules" }).getByRole("button", { name: module!.trim() }).click();
     await expect(page.getByRole("main").getByText("Recursion cheat sheet")).toBeVisible();
   });
 
@@ -106,14 +111,17 @@ test.describe("Instructor · class content (B, C, D, E)", () => {
     await expect(main.getByText("Quiz 03: Variables and Data Types")).toHaveCount(0);
   });
 
+  // D-096: archive and restore are on the material's page, reached through its module.
   test("C: a material can be archived and restored", async ({ page }) => {
     await openClass(page);
-    await openClassTab(page, "Materials");
+    await openClassTab(page, "Modules");
     const main = page.getByRole("main");
-    await main.getByRole("button", { name: /^Archive/ }).first().click();
-    await expect(main.getByRole("button", { name: /^Restore/ })).toHaveCount(1);
-    await main.getByRole("button", { name: /^Restore/ }).click();
-    await expect(main.getByRole("button", { name: /^Restore/ })).toHaveCount(0);
+    await main.getByRole("list", { name: "Modules" }).getByRole("button").first().click();
+    await main.getByRole("region", { name: /^Materials/ }).getByRole("listitem").first().getByRole("button").first().click();
+    await main.getByRole("button", { name: "Archive", exact: true }).click();
+    await expect(main.getByText("Archived: students don’t see this material or its file.")).toBeVisible();
+    await main.getByRole("button", { name: "Restore", exact: true }).click();
+    await expect(main.getByText("Archived: students don’t see this material or its file.")).toHaveCount(0);
   });
 });
 

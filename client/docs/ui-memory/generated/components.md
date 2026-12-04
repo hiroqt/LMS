@@ -125,10 +125,13 @@
 | `src/features/instructor/components/AnswerBesideKey.tsx` | `QuestionPrompt`, `AnswerBesideKey` |
 | `src/features/instructor/components/AnswerKeyDialog.tsx` | `AnswerKeyDialog` |
 | `src/features/instructor/components/CommentsDialog.tsx` | `CommentsButton` |
+| `src/features/instructor/components/CourseworkCommentsTab.tsx` | `CourseworkCommentsTab` |
+| `src/features/instructor/components/CourseworkManualGradingTab.tsx` | `CourseworkManualGradingTab` |
 | `src/features/instructor/components/InstructorClassCard.tsx` | `InstructorClassCard` |
 | `src/features/instructor/components/InstructorClassList.tsx` | `InstructorClassList` |
 | `src/features/instructor/components/IsmsSourceNote.tsx` | `IsmsSourceNote` |
 | `src/features/instructor/components/MatchNoteLabel.tsx` | `MatchNoteLabel` |
+| `src/features/instructor/components/MaterialForm.tsx` | `MaterialForm` |
 | `src/features/instructor/components/QuestionSetEditor.tsx` | `QuestionSetEditor`, `QuestionSetView` |
 | `src/features/instructor/components/QuestionSetPicker.tsx` | `QuestionSetPicker` |
 | `src/features/instructor/components/QuestionSetUses.tsx` | `QuestionSetUses` |
@@ -146,11 +149,14 @@
 | `src/features/instructor/pages/AssignmentBuilderPage.tsx` | `AssignmentBuilderPage` |
 | `src/features/instructor/pages/AssignmentGradingPage.tsx` | `AssignmentGradingPage` |
 | `src/features/instructor/pages/AssignmentPreviewPage.tsx` | `AssignmentPreviewPage` |
+| `src/features/instructor/pages/CalendarPage.tsx` | `CalendarPage` |
 | `src/features/instructor/pages/ClassPage.tsx` | `ClassPage` |
 | `src/features/instructor/pages/ClassesPage.tsx` | `ClassesPage` |
 | `src/features/instructor/pages/ExamGradingPage.tsx` | `ExamGradingPage` |
 | `src/features/instructor/pages/GradebookPage.tsx` | `GradebookPage` |
+| `src/features/instructor/pages/MaterialCreatePage.tsx` | `MaterialCreatePage` |
 | `src/features/instructor/pages/MaterialPage.tsx` | `MaterialPage` |
+| `src/features/instructor/pages/ModulePage.tsx` | `ModulePage` |
 | `src/features/instructor/pages/OverviewPage.tsx` | `OverviewPage` |
 | `src/features/instructor/pages/QuestionSetPage.tsx` | `QuestionSetPage` |
 | `src/features/instructor/pages/QuestionSetsPage.tsx` | `QuestionSetsPage` |
@@ -182,8 +188,6 @@
 | `src/features/instructor/pages/class/AttendanceTab.tsx` | `AttendanceTab` |
 | `src/features/instructor/pages/class/ClassNav.tsx` | `ClassNav` |
 | `src/features/instructor/pages/class/ClassworkTab.tsx` | `ClassworkTab` |
-| `src/features/instructor/pages/class/CreateContentTab.tsx` | `CreateContentTab` |
-| `src/features/instructor/pages/class/MaterialsTab.tsx` | `MaterialsTab` |
 | `src/features/instructor/pages/class/ModulesTab.tsx` | `ModulesTab` |
 | `src/features/instructor/pages/class/PeopleTab.tsx` | `PeopleTab` |
 | `src/features/instructor/pages/class/ReportsTab.tsx` | `ReportsTab` |
