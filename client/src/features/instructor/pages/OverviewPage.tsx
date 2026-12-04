@@ -47,10 +47,12 @@ function Overview() {
   const [now] = useState(Date.now);
   const visible = year === "all" ? rooms : rooms.filter((room) => yearOf(room) === year);
   const activeAssessments = store.exams.filter((item) => item.status !== "inactive" && rooms.some((room) => room.id === item.classroomId)).length;
+  // One piece of work opens where it is graded (the class page sends it on, D-096); with none
+  // chosen, the first class with work waiting opens on To review.
   const openReview = (id?: string) => {
     const item = id ? queue.find((entry) => entry.id === id) : queue[0];
     const room = item?.classroomId ?? rooms[0]?.id;
-    if (room) navigate(instructorPaths.classPage(room, "Submissions", { review: item?.id }));
+    if (room) navigate(instructorPaths.classPage(room, "Submissions", { review: id ? item?.id : undefined }));
   };
   const classLabel = (classroomId?: string) => subjectOf(store, rooms.find((room) => room.id === classroomId))?.title ?? "Class";
   const roomIds = new Set(rooms.map((room) => room.id));

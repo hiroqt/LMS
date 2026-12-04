@@ -3,7 +3,11 @@
 export const CLASS_SECTIONS = ["Stream", "Classwork", "To review", "People", "Meetings", "Reports"] as const;
 export type ClassSection = (typeof CLASS_SECTIONS)[number];
 
-/** Classwork's views: assignments and assessments, materials, by module, and the create forms. */
+/**
+ * Classwork's views: assignments and assessments ("work"), and the modules (D-096). "materials"
+ * and "create" are only read from links made before D-096: materials now live in their modules,
+ * and the create forms are pages of their own.
+ */
 export const CLASSWORK_VIEWS = ["work", "materials", "modules", "create"] as const;
 export type ClassworkView = (typeof CLASSWORK_VIEWS)[number];
 /** People's views: the class list and attendance. */
@@ -39,7 +43,8 @@ export function placeOf(tab: ClassTab, view?: string | null): ClassPlace {
     case "Modules":
       return { section: "Classwork", view: "modules" };
     case "Materials":
-      return { section: "Classwork", view: "materials" };
+      // Materials live in their modules (D-096).
+      return { section: "Classwork", view: "modules" };
     case "Create content":
       return { section: "Classwork", view: "create" };
     case "Submissions":
@@ -47,6 +52,7 @@ export function placeOf(tab: ClassTab, view?: string | null): ClassPlace {
     case "Attendance":
       return { section: "People", view: "attendance" };
     case "Classwork":
+      if (view === "materials") return { section: "Classwork", view: "modules" };
       return { section: "Classwork", view: CLASSWORK_VIEWS.includes(view as ClassworkView) ? (view as ClassworkView) : "work" };
     case "People":
       return { section: "People", view: PEOPLE_VIEWS.includes(view as PeopleView) ? (view as PeopleView) : "list" };
@@ -56,6 +62,14 @@ export function placeOf(tab: ClassTab, view?: string | null): ClassPlace {
 }
 
 export type ContentType = "material" | "activity" | "exam";
+
+/** Where a create link from before D-096 (`view=create&create=…`) opens its form, now a page of its own. */
+export function createTarget(classId: string, create: string | null): string {
+  if (create === "material") return instructorPaths.materialNew(classId);
+  if (create === "activity") return instructorPaths.assignmentNew(classId);
+  if (create === "exam") return instructorPaths.assessmentNew(classId);
+  return instructorPaths.classPage(classId, "Classwork");
+}
 export const isContentType = (value: unknown): value is ContentType => value === "material" || value === "activity" || value === "exam";
 
 /** The views of an exam's grading page; each has its own URL (`?view=`). */

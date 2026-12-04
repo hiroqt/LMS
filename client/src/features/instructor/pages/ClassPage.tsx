@@ -10,11 +10,12 @@ import { LiveMeetingBanner, MeetingsTab, StartMeetingButton, type Meeting } from
 import { useInstructorSession } from "../hooks/useInstructorSession";
 import { classContent, classMark, classWork, subjectOf, yearOf } from "../api/selectors";
 import { useInstructorWorkspace } from "../hooks/useInstructorWorkspace";
-import { instructorPaths, isClassTab, placeOf, sectionFromSlug, sectionSlug, type ClassPlace, type ClassTab, type ClassworkView, type ContentType, type CreateKind, type PeopleView } from "../paths";
+import { createTarget, instructorPaths, isClassTab, placeOf, sectionFromSlug, sectionSlug, type ClassPlace, type ClassTab, type ClassworkView, type ContentType, type CreateKind, type PeopleView } from "../paths";
 import { ClassNav } from "./class/ClassNav";
 import { AttendanceTab } from "./class/AttendanceTab";
 import { ReportsTab } from "./class/ReportsTab";
 import { ClassworkTab } from "./class/ClassworkTab";
+import { reviewTarget } from "./class/reviewTarget";
 import { ModulesTab } from "./class/ModulesTab";
 import { PeopleTab } from "./class/PeopleTab";
 import { StreamTab } from "./class/StreamTab";
@@ -67,6 +68,14 @@ export default function ClassPage() {
   const subject = subjectOf(store, room);
   const content = classContent(store, room.id);
   const submissions = queue.filter((item) => item.classroomId === room.id);
+  // Links from before D-096: a create form is its own page now, and a submission to review
+  // opens where it is graded. A review that is already graded stays on To review.
+  if (place.view === "create") return <Navigate to={createTarget(room.id, params.get("create"))} replace />;
+  const reviewing = place.section === "To review" ? submissions.find((item) => item.id === params.get("review")) : undefined;
+  if (reviewing) {
+    const target = reviewTarget(store, reviewing);
+    return <Navigate to={target.path} state={target.state} replace />;
+  }
   const workCount = classWork(content).length;
   const props = { store, room, subject, instructor, content, goTab };
   const viewer = { id: instructorId, role: "instructor" as const };

@@ -14,12 +14,11 @@ import { safeLink } from "../../api/assignmentGrading";
 import type { Viewer } from "../../../../shared/api/viewer";
 import { AttachedFile } from "../../../../shared/components/files/AttachedFile";
 import { useInstructorSession } from "../../hooks/useInstructorSession";
-import { moduleOriginState } from "../../hooks/useModuleOrigin";
 import { isTypedAnswer, typeLabel, useRefreshGrading, useSubmissionDetail } from "../../api/grading";
 import { AnswerBesideKey, QuestionPrompt } from "../../components/AnswerBesideKey";
 import { MatchNoteLabel } from "../../components/MatchNoteLabel";
-import { instructorPaths } from "../../paths";
 import { type ReviewItem } from "../../api/selectors";
+import { reviewTarget } from "./reviewTarget";
 import type { RoleStore } from "../../api/types";
 
 export interface GradeFormProps {
@@ -232,16 +231,8 @@ export function SubmissionsTab({ items, store }: SubmissionsTabProps) {
   const navigate = useNavigate();
 
   const openSubmission = (item: ReviewItem) => {
-    const coursework = item.kind === "activity"
-      ? store.activities.find((activity) => activity.id === item.courseworkId)
-      : store.exams.find((exam) => exam.id === item.courseworkId);
-    const mod = coursework?.moduleId ? store.modules.find((entry) => entry.id === coursework.moduleId) : undefined;
-    const topMod = mod?.parentId ? store.modules.find((entry) => entry.id === mod.parentId) ?? mod : mod;
-    const state = topMod ? moduleOriginState({ id: topMod.id, title: topMod.title }) : undefined;
-    const path = item.kind === "activity"
-      ? instructorPaths.assignmentGrading(item.classroomId, item.courseworkId, { student: item.student?.id })
-      : instructorPaths.examGrading(item.classroomId, item.courseworkId);
-    navigate(path, state ? { state } : undefined);
+    const target = reviewTarget(store, item);
+    navigate(target.path, target.state ? { state: target.state } : undefined);
   };
 
   return (
