@@ -8,7 +8,6 @@ import { PanelLink } from "../../../shared/components/PanelLink";
 import { DashboardHeader } from "../../../shared/layout/DashboardHeader";
 import { cn } from "../../../shared/lib/cn";
 import { formatDue, formatFullDate } from "../../../shared/lib/format";
-import { featuredSlides } from "../../../shared/lib/schoolNews";
 import { termStatus } from "../../../shared/lib/term";
 import { classTones, onFillFocus } from "../../../shared/lib/tones";
 import { Button } from "../../../shared/ui/Button";
@@ -67,10 +66,13 @@ function NextDueTile({ catalog, item, className }: { catalog: StudentCatalog; it
 }
 
 /**
- * A tile stretches to its row so the row ends on one line (C-018). A list too short to use
- * that height is sized to its content instead of holding blank space (D-071).
+ * Tasks, My Classes and the calendar share a fixed height on wide screens (D-092), so they use
+ * a compact padding, and a list that doesn't fit scrolls inside its tile. The list takes focus so
+ * the keyboard can scroll it; `relative` keeps the rows' `sr-only` text inside the scroll box,
+ * where it would otherwise stretch the page.
  */
-const FIT_CONTENT = "@4xl:self-start";
+const COMPACT_TILE = "gap-2 p-4 sm:p-4";
+const INSIDE_SCROLL = "relative -mx-1 min-h-0 flex-1 overflow-y-auto rounded-control px-1 focus-visible:outline-3 focus-visible:outline-focus";
 
 /**
  * The Tasks statuses counted on the dashboard (D-071), each in its own color: yellow for what
@@ -123,14 +125,15 @@ function TasksPanel({ catalog, completed, items, hasNext, now, className }: { ca
   // into it, so the tile never holds blank space or leaves a gap beside the calendar.
   const fill = items.length < 3;
   return (
-    <Panel id="tasks-panel" className={className} icon={<ListChecks />} title="Tasks & Assessments" action={<PanelLink onClick={() => navigate(studentPaths.tasks())}>View all</PanelLink>}>
+    <Panel id="tasks-panel" className={cn(COMPACT_TILE, className)} icon={<ListChecks />} title="Tasks & Assessments" action={<PanelLink onClick={() => navigate(studentPaths.tasks())}>View all</PanelLink>}>
       <div role="group" aria-label="Work by status" className={cn("grid shrink-0 grid-cols-3 gap-2", fill && "flex-1")}>
         {STATUS_BUTTONS.map(({ status, box, number }) => (
           <StatusButton key={status} value={groups.find((group) => group.status === status)?.items.length ?? 0} label={status} box={box} number={number} fill={fill} onOpen={() => navigate(studentPaths.tasks(status))} />
         ))}
       </div>
       {items.length ? (
-        <RowList>
+        // On wide screens the tile has the top half of the calendar's height (D-092).
+        <RowList label="Due soon" tabIndex={0} className={INSIDE_SCROLL}>
           {items.map((item) => (
             <ListRow
               key={item.id}
@@ -162,10 +165,12 @@ function CalendarPanel({ catalog, completed, shown, now, className }: { catalog:
     .filter((entry) => entry.date.getTime() >= startOfToday && !(entry.assessment && (!needsWork(entry.assessment, completed) || listed.has(entry.assessment.id))))
     .slice(0, 4);
   return (
-    <Panel id="calendar-panel" className={cn(className, entries.length < 3 && FIT_CONTENT)} icon={<CalendarDays />} title="Academic Calendar" action={<PanelLink onClick={() => navigate(studentPaths.calendar())}>View calendar</PanelLink>}>
+    // A fixed 25rem on wide screens, shared in halves by Tasks and My Classes beside it, so the
+    // dashboard fits a 1440×900 screen whatever the rows hold (D-092).
+    <Panel id="calendar-panel" className={cn(COMPACT_TILE, "@4xl:h-100", className)} icon={<CalendarDays />} title="Academic Calendar" action={<PanelLink onClick={() => navigate(studentPaths.calendar())}>View calendar</PanelLink>}>
       {entries.length ? (
         // Read-only timeline: deadlines open from Tasks, so each has one control (C-015).
-        <RowList>
+        <RowList label="Upcoming dates" tabIndex={0} className={INSIDE_SCROLL}>
           {entries.map((entry) => (
             <ListRow
               key={entry.id}
@@ -182,13 +187,11 @@ function CalendarPanel({ catalog, completed, shown, now, className }: { catalog:
   );
 }
 
-function AnnouncementsPanel({ catalog, now, className }: { catalog: StudentCatalog; now: number; className?: string }) {
+function AnnouncementsPanel({ catalog, className }: { catalog: StudentCatalog; className?: string }) {
   const navigate = useNavigate();
-  // Teacher posts first, then school news, so the tile is never a single short line.
-  const items = [
-    ...catalog.announcements.map((item) => ({ id: item.id, title: item.title, meta: `${item.author} · ${courseName(catalog, item.classroomId)} · ${formatDue(item.createdAt)}` })),
-    ...featuredSlides(catalog.featured, catalog.academicEvents, now).map((item) => ({ id: item.id, title: item.title, meta: `School announcement · ${item.category}` })),
-  ].slice(0, 3);
+  // Teacher posts only (D-091): school dates are in the Academic Calendar tile, and all school news
+  // stays on News & Announcements.
+  const items = catalog.announcements.slice(0, 3).map((item) => ({ id: item.id, title: item.title, meta: `${item.author} · ${courseName(catalog, item.classroomId)} · ${formatDue(item.createdAt)}` }));
   return (
     <Panel id="announcements-panel" className={cn("@4xl:h-0 @4xl:min-h-full", className)} icon={<Megaphone />} title="Announcements" action={<PanelLink onClick={() => navigate(studentPaths.news)}>View all</PanelLink>}>
       {items.length ? (
@@ -208,7 +211,7 @@ function AnnouncementsPanel({ catalog, now, className }: { catalog: StudentCatal
           ))}
         </ul>
       ) : (
-        <p className="m-0 text-body text-muted">No announcements yet.</p>
+        <p className="m-0 text-body text-muted">No teacher announcements yet.</p>
       )}
     </Panel>
   );
@@ -236,8 +239,8 @@ function ViewingAs() {
 }
 
 /**
- * The student dashboard (D-066, D-071): heading, then what is due next beside the
- * announcements, then tasks (with the status counts) beside the calendar, then the classes.
+ * The student dashboard (D-066, D-071, D-092): heading, then what is due next beside the
+ * announcements, then tasks (with the status counts) over the classes, beside the calendar.
  */
 export default function TodayPage() {
   const navigate = useNavigate();
@@ -259,19 +262,22 @@ export default function TodayPage() {
       {/* One 12-column bento grid: every tile shares the gutter and stretches to its
           row, and tiles differ in size by importance (D-026, D-027, D-066).
           Reading order (D-071, D-072): next due, announcements, live and coming meetings (only when there are any), tasks, calendar, classes.
-          12 columns: next due 6 | announcements 6, then tasks 7 | calendar 5, then classes across. */}
+          12 columns: next due 6 | announcements 6, then tasks 7 over classes 7 | calendar 5 spanning
+          both (D-092). The calendar has a fixed height; tasks and classes take none of their own
+          (h-0 + min-h-full), so they split it in equal halves, lists scroll inside, and the
+          whole dashboard fits a 1440×900 screen. */}
       <div className="grid grid-cols-1 gap-3 sm:gap-4 @4xl:grid-cols-12">
         <NextDueTile className="@4xl:col-span-6" catalog={catalog} item={next} />
-        <AnnouncementsPanel className="@4xl:col-span-6" catalog={catalog} now={now} />
+        <AnnouncementsPanel className="@4xl:col-span-6" catalog={catalog} />
         <MyMeetingsPanel
           className="@4xl:col-span-12"
           viewer={{ id: studentId, role: "student" }}
           onJoin={(item) => navigate(studentPaths.meeting(item.meeting.classId, item.meeting.id))}
           onOpenClass={(item) => navigate(studentPaths.classPage(item.meeting.classId, "Meetings"))}
         />
-        <TasksPanel className="@4xl:col-span-7" catalog={catalog} completed={completed} items={later} hasNext={Boolean(next)} now={now} />
-        <CalendarPanel className="@4xl:col-span-5" catalog={catalog} completed={completed} shown={soon} now={now} />
-        <Panel id="my-classes" className="@4xl:col-span-12" icon={<Layers />} title="My Classes" action={<PanelLink onClick={() => navigate(studentPaths.classes)}>View all classes</PanelLink>}>
+        <TasksPanel className="@4xl:col-span-7 @4xl:h-0 @4xl:min-h-full" catalog={catalog} completed={completed} items={later} hasNext={Boolean(next)} now={now} />
+        <CalendarPanel className="@4xl:col-span-5 @4xl:row-span-2" catalog={catalog} completed={completed} shown={soon} now={now} />
+        <Panel id="my-classes" className={cn(COMPACT_TILE, "@4xl:col-span-7 @4xl:h-0 @4xl:min-h-full")} icon={<Layers />} title="My Classes" action={<PanelLink onClick={() => navigate(studentPaths.classes)}>View all classes</PanelLink>}>
           {courses.length ? (
             <ClassList fill courses={courses} onOpen={(course) => navigate(studentPaths.classPage(course.id))} />
           ) : (

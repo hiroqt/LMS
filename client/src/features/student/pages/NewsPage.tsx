@@ -1,11 +1,9 @@
-import { ArrowRight } from "lucide-react";
 import { useNavigate } from "react-router";
 import { FeaturedNewsCarousel } from "../../../shared/components/FeaturedNewsCarousel";
 import { SectionHeading } from "../../../shared/components/SectionHeading";
 import { PageHeader } from "../../../shared/layout/PageHeader";
 import { formatDay, formatDue } from "../../../shared/lib/format";
 import { featuredSlides } from "../../../shared/lib/schoolNews";
-import { Button } from "../../../shared/ui/Button";
 import { Card } from "../../../shared/ui/Card";
 import { upcomingSchoolEvents } from "../api/selectors";
 import type { StudentCatalog } from "../api/types";
@@ -16,7 +14,6 @@ function NewsContent({ catalog, now }: { catalog: StudentCatalog; now: number })
   const navigate = useNavigate();
   const upcoming = upcomingSchoolEvents(catalog.academicEvents, now);
   const courseName = (id: string) => catalog.courses.find((course) => course.id === id)?.name ?? "Class";
-  const first = catalog.courses[0];
   return (
     <div className="flex flex-col gap-6">
       <FeaturedNewsCarousel slides={featuredSlides(catalog.featured, catalog.academicEvents, now)} onViewCalendar={() => navigate(studentPaths.calendar())} />
@@ -36,11 +33,10 @@ function NewsContent({ catalog, now }: { catalog: StudentCatalog; now: number })
               ))}
             </ul>
           ) : (
-            <Card className="flex flex-col gap-2 p-4">
-              <p className="m-0 text-body text-muted">{first ? `${first.teacher} · ${first.name}` : "Your teachers"}</p>
-              <h3 className="m-0 text-card-title font-semibold">Welcome to another week of learning!</h3>
-              <p className="m-0 text-body">Class announcements from your teachers will appear here. Check your classwork for this week’s activities.</p>
-              {first && <Button variant="ghost" className="self-start" onClick={() => navigate(studentPaths.classPage(first.id, "Classwork"))}>Explore this week’s work<ArrowRight aria-hidden className="size-4" /></Button>}
+            /* A plain empty state, not a sample post: a card with a teacher's name and a title read
+               as a real announcement the dashboard then did not show (D-091). */
+            <Card className="p-4">
+              <p className="m-0 text-body text-muted">No teacher announcements yet. Announcements your teachers post in your classes appear here.</p>
             </Card>
           )}
         </section>

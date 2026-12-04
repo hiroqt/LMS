@@ -1,6 +1,6 @@
 import { expectNoAxeViolations, expectReadableText } from "./a11y";
 import { pdfFile } from "./assignmentFixtures";
-import { classSectionTab, createInClass, demoAssessment, demoMaterial, expect, test, type Page } from "./fixtures";
+import { callApi, classSectionTab, createInClass, demoAssessment, demoMaterial, expect, INSTRUCTOR, test, type Page } from "./fixtures";
 
 // The rebuilt Student UI (Phase 2): strict accessibility on every screen, and
 // behavior that is new in the rebuild (URLs, keyboard, phone search, D-015).
@@ -167,5 +167,30 @@ test.describe("Rebuilt Student behavior", () => {
     await page.getByRole("button", { name: /^Quiz Quiz 02/ }).click();
     await expect(page.getByRole("heading", { level: 1, name: QUIZ })).toBeVisible();
     await expect(page.getByRole("dialog")).toHaveCount(0);
+  });
+});
+
+// D-091: the dashboard's Announcements card lists teacher posts only; school news stays on News.
+test.describe("Student · Announcements card", () => {
+  test("shows teacher posts only, and News keeps the school dates @all", async ({ page, sandbox }) => {
+    await useNewStudentUi(page);
+    const panel = page.getByRole("region", { name: "Announcements", exact: true });
+    await expect(panel.getByText("No teacher announcements yet.")).toBeVisible();
+    await expect(panel).not.toContainText("School announcement");
+
+    // News still lists the school dates, and no sample post under Teacher announcements.
+    await page.goto("/student/news");
+    await expect(page.getByRole("heading", { name: "School announcements" })).toBeVisible();
+    await expect(page.getByText("Academic calendar", { exact: false }).first()).toBeVisible();
+    await expect(page.getByText(/^No teacher announcements yet\./)).toBeVisible();
+    await expect(page.getByText("Welcome to another week of learning!")).toHaveCount(0);
+
+    await callApi(page, sandbox, INSTRUCTOR, "POST", "/api/classes/biology/announcements", { title: "Lab moved to Room 204", message: "Same time, new room." });
+    await page.goto("/student");
+    const card = panel.getByRole("list", { name: "Latest announcements" });
+    await expect(card.getByRole("heading", { level: 3 })).toHaveText(["Lab moved to Room 204"]);
+    await page.goto("/student/news");
+    await expect(page.getByRole("heading", { level: 3, name: "Lab moved to Room 204" })).toBeVisible();
+    await expect(page.getByText(/^No teacher announcements yet\./)).toHaveCount(0);
   });
 });

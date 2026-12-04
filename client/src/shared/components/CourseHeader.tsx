@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { cn } from "../lib/cn";
 import { CourseCode } from "./CourseCode";
 
 export interface CourseFact {
@@ -23,6 +24,11 @@ export interface CourseHeaderProps {
    * title beside the actions, and the facts as one short line, so the tabs below are in view.
    */
   compact?: boolean;
+  /**
+   * A flat background in the class's own color (`fillFor`, D-093), in place of the white
+   * surface. Full header only; one flat tint (C-019).
+   */
+  fill?: string;
 }
 
 /**
@@ -30,7 +36,7 @@ export interface CourseHeaderProps {
  * term on one line, the course title as the page's h1, then the facts a
  * student or instructor looks up most (who, where, how many, when next).
  */
-export function CourseHeader({ code, section, term, title, subject, facts, breadcrumbLabel, onBreadcrumb, actions, compact = false }: CourseHeaderProps) {
+export function CourseHeader({ code, section, term, title, subject, facts, breadcrumbLabel, onBreadcrumb, actions, compact = false, fill }: CourseHeaderProps) {
   if (compact) {
     return (
       <header className="flex flex-col gap-2 rounded-card border border-line bg-surface p-4 font-sans text-ink sm:px-6 sm:py-5">
@@ -67,7 +73,7 @@ export function CourseHeader({ code, section, term, title, subject, facts, bread
     );
   }
   return (
-    <header className="overflow-hidden rounded-card border border-line bg-surface font-sans text-ink">
+    <header className={cn("overflow-hidden rounded-card border border-line bg-surface font-sans text-ink", fill)}>
       <div className="flex flex-col gap-4 p-5 sm:p-7">
         <nav aria-label="Breadcrumb">
           <ol className="m-0 flex list-none flex-wrap items-center gap-1 p-0 text-body text-muted">
@@ -82,7 +88,8 @@ export function CourseHeader({ code, section, term, title, subject, facts, bread
         </nav>
         <div className="flex flex-col gap-2">
           <p className="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 text-body text-muted">
-            <CourseCode code={code} />
+            {/* On a class color the green code chip would vanish into a green fill. */}
+            <CourseCode code={code} tone={fill ? "onColor" : "neutral"} />
             <span>{section}</span>
             <span aria-hidden>·</span>
             <span>{term}</span>

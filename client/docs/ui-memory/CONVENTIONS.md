@@ -128,7 +128,8 @@ add `!important` by hand.
   `tmcc-…` key, defaults to the previous behavior, and never hides a control's
   accessible name: collapse the label with `sr-only` and add `title`.
 - An alternative view of a list is a real `<table>` with a caption, `scope` on headers,
-  the item name as the row header, and a focusable scroll frame (`ClassTable`).
+  the item name as the row header, and a focusable scroll frame (`ClassTable`). The
+  Student's My classes has no table view (D-094): a class card shows every fact a table would.
 - Copy states facts. No taglines, no encouragement, no eyebrow that repeats the heading,
   no decorative illustration. If a line could sit on any product's page, delete it.
   One exception (D-057): `EmptyState`'s `illustration`, only where nothing exists yet.
@@ -155,7 +156,9 @@ add `!important` by hand.
 - Keep DOM order equal to reading order and place tiles with spans, not `order`.
 - Card grids: `grid-cols-[repeat(auto-fit,minmax(min(100%,19rem),1fr))]`.
 - Vary tile size and weight by importance (D-027): one filled tile per dashboard, flat
-  tinted tiles for collections, white panels for lists. Titles use `text-card-title`,
+  tinted tiles for collections, white panels for lists. A page that already has a block of
+  color (the Student dashboard's status buttons) keeps its collection tiles neutral and colors
+  only their icons (D-095). Titles use `text-card-title`,
   details `text-body`.
 
 ### C-019 · No decoration (D-037)

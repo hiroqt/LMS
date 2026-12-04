@@ -12,9 +12,9 @@ Spec: ✔ covered · ✖ not yet covered (add before rebuilding)
 
 | Node | Journey | Spec | Status |
 | --- | --- | --- | --- |
-| B | Today dashboard loads (D-066 layout) | ✔ `student-flow` Today | ✅ |
+| B | Today dashboard loads (D-066 layout; Tasks over My Classes beside the calendar, one screen at 1440×900, D-092) | ✔ `student-flow` Today, `class-view` Student dashboard | ✅ |
 | N | Dashboard → News & Announcements page (D-023; was a dashboard toggle) | ✔ `student-flow` B → N | ✅ |
-| N1 | Read teacher announcements | ✔ (renders without error) | ✅ |
+| N1 | Read teacher announcements; the dashboard card lists teacher posts only (D-091) | ✔ `student-new` Announcements card | ✅ |
 | N2, N3 | School announcements, featured carousel | ✖ | ✅ |
 | CAL | Academic calendar from the top bar | ✔ `student-flow` C → CAL → CAL1 | ✅ |
 | CAL1 | Browse months | ✔ `student-flow` C → CAL → CAL1 | ✅ |

@@ -56,6 +56,16 @@ describe("design token contrast (WCAG 2.2 AA)", () => {
     expect(contrast(token(fg), token(bg))).toBeGreaterThanOrEqual(TEXT);
   });
 
+  // The student class header in its class's color (D-093): every text color it uses, and the
+  // focus ring around the breadcrumb, on each class fill.
+  const classFills = ["primary-100", "accent-100", "info-soft", "success-soft"];
+  it.each(["ink", "muted", "primary-700"].flatMap((fg) => classFills.map((bg) => [fg, bg])))("%s text on the %s class header ≥ 4.5:1", (fg, bg) => {
+    expect(contrast(token(fg), token(bg))).toBeGreaterThanOrEqual(TEXT);
+  });
+  it.each(classFills)("focus ring on the %s class header ≥ 3:1", (bg) => {
+    expect(contrast(token("focus"), token(bg))).toBeGreaterThanOrEqual(NON_TEXT);
+  });
+
   // The dashboard's filled tile (FocusTile, D-066): its secondary text, the due chip,
   // and a white focus ring, because the page's dark green ring vanishes on the fill (L-099).
   it("primary-100 text on the primary-700 tile ≥ 4.5:1", () => {
