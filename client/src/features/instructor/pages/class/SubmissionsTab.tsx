@@ -1,12 +1,10 @@
-import { Check, ClipboardCheck, Clock, ListChecks, Paperclip, X } from "lucide-react";
+import { Check, ChevronRight, ClipboardCheck, Clock, ListChecks, Paperclip, X } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { SectionHeading } from "../../../../shared/components/SectionHeading";
-import { cn } from "../../../../shared/lib/cn";
 import { Button } from "../../../../shared/ui/Button";
 import { Card } from "../../../../shared/ui/Card";
 import { EmptyState } from "../../../../shared/ui/EmptyState";
-import { Dialog, DialogClose, DialogContent } from "../../../../shared/ui/Dialog";
-import { Field, Input, Select, Textarea } from "../../../../shared/ui/Field";
+import { Field, Input, Textarea } from "../../../../shared/ui/Field";
 import { useToast } from "../../../../shared/ui/toast/useToast";
 import { useNavigate } from "react-router";
 import { describeApiError } from "../../../../shared/api/http";
@@ -16,12 +14,13 @@ import { safeLink } from "../../api/assignmentGrading";
 import type { Viewer } from "../../../../shared/api/viewer";
 import { AttachedFile } from "../../../../shared/components/files/AttachedFile";
 import { useInstructorSession } from "../../hooks/useInstructorSession";
+import { moduleOriginState } from "../../hooks/useModuleOrigin";
 import { isTypedAnswer, typeLabel, useRefreshGrading, useSubmissionDetail } from "../../api/grading";
 import { AnswerBesideKey, QuestionPrompt } from "../../components/AnswerBesideKey";
 import { MatchNoteLabel } from "../../components/MatchNoteLabel";
 import { instructorPaths } from "../../paths";
-import { gradedLabel, notHandedInGrades, studentsWithoutWork, type ReviewItem, type WorkItem } from "../../api/selectors";
-import type { RoleStore, User } from "../../api/types";
+import { type ReviewItem } from "../../api/selectors";
+import type { RoleStore } from "../../api/types";
 
 export interface GradeFormProps {
   item: ReviewItem;
@@ -224,199 +223,55 @@ export function GradeForm({ item, onDone, initialFeedback = "", onOpenExamGradin
   );
 }
 
-/** One student without work: a points field opens on demand. */
-function NotHandedInRow({ student, item, classroomId }: { student: User; item: WorkItem; classroomId: string }) {
-  const toast = useToast();
-  const actions = useInstructorActions();
-  const [open, setOpen] = useState(false);
-  const [points, setPoints] = useState("0");
-  const [error, setError] = useState("");
-  const [saving, setSaving] = useState(false);
-  const name = `${student.firstName} ${student.lastName}`.trim();
-
-  const save = async (event: FormEvent) => {
-    event.preventDefault();
-    const value = Number(points);
-    if (points.trim() === "" || Number.isNaN(value) || value < 0 || value > item.points) {
-      setError(`Enter a score from 0 to ${item.points}.`);
-      return;
-    }
-    setSaving(true);
-    const result = await actions.gradeNotHandedIn(classroomId, item.id, student.id, value);
-    setSaving(false);
-    if (!result.ok) {
-      toast.show({ title: "Could not save the grade", description: result.fieldErrors?.points?.[0] ?? result.message, tone: "danger" });
-      return;
-    }
-    toast.show({ title: "Grade saved", description: `${name} · Not handed in · ${value} / ${item.points}`, tone: "success" });
-  };
-
-  return (
-    <li className="flex flex-col gap-2 rounded-control bg-canvas p-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-body font-medium">{name}</span>
-        {!open && <Button variant="secondary" aria-label={`Give a grade to ${name}`} onClick={() => setOpen(true)}>Give a grade</Button>}
-      </div>
-      {open && (
-        <form onSubmit={save} noValidate className="flex flex-col gap-2 sm:flex-row sm:items-end">
-          <Field label={`Score for ${name} (0–${item.points})`} required error={error || undefined} className="sm:flex-1">
-            <Input type="number" inputMode="decimal" min={0} max={item.points} value={points} onChange={(event) => { setPoints(event.target.value); setError(""); }} />
-          </Field>
-          <div className="flex gap-2">
-            <Button variant="secondary" onClick={() => setOpen(false)}>Cancel</Button>
-            <Button type="submit" loading={saving} aria-label={`Save grade for ${name}`}>Save grade</Button>
-          </div>
-        </form>
-      )}
-    </li>
-  );
-}
-
-/**
- * Students who handed in nothing for one assignment or assessment (D-036): give each a grade,
- * or give everyone left the same points (0 by default) after a confirmation.
- */
-function NotHandedInPanel({ store, work, students, classroomId }: { store: RoleStore; work: WorkItem[]; students: User[]; classroomId: string }) {
-  const toast = useToast();
-  const actions = useInstructorActions();
-  const first = work.find((item) => studentsWithoutWork(store, item, students).length) ?? work[0];
-  const [chosenId, setChosenId] = useState(first?.id ?? "");
-  const [confirming, setConfirming] = useState(false);
-  const [points, setPoints] = useState("0");
-  const [error, setError] = useState("");
-  const [saving, setSaving] = useState(false);
-  const item = work.find((entry) => entry.id === chosenId) ?? first;
-  if (!item) return null;
-  const missing = studentsWithoutWork(store, item, students);
-  const given = notHandedInGrades(store, item, students);
-
-  const giveAll = async () => {
-    const value = Number(points);
-    if (points.trim() === "" || Number.isNaN(value) || value < 0 || value > item.points) {
-      setError(`Enter a score from 0 to ${item.points}.`);
-      return;
-    }
-    setSaving(true);
-    const result = await actions.gradeEveryoneNotHandedIn(classroomId, item.id, value);
-    setSaving(false);
-    if (!result.ok) {
-      toast.show({ title: "Could not save the grades", description: result.fieldErrors?.points?.[0] ?? result.message, tone: "danger" });
-      return;
-    }
-    setConfirming(false);
-    const skipped = result.waiting ? ` ${result.waiting} ${result.waiting === 1 ? "student still has" : "students still have"} time of their own and ${result.waiting === 1 ? "was" : "were"} skipped.` : "";
-    toast.show({ title: "Grades saved", description: `${value} / ${item.points} for ${result.graded} ${result.graded === 1 ? "student" : "students"} who didn't hand in.${skipped}`, tone: "success" });
-  };
-
-  return (
-    <section aria-labelledby="not-handed-in" className="flex min-w-0 flex-col gap-3 rounded-card border border-line bg-surface p-5 font-sans">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <h3 id="not-handed-in" className="m-0 text-section font-semibold">Didn't hand in</h3>
-        <Field label="Assignment or assessment" className="w-full min-w-0 sm:w-80">
-          <Select value={item.id} onChange={(event) => setChosenId(event.target.value)} className="w-full min-w-0">
-            {work.map((entry) => <option key={entry.id} value={entry.id}>{entry.title}{entry.closed ? " (closed)" : ""}</option>)}
-          </Select>
-        </Field>
-      </div>
-      <p className="m-0 text-body text-muted">{gradedLabel(item)} · {missing.length} {missing.length === 1 ? "student has" : "students have"} handed in nothing.</p>
-      {missing.length ? (
-        <>
-          <ul aria-label={`Didn't hand in ${item.title}`} className="m-0 flex list-none flex-col gap-2 p-0">
-            {missing.map((student) => <NotHandedInRow key={`${item.id}-${student.id}`} student={student} item={item} classroomId={classroomId} />)}
-          </ul>
-          <Button variant="secondary" className="max-w-full shrink self-start whitespace-normal" onClick={() => { setPoints("0"); setError(""); setConfirming(true); }}>Give 0 to everyone who didn't hand in</Button>
-        </>
-      ) : (
-        <p className="m-0 text-body">Everyone has handed in or has a grade.</p>
-      )}
-      {given.length > 0 && (
-        <div className="flex flex-col gap-1">
-          <h4 className="m-0 text-card-title font-semibold">Graded as not handed in</h4>
-          <ul className="m-0 flex list-none flex-col gap-1 p-0 text-body">
-            {given.map(({ student, score }) => <li key={student.id}>{student.firstName} {student.lastName} · Not handed in · {score ?? 0} / {item.points}</li>)}
-          </ul>
-        </div>
-      )}
-      <Dialog open={confirming} onOpenChange={setConfirming}>
-        {confirming && (
-          <DialogContent
-            title="Grade everyone who didn't hand in?"
-            description={`${missing.length} ${missing.length === 1 ? "student" : "students"} with nothing handed in for “${item.title}” get this score. Work already handed in or started is not changed.`}
-            footer={
-              <>
-                <DialogClose asChild><Button variant="secondary">Cancel</Button></DialogClose>
-                <Button loading={saving} onClick={() => void giveAll()}>Give the grade</Button>
-              </>
-            }
-          >
-            <Field label={`Points for each student (0–${item.points})`} required error={error || undefined}>
-              <Input type="number" inputMode="decimal" min={0} max={item.points} value={points} onChange={(event) => { setPoints(event.target.value); setError(""); }} />
-            </Field>
-          </DialogContent>
-        )}
-      </Dialog>
-    </section>
-  );
-}
-
 export interface SubmissionsTabProps {
   items: ReviewItem[];
-  selectedId?: string;
-  onSelect: (id?: string) => void;
-  instructor: User;
   store: RoleStore;
-  /** The class's assignments and assessments, for "Didn't hand in". */
-  work: WorkItem[];
-  students: User[];
-  classroomId: string;
 }
 
-export function SubmissionsTab({ items, selectedId, onSelect, store, work, students, classroomId }: SubmissionsTabProps) {
+export function SubmissionsTab({ items, store }: SubmissionsTabProps) {
   const navigate = useNavigate();
-  const selected = items.find((item) => item.id === selectedId);
+
+  const openSubmission = (item: ReviewItem) => {
+    const coursework = item.kind === "activity"
+      ? store.activities.find((activity) => activity.id === item.courseworkId)
+      : store.exams.find((exam) => exam.id === item.courseworkId);
+    const mod = coursework?.moduleId ? store.modules.find((entry) => entry.id === coursework.moduleId) : undefined;
+    const topMod = mod?.parentId ? store.modules.find((entry) => entry.id === mod.parentId) ?? mod : mod;
+    const state = topMod ? moduleOriginState({ id: topMod.id, title: topMod.title }) : undefined;
+    const path = item.kind === "activity"
+      ? instructorPaths.assignmentGrading(item.classroomId, item.courseworkId, { student: item.student?.id })
+      : instructorPaths.examGrading(item.classroomId, item.courseworkId);
+    navigate(path, state ? { state } : undefined);
+  };
+
   return (
     <div className="flex flex-col gap-4">
-      <SectionHeading title="Submissions" description="Review and grade work from this class." count={items.length} />
+      <SectionHeading title="Submissions" description="Recent student submissions from this class." count={items.length} />
       {items.length ? (
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-          <Card className="self-start p-2">
-            <ul className="m-0 flex list-none flex-col p-0">
-              {items.map((item) => (
-                <li key={item.id}>
-                  <button
-                    type="button"
-                    aria-current={item.id === selectedId ? "true" : undefined}
-                    onClick={() => onSelect(item.id)}
-                    className={cn(
-                      "flex min-h-touch w-full flex-col items-start justify-center gap-0.5 rounded-control border-0 px-3 py-2 text-left font-sans focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-focus",
-                      item.id === selectedId ? "bg-primary-100" : "bg-transparent hover:bg-primary-50",
-                    )}
-                  >
+        <Card className="p-2">
+          <ul aria-label="Recent submissions" className="m-0 flex list-none flex-col gap-1 p-0">
+            {items.map((item) => (
+              <li key={item.id}>
+                <button
+                  type="button"
+                  onClick={() => openSubmission(item)}
+                  className="group flex min-h-touch w-full items-center justify-between gap-3 rounded-control border-0 bg-transparent px-3 py-2 text-left font-sans transition-colors hover:bg-primary-50 focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-focus"
+                >
+                  <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <strong className="text-body font-semibold text-ink">{item.title}</strong>
-                    <span className="text-body text-muted">{item.student?.firstName} {item.student?.lastName} · {item.kind === "activity" ? "Assignment" : "Assessment"} · awaiting grade</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </Card>
-          {selected ? (
-            <GradeForm
-              key={selected.id}
-              item={selected}
-              onDone={() => onSelect(undefined)}
-              onOpenExamGrading={selected.kind === "exam" ? () => navigate(instructorPaths.examGrading(selected.classroomId, selected.courseworkId)) : undefined}
-              onOpenAssignmentGrading={selected.kind === "activity" ? () => navigate(instructorPaths.assignmentGrading(selected.classroomId, selected.courseworkId, { student: selected.student?.id })) : undefined}
-              byRubric={selected.kind === "activity" && Boolean(store.activities.find((activity) => activity.id === selected.courseworkId)?.rubricId)}
-              latePenalty={selected.kind === "activity" && (selected.submission?.daysLate ?? 0) > 0 && (store.activities.find((activity) => activity.id === selected.courseworkId)?.latePenaltyPercentPerDay ?? 0) > 0}
-            />
-          ) : (
-            <p className="m-0 self-start rounded-card border border-dashed border-line-strong p-4 text-body text-muted">Choose a submission to review it and save a grade.</p>
-          )}
-        </div>
+                    <span className="text-body text-muted">
+                      {item.student?.firstName} {item.student?.lastName} · {item.kind === "activity" ? "Assignment" : "Assessment"} · awaiting grade
+                    </span>
+                  </span>
+                  <ChevronRight aria-hidden className="size-5 shrink-0 text-muted group-hover:text-ink" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </Card>
       ) : (
         <EmptyState icon={<ClipboardCheck />} title="No submissions waiting" description="New work from this class appears here after students submit." />
       )}
-      <NotHandedInPanel store={store} work={work} students={students} classroomId={classroomId} />
     </div>
   );
 }

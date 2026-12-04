@@ -1,3 +1,4 @@
+import type { CalendarMark } from "../../../shared/lib/calendar";
 import type { Activity, Classroom, Exam, ExamSubmission, ActivitySubmission, Material, RoleStore, Subject, User } from "./types";
 
 /*
@@ -247,4 +248,31 @@ export function searchInstructor(store: RoleStore, rooms: Classroom[], query: st
   ]
     .filter((item) => `${item.kind} ${item.title}`.toLowerCase().includes(q))
     .slice(0, 6);
+}
+
+/** A date on the instructor's calendar: a school date, or a deadline in one of their classes. */
+export interface InstructorCalendarEntry extends CalendarMark {
+  /** "Assessment" or "Assignment" for a deadline; the school's category for a school date. */
+  category: string;
+  /** The class a deadline belongs to; none for a school date. */
+  classroomId?: string;
+}
+
+/**
+ * School dates plus the published, dated coursework of these classes, earliest first. The
+ * Overview lists the next few; the Calendar page shows a whole month (D-088).
+ */
+export function calendarEntries(store: RoleStore, rooms: Classroom[], events: Array<{ id: string; title: string; date: string; category: string }>): InstructorCalendarEntry[] {
+  const roomIds = new Set(rooms.map((room) => room.id));
+  const moduleRoom = new Map(store.modules.map((module) => [module.id, module.classroomId]));
+  const entries: InstructorCalendarEntry[] = [
+    ...events.map((item) => ({ id: item.id, title: item.title, date: new Date(`${item.date}T12:00:00`), kind: "event" as const, category: item.category })),
+    ...store.exams
+      .filter((item) => item.dueAt && !item.draft && item.status !== "inactive" && roomIds.has(item.classroomId))
+      .map((item) => ({ id: item.id, title: item.title, date: new Date(item.dueAt ?? ""), kind: "deadline" as const, category: "Assessment", classroomId: item.classroomId })),
+    ...store.activities
+      .filter((item) => item.dueAt && !item.draft && roomIds.has(moduleRoom.get(item.moduleId) ?? ""))
+      .map((item) => ({ id: item.id, title: item.title, date: new Date(item.dueAt ?? ""), kind: "deadline" as const, category: "Assignment", classroomId: moduleRoom.get(item.moduleId) })),
+  ];
+  return entries.sort((a, b) => a.date.getTime() - b.date.getTime());
 }

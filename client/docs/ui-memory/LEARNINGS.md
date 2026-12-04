@@ -1012,6 +1012,27 @@ fresh `E2E_PORT` and `E2E_API_PORT` before blaming the change.
   the real class on iPhone only. A spec that stubs the API across page loads needs
   `test.use({ serviceWorkers: "block" })`; run it once with `E2E_PREVIEW=1` on `iphone-webkit`.
 
+### L-125 · `sr-only` text escapes a scroll box that is not positioned
+`2026-12-03` · saheejuu2 (D-088) · scope: layout · confidence: high
+The capped Instructor Overview still scrolled 71px at 1280×720 although every panel fitted. The
+calendar list's `DateTile`s hold `sr-only` text, which is `position: absolute`; its containing block
+was outside the list's `overflow-y-auto`, so it was not clipped and stretched the page. Give a scroll
+container `relative` when what it holds may have `sr-only` or other absolute children. Measuring
+with `getBoundingClientRect` does not show this, since it ignores clipping: compare
+`document.documentElement.scrollHeight` with `innerHeight` instead.
+
+### L-126 · Fields in one row line up only if their boxes sit at the bottom
+`2026-12-03` · saheejuu2 · scope: forms, shared · confidence: high
+`Field` puts its hint between the label and the box, so in a row of fields a field without a hint
+or with a hint that wraps to more lines had its box lower: Gradebook's Classroom, a question set's
+"Default points", Attendance's Month, both builders' Available from, Admin Settings' Current
+academic term. `Field` now gives a box that is its direct child (`input`, `select`, `textarea`)
+`mt-auto`: the row stretches its fields to one height, labels and hints stay at the top, and the
+boxes line up. A field on its own has no extra height, so nothing moves; a box wrapped in another
+element doesn't get it. An error under one box still lifts that box while it shows. A browser scan
+of every screen at 1440, 1280, 1024 and 768px (boxes side by side whose tops differ) found these and
+none after the fix.
+
 ### L-127 · A placeholder dressed as a post reads as real data
 `2026-12-03` · saheejuu2 (D-091) · scope: student, copy · confidence: high
 Student News and the class Stream showed "Welcome to another week of learning!" under a real

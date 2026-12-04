@@ -34,15 +34,21 @@ test.describe("Class list view", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Introduction to Programming" })).toBeVisible();
   });
 
-  test("instructor: My classes switches to a table and back", async ({ page }) => {
+  // D-089: the instructor's class lists are cards only, on the Overview and on My classes.
+  test("instructor: classes are cards only, with no table switch", async ({ page }) => {
     await openRole(page, "instructor");
-    const view = page.getByRole("main").getByRole("group", { name: "Class list view" });
-    await view.getByRole("button", { name: "Table" }).click();
-    const table = page.getByRole("table", { name: "My classes" });
-    await expect(table.getByRole("columnheader", { name: "Students" })).toBeVisible();
-    await expectNoAxeViolations(page);
-    await view.getByRole("button", { name: "Cards" }).click();
-    await expect(table).toHaveCount(0);
+    const classes = page.getByRole("region", { name: "Classes in progress" });
+    await expect(classes.getByRole("button", { name: /Introduction to Programming/ })).toBeVisible();
+    await expect(page.getByRole("main").getByRole("group", { name: "Class list view" })).toHaveCount(0);
+    await expect(page.getByRole("table", { name: "My classes" })).toHaveCount(0);
+
+    // D-090: the panel has no "All classrooms" link; My classes is a class page's breadcrumb.
+    await expect(classes.getByRole("button", { name: "All classrooms" })).toHaveCount(0);
+    await page.goto("/instructor/classes");
+    await expect(page.getByRole("heading", { level: 1, name: "My classes" })).toBeVisible();
+    await expect(page.getByRole("main").getByRole("button", { name: /Introduction to Programming/ })).toBeVisible();
+    await expect(page.getByRole("main").getByRole("group", { name: "Class list view" })).toHaveCount(0);
+    await expect(page.getByRole("table", { name: "My classes" })).toHaveCount(0);
   });
 });
 

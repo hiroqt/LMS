@@ -18,6 +18,7 @@ import { Dialog, DialogClose, DialogContent } from "../../../shared/ui/Dialog";
 import { useToast } from "../../../shared/ui/toast/useToast";
 import { useInstructorActions } from "../api/actions";
 import { classContent, subjectOf } from "../api/selectors";
+import { useModuleOrigin } from "../hooks/useModuleOrigin";
 import { useInstructorWorkspace } from "../hooks/useInstructorWorkspace";
 import { instructorPaths } from "../paths";
 
@@ -38,6 +39,7 @@ export default function MaterialPage() {
   const [progress, setProgress] = useState<{ name: string; fraction: number; office: boolean } | null>(null);
   const upload = useRef<AbortController | null>(null);
   const picker = useRef<HTMLInputElement>(null);
+  const { backLabel, backPath } = useModuleOrigin(classId, "Back to modules", instructorPaths.classPage(classId, "Modules"));
 
   const room = rooms.find((item) => item.id === classId);
   const content = room ? classContent(store, room.id) : null;
@@ -47,7 +49,7 @@ export default function MaterialPage() {
   const previewSupport = usePreviewSupport({ id: instructor.id, role: "instructor" }, missingPreview);
   const [making, setMaking] = useState(false);
   if (!room || !content) return <Navigate to={instructorPaths.classes()} replace />;
-  if (!material) return <Navigate to={instructorPaths.classPage(room.id, "Materials")} replace />;
+  if (!material) return <Navigate to={instructorPaths.classPage(room.id, "Modules")} replace />;
 
   const viewer: Viewer = { id: instructor.id, role: "instructor" };
   const subject = subjectOf(store, room);
@@ -55,7 +57,7 @@ export default function MaterialPage() {
   const file = material.file ?? null;
   const commentTarget = { classId: room.id, kind: "material" as const, id: material.id };
   const roster = content.students.map((student) => ({ id: student.id, name: `${student.firstName} ${student.lastName}`.trim() }));
-  const backToMaterials = () => navigate(instructorPaths.classPage(room.id, "Materials"));
+  const backToMaterials = () => navigate(backPath);
 
   const send = async (picked: File) => {
     const refusal = materialFileRefusal(picked);
@@ -161,7 +163,7 @@ export default function MaterialPage() {
 
   return (
     <>
-      <BackLink label="Back to materials" onBack={backToMaterials} />
+      <BackLink label={backLabel} onBack={backToMaterials} />
       <MaterialLayout
         title={material.title}
         path={[`${subject?.title ?? "Class"} · ${room.section}`, modulePath(content.modules, material.moduleId)].filter(Boolean).join(" › ")}

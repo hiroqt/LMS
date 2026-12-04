@@ -20,7 +20,7 @@ import { instructorPaths } from "../../paths";
 import { RESOURCE_TYPES } from "./classUtils";
 import { ListSearch, type ClassTabProps } from "./shared";
 
-export function MaterialsTab({ room, content, goTab }: ClassTabProps) {
+export function MaterialsTab({ room, content }: ClassTabProps) {
   const toast = useToast();
   const navigate = useNavigate();
   const { instructorId } = useInstructorSession();
@@ -65,7 +65,7 @@ export function MaterialsTab({ room, content, goTab }: ClassTabProps) {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <SectionHeading title="Class materials" description="Readings, guides, and files" count={shown.length} />
-        <Button onClick={() => goTab("Create content", { create: "material" })} icon={<Plus aria-hidden className="size-4" />}>Add material</Button>
+        <Button onClick={() => navigate(instructorPaths.materialNew(room.id))} icon={<Plus aria-hidden className="size-4" />}>Add material</Button>
       </div>
       <div className="grid grid-cols-1 gap-3 rounded-card border border-line bg-surface p-4 sm:grid-cols-3 sm:items-end">
         <ListSearch label="Search materials" placeholder="Search materials or files..." value={query} onChange={setQuery} />
@@ -118,7 +118,7 @@ export function MaterialsTab({ room, content, goTab }: ClassTabProps) {
         <EmptyState
           {...(content.materials.length ? { icon: <FileText /> } : { illustration: folderFiles })}
           title={content.materials.length ? "No materials match these filters" : "No materials yet"}
-          action={<Button variant="secondary" onClick={() => goTab("Create content", { create: "material" })}>Add material</Button>}
+          action={<Button variant="secondary" onClick={() => navigate(instructorPaths.materialNew(room.id))}>Add material</Button>}
         />
       )}
 

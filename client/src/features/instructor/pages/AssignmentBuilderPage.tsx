@@ -1,7 +1,7 @@
 import { CircleAlert, Info } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
-import { Navigate, useNavigate, useParams, useSearchParams } from "react-router";
+import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import type { Coursework } from "../../../shared/api/overview";
 import { describeApiError } from "../../../shared/api/http";
 import { BackLink } from "../../../shared/components/BackLink";
@@ -42,6 +42,7 @@ import { focusTarget } from "../components/questionEditor/focus";
 import { useEditRevision } from "../hooks/useEditRevision";
 import { useGuardedNavigate } from "../hooks/useGuardedNavigate";
 import { useInstructorWorkspace } from "../hooks/useInstructorWorkspace";
+import { useModuleOrigin } from "../hooks/useModuleOrigin";
 import { useUnsavedChanges } from "../hooks/useUnsavedChanges";
 import { ASSIGNMENT_TABS, instructorPaths, isAssignmentTab, type AssignmentTab } from "../paths";
 import { AssignmentSummary, type AssignmentAction, type BuilderMode } from "./assignment/AssignmentSummary";
@@ -76,9 +77,10 @@ function Frame({ room, title, children }: { room: Classroom; title: string; chil
   const navigate = useGuardedNavigate();
   const { store } = useInstructorWorkspace();
   const subject = subjectOf(store, room);
+  const { backLabel, backPath } = useModuleOrigin(room.id, `Back to ${subject?.title ?? "the class"}`, instructorPaths.classPage(room.id, "Classwork"));
   return (
     <>
-      <BackLink label={`Back to ${subject?.title ?? "the class"}`} onBack={() => navigate(instructorPaths.classPage(room.id, "Classwork"))} />
+      <BackLink label={backLabel} onBack={() => navigate(backPath)} />
       <PageHeader title={title} description={`${subject?.title ?? "Classroom"} · ${room.section}`} />
       {children}
     </>
@@ -123,6 +125,7 @@ function EditLoader({ room, id }: { room: Classroom; id: number }) {
 
 function Builder({ room, start, onCreated }: { room: Classroom; start?: BuilderStart; onCreated?: (id: string) => void }) {
   const navigate = useNavigate();
+  const originState = useLocation().state;
   const guardedNavigate = useGuardedNavigate();
   const toast = useToast();
   const { store } = useInstructorWorkspace();
@@ -182,7 +185,7 @@ function Builder({ room, start, onCreated }: { room: Classroom; start?: BuilderS
     latest.current.tab = next;
     flushSync(() => setPendingTab(next));
     const current = latest.current.id;
-    navigate(current === null ? instructorPaths.assignmentNew(room.id, next) : instructorPaths.assignmentEdit(room.id, current, next), { replace: true });
+    navigate(current === null ? instructorPaths.assignmentNew(room.id, next) : instructorPaths.assignmentEdit(room.id, current, next), { replace: true, state: originState });
   };
   /** Shows a tab and moves focus to its panel, with the tabs in view. */
   const openTab = (next: AssignmentTab) => {
@@ -223,7 +226,7 @@ function Builder({ room, start, onCreated }: { room: Classroom; start?: BuilderS
       setId(outcome.id);
       latest.current.id = outcome.id;
       onCreated?.(String(outcome.id));
-      navigate(instructorPaths.assignmentEdit(room.id, outcome.id, latest.current.tab), { replace: true });
+      navigate(instructorPaths.assignmentEdit(room.id, outcome.id, latest.current.tab), { replace: true, state: originState });
     }
     if (!outcome.ok) {
       setErrors(outcome.errors);
