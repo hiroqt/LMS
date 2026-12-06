@@ -26,6 +26,8 @@ import { useWorkspace } from "./hooks/useWorkspace";
 import TodayPage from "./pages/TodayPage";
 import { studentPaths } from "./paths";
 import { StudentSessionContext, type StudentSession } from "./studentContext";
+import { LeaveGuardProvider } from "./components/LeaveGuardProvider";
+import { useLeaveGuardedNavigate } from "./hooks/useLeaveGuardedNavigate";
 import { MeetingDetailsPage, MeetingRoomPage } from "../meet";
 import { useStudentSession } from "./hooks/useStudentSession";
 
@@ -89,13 +91,17 @@ function MeetingDetailsRoute() {
 }
 
 function Workspace() {
-  const navigate = useNavigate();
+  const routerNavigate = useNavigate();
+  // Shell links ask first while an assessment attempt is in progress (LeaveGuardProvider).
+  const navigate = useLeaveGuardedNavigate();
   // Log out ends the session in every tab; IdleSignOut then opens /login (D-078, D-080).
-  const handleLogout = () => endSession("manual");
+  const handleLogout = () => navigate(() => endSession("manual"));
   const location = useLocation();
   const { catalog, completed, now } = useWorkspace();
 
   const active = sectionOf(location.pathname);
+  // An assessment attempt and its result show alone, without the shell's navigation (D-098, D-099).
+  const focusMode = ["/student/assessments/:assessmentId/quiz", "/student/assessments/:assessmentId/result"].some((pattern) => matchPath(pattern, location.pathname));
   const go = (id: string) =>
     navigate(id === "today" ? studentPaths.today : id === "tasks" ? studentPaths.tasks() : id === "classes" ? studentPaths.classes : id === "news" ? studentPaths.news : studentPaths.calendar());
   const currentClass = location.pathname.startsWith("/student/classes/") ? decodeURIComponent(location.pathname.split("/")[3] ?? "") : "";
@@ -115,7 +121,7 @@ function Workspace() {
           classId={classId}
           meetingId={Number(meeting.params.meetingId)}
           className={catalog.courses.find((course) => course.id === classId)?.name ?? "Class"}
-          onExit={() => navigate(studentPaths.classPage(classId, "Meetings"))}
+          onExit={() => routerNavigate(studentPaths.classPage(classId, "Meetings"))}
         />
       </Suspense>
     );
@@ -176,6 +182,7 @@ function Workspace() {
           onNavigate={go}
           mobileNav="bottom"
           pageKey={location.pathname}
+          focusMode={focusMode}
           sidebarExtra={myClasses}
           sidebarFooter={(collapsed) => (
             <>
@@ -301,7 +308,9 @@ function StudentWorkspace() {
   return (
     <Toaster>
       <StudentSessionContext.Provider value={session}>
-        <Workspace />
+        <LeaveGuardProvider>
+          <Workspace />
+        </LeaveGuardProvider>
       </StudentSessionContext.Provider>
     </Toaster>
   );
