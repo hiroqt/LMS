@@ -1075,10 +1075,12 @@ The client still sets no CSP (L-088). One added later must allow
 player refuses to play without the page's origin (its error 153), so the frame keeps
 `referrerPolicy="strict-origin-when-cross-origin"`; a `no-referrer` policy on the page breaks it.
 
-### L-135 · Three `materials` specs fail on main, and a running API blocks `dotnet run`
-`2026-12-07` · saheejuu2 (found while adding D-101) · scope: testing, server · confidence: high
-On main, "an old Word file", "grouped by module…", and "the Materials tab … 320px" fail on
-desktop Chromium: the form's file hint and the "Unit 1 · Foundations" module no longer match
-(likely since D-096). The server's `Make_preview_runs_once_at_a_time…` fails on main too
-(one more stored file than expected after a replace). Separately, an API started with `dotnet run` locks `bin/Debug`, so Playwright's
-own `dotnet run` and `dotnet ef` fail to build; use `dotnet ef … --configuration Release`, or stop it first.
+### L-135 · A busy machine fails specs that pass, and a running API blocks `dotnet run`
+`2026-12-07` · saheejuu2 (found while adding D-101 and D-102) · scope: testing, server · confidence: high
+With a dev API and Vite already running, Playwright's default workers (even `--workers=2`) timed
+out in `materials`, `student-flow`, and `submodules` specs that all pass with `--workers=1`; an
+earlier note here blamed main for three of them, wrongly. Rerun a surprising failure alone before
+calling it a regression. The server's `Make_preview_runs_once_at_a_time…` does fail on main, even
+alone (one more stored file than expected after a replace). An API started with `dotnet run` locks
+`bin/Debug`, so Playwright's own `dotnet run` and `dotnet ef` fail to build; use
+`dotnet ef … --configuration Release`, or stop it first.

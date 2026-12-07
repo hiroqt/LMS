@@ -19,8 +19,6 @@ export interface MaterialLayoutProps {
   /** The instructor's video actions (add, change, remove; D-101). */
   videoActions?: ReactNode;
   description?: string | null;
-  /** Links to the materials before and after this one. */
-  nav?: ReactNode;
   /** The class comments, under the file (D-075). */
   discussion?: ReactNode;
   /** The private comments, in the side column (D-075). */
@@ -33,7 +31,7 @@ export interface MaterialLayoutProps {
  * the way a class stream item reads. The instructor's file and video actions and the private
  * comments sit beside it on wide screens and below it on phones. Prose keeps its reading width (D-025).
  */
-export function MaterialLayout({ title, path, facts, status, preview, video, file, videoActions, description, nav, discussion, aside }: MaterialLayoutProps) {
+export function MaterialLayout({ title, path, facts, status, preview, video, file, videoActions, description, discussion, aside }: MaterialLayoutProps) {
   return (
     <>
       <p className="m-0 -mb-2 text-body break-words text-muted">{path}</p>
@@ -63,7 +61,6 @@ export function MaterialLayout({ title, path, facts, status, preview, video, fil
           </div>
         )}
       </div>
-      {nav}
     </>
   );
 }

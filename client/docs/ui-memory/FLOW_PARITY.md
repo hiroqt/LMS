@@ -31,7 +31,7 @@ Spec: ✔ covered · ✖ not yet covered (add before rebuilding)
 | TW | "Due this week" count in Tasks & Assessments → Tasks | ✔ `shell` TW | ✅ |
 | CL, CL1, CL2 | Class opens on Stream; all tabs | ✔ `student-flow` CL → CL2 | ✅ |
 | STREAM → MD | Open material from Stream | ✔ `student-flow` STREAM → MD | ✅ |
-| MAT | Materials grouped by module and submodule; type filter; By module / Newest first / My folders (D-083, Vitest `MaterialList.test.tsx`); search; a material page with preview, file details, Download, Previous and Next (D-067) | ✔ `materials` | ✅ |
+| MAT | Materials grouped by module and submodule; type filter; By module / Newest first / My folders (D-083, Vitest `MaterialList.test.tsx`); search; a material page with preview, file details, and Download (D-067); no Previous or Next (D-102) | ✔ `materials` | ✅ |
 | PEOPLE | Roster search | ✖ (tab reachable only) | ✅ |
 | CL-AT | Attendance tab: own % per month; empty state (D-035) | ✔ `attendance` AT → CL-AT | ✅ |
 | CL-MT | Live now banner → Join meeting → pre-join (mic off to start; a right the instructor hasn't given says why) → in the meeting with the instructor → Leave → Back to class; waiting until the instructor starts; Meetings tab read-only; 320px and axe (D-072) | ✔ `meetings` MT → CL-MT | ✅ |

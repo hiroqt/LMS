@@ -1649,3 +1649,13 @@ The user chose YouTube only. D-097 to D-100 are held by `feat/student-assessment
   list says "YouTube video" where it would give a file's type.
 - **Not changed:** descriptions, instructions, and announcements stay plain text; addresses in them
   are still not links.
+
+### D-102 · A student's material page has no Previous or Next
+`2026-12-07` · saheejuu2 (user request: "remove the previous and next button inside the material page") · scope: student · confidence: medium
+Amends D-067, which put the materials before and after this one, in module order, under the
+comments. The page now ends with the class comments; students reach another material through
+Back, which returns to the Materials tab or the module page it was opened from (D-077). The
+Instructor material page never had them. `materialSequence` and `MaterialLayout`'s `nav` slot went
+with them. **Journey changed:** `materials` "a material page previews the file and downloads it;
+each material opens from the list" opens each material from the list and checks that neither
+button is there.

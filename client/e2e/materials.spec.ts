@@ -177,7 +177,7 @@ test.describe("Student · class materials", () => {
     await expect(page.getByRole("main").getByText("No materials found.")).toBeVisible();
   });
 
-  test("a material page previews the file, downloads it, and steps to the next and previous material @all", async ({ page }) => {
+  test("a material page previews the file and downloads it; each material opens from the list @all", async ({ page }) => {
     await page.goto(STUDENT_MATERIALS);
     await page.getByRole("button", { name: /^Variables and Data Types/ }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Variables and Data Types" })).toBeVisible();
@@ -189,8 +189,12 @@ test.describe("Student · class materials", () => {
     await image.getByRole("button", { name: "Zoom in" }).click();
     await expect(image.getByRole("group", { name: "Zoom" })).toContainText("125%");
     await page.keyboard.press("Escape");
+    // No Previous or Next (D-102): Back returns to the list.
+    await expect(page.getByRole("navigation", { name: "Other materials in this class" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /^(Previous|Next)/ })).toHaveCount(0);
 
-    await page.getByRole("navigation", { name: "Other materials in this class" }).getByRole("button", { name: /^Next/ }).click();
+    await page.getByRole("button", { name: "Back to Introduction to Programming" }).click();
+    await page.getByRole("button", { name: /^Control Flow Practice/ }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Control Flow Practice" })).toBeVisible();
     const text = await openViewer(page, "control-flow-practice.txt");
     await expect(text.getByRole("region", { name: "Text of Control Flow Practice" })).toContainText("Trace each program by hand.");
@@ -199,14 +203,13 @@ test.describe("Student · class materials", () => {
     expect((await download).suggestedFilename()).toBe("control-flow-practice.txt");
     await text.getByRole("button", { name: "Close" }).click();
 
-    await page.getByRole("navigation", { name: "Other materials in this class" }).getByRole("button", { name: /^Previous/ }).click();
-    await expect(page.getByRole("heading", { level: 1, name: "Variables and Data Types" })).toBeVisible();
-
-    // Each material shows its own file: back to a PDF, then on to the image again.
-    await page.getByRole("navigation", { name: "Other materials in this class" }).getByRole("button", { name: /^Previous/ }).click();
+    // Each material shows its own file: a PDF, then the image again.
+    await page.getByRole("button", { name: "Back to Introduction to Programming" }).click();
+    await page.getByRole("button", { name: /^Programming Logic and Pseudocode/ }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Programming Logic and Pseudocode" })).toBeVisible();
     await expect(fileCard(page, "programming-logic-and-pseudocode.pdf")).toContainText("PDF · 5 KB");
-    await page.getByRole("navigation", { name: "Other materials in this class" }).getByRole("button", { name: /^Next/ }).click();
+    await page.getByRole("button", { name: "Back to Introduction to Programming" }).click();
+    await page.getByRole("button", { name: /^Variables and Data Types/ }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Variables and Data Types" })).toBeVisible();
     await expect(fileCard(page, "variables-and-data-types.png")).toContainText("PNG · 71 KB");
   });
