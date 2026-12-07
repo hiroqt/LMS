@@ -5,6 +5,7 @@ import { BackLink } from "../../../shared/components/BackLink";
 import { ClassDiscussion, PrivateComments } from "../../../shared/components/discussion/Comments";
 import { MaterialLayout } from "../../../shared/components/materials/MaterialLayout";
 import { MaterialPreview, PreviewNotice } from "../../../shared/components/materials/MaterialPreview";
+import { VideoEmbed } from "../../../shared/components/materials/VideoEmbed";
 import { modulePath } from "../../../shared/lib/moduleTree";
 import { Button } from "../../../shared/ui/Button";
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuSeparator, MenuTrigger } from "../../../shared/ui/Menu";
@@ -101,11 +102,12 @@ export default function MaterialPage() {
         path={[course?.name, material.moduleId ? modulePath(modules, material.moduleId) : undefined].filter(Boolean).join(" › ")}
         facts={[material.kind, `Added ${material.added}${course?.teacher ? ` by ${course.teacher}` : ""}`].join(" · ")}
         status={folderAction}
+        video={material.videoUrl ? <VideoEmbed url={material.videoUrl} title={material.title} /> : undefined}
         preview={
           file ? (
             // Keyed by the file, so a replaced file starts afresh. Opening the card shows it full screen (D-079).
             <MaterialPreview key={file.id} viewer={viewer} classId={material.courseId} materialId={material.id} title={material.title} file={file} />
-          ) : (
+          ) : material.videoUrl ? null : (
             <PreviewNotice icon={<FileX2 />} title="No file is attached to this material." detail="Your instructor hasn’t added a file to it." />
           )
         }

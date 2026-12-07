@@ -1,4 +1,4 @@
-import { CalendarArrowDown, Folder, FolderTree } from "lucide-react";
+import { CalendarArrowDown, Folder, FolderTree, MonitorPlay } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { fileKindLabel, formatBytes } from "../../../shared/api/assignments";
@@ -18,10 +18,10 @@ import { studentPaths } from "../paths";
 import { ListSearch } from "./ListSearch";
 import { FolderView } from "./MaterialFolders";
 
-/** "Study guide · PDF · 1.2 MB · Nov 12", or "… · No file · …" */
+/** "Study guide · PDF · 1.2 MB · Nov 12", "Video · YouTube video · Nov 12" (D-101), or "… · No file · …" */
 function materialFacts(item: Material): string {
-  const file = item.file ? `${fileKindLabel(item.file)} · ${formatBytes(item.file.size)}` : "No file";
-  return [item.kind, file, item.added].join(" · ");
+  const file = item.file ? `${fileKindLabel(item.file)} · ${formatBytes(item.file.size)}` : item.videoUrl ? null : "No file";
+  return [item.kind, file, item.videoUrl ? "YouTube video" : null, item.added].filter(Boolean).join(" · ");
 }
 
 /** Materials as rows: the whole row opens the material (C-015). */
@@ -34,7 +34,7 @@ export function MaterialRows({ materials, label, folderNames }: { materials: rea
         return (
           <ListRow
             key={item.id}
-            lead={<IconTile tone="bg-info-soft text-info"><FileTypeIcon type={item.file?.type ?? "text"} /></IconTile>}
+            lead={<IconTile tone="bg-info-soft text-info">{!item.file && item.videoUrl ? <MonitorPlay aria-hidden /> : <FileTypeIcon type={item.file?.type ?? "text"} />}</IconTile>}
             title={item.title}
             meta={materialFacts(item)}
             trail={folderName ? <Badge tone="brand">{folderName}</Badge> : undefined}

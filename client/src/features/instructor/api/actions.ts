@@ -111,8 +111,13 @@ export function useInstructorActions() {
                 title: input.title,
                 kind: input.kind || "Study guide",
                 description: input.description,
+                videoUrl: input.videoUrl || undefined,
               }),
         ),
+
+      /** Sets a material's YouTube video; an empty link removes it (D-101). */
+      setMaterialVideo: (classroomId: string, materialId: string, videoUrl: string) =>
+        run(() => send("PATCH", `${classPath(classroomId)}/materials/${materialId}`, { videoUrl })),
 
       /** Adds a file to a material, or replaces its file; the old bytes go once the new file is saved. */
       replaceMaterialFile: (classroomId: string, materialId: string, file: File, options?: UploadOptions) =>

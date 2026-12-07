@@ -141,3 +141,20 @@ describe("ClassMaterials · My folders", () => {
     expect(screen.getByText("No folders yet")).toBeInTheDocument();
   });
 });
+
+describe("ClassMaterials · YouTube video materials (D-101)", () => {
+  beforeEach(() => localStorage.clear());
+
+  it("says a material is a YouTube video instead of 'No file'", () => {
+    const video = { ...catalog.materials[0]!, id: "m3", title: "Loops, explained", kind: "Video", added: "Nov 14", createdAt: "2026-11-14T08:00:00Z", videoUrl: "https://www.youtube.com/watch?v=Ab3dEf6hIj0" };
+    render(
+      <MemoryRouter>
+        <Toaster>
+          <ClassMaterials course={course} catalog={{ ...catalog, materials: [...catalog.materials, video] }} />
+        </Toaster>
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole("button", { name: /^Loops, explained/ })).toHaveTextContent("Video · YouTube video · Nov 14");
+    expect(screen.getByRole("button", { name: /^Variables Guide/ })).toHaveTextContent("Study guide · No file · Nov 10");
+  });
+});

@@ -83,6 +83,8 @@ export interface Material {
   file: MaterialFile | null;
   /** A file name saved before uploads, with no file behind it. */
   fileName?: string;
+  /** One YouTube video (D-101). */
+  videoUrl?: string;
 }
 
 export interface Question {

@@ -275,3 +275,105 @@ test.describe("Student · class materials", () => {
   });
 });
 
+
+// YouTube video materials (D-101). Every request to YouTube is recorded and refused, so the
+// specs never leave the machine and can prove the page loads nothing from YouTube before Play.
+const VIDEO_ID = "Ab3dEf6hIj0";
+const WATCH_URL = `https://www.youtube.com/watch?v=${VIDEO_ID}`;
+
+/** Refuses every request to YouTube and returns the list of the URLs asked for. */
+async function blockYouTube(page: Page) {
+  const asked: string[] = [];
+  // By host: the app's own module `shared/lib/youtube.ts` has the word in its path.
+  await page.route((url) => /(^|\.)(youtube\.com|youtube-nocookie\.com|youtu\.be|ytimg\.com|googlevideo\.com)$/.test(url.hostname), (route) => {
+    asked.push(route.request().url());
+    return route.abort();
+  });
+  return asked;
+}
+
+test.describe("YouTube video materials (D-101)", () => {
+  test("an instructor publishes a video material; a student plays it only after pressing Play @all", async ({ page }) => {
+    const asked = await blockYouTube(page);
+    await page.goto(`${CLASS}/materials/new`);
+    await page.getByRole("textbox", { name: /Material title/ }).fill("Loops, explained");
+    await page.getByLabel("Resource type").selectOption("Video");
+    const link = page.getByRole("textbox", { name: "YouTube video link" });
+    // A link to anything else is refused before it is sent.
+    await link.fill("https://vimeo.com/123456");
+    await page.getByRole("button", { name: "Save and publish" }).click();
+    await expect(page.getByText("Paste a link to one YouTube video.")).toBeVisible();
+    await link.fill(`https://youtu.be/${VIDEO_ID}?t=42`);
+    await page.getByRole("button", { name: "Save and publish" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Material published" })).toBeVisible();
+
+    await page.goto(STUDENT_MATERIALS);
+    await page.getByRole("button", { name: /^Loops, explained/ }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Loops, explained" })).toBeVisible();
+    const video = page.getByRole("region", { name: "Video", exact: true });
+    await expect(video.getByRole("link", { name: /Open on YouTube/ })).toHaveAttribute("href", WATCH_URL);
+    // No file and no "no file" notice: the video is the material.
+    await expect(page.getByText("No file is attached to this material.")).toHaveCount(0);
+    expect(asked).toEqual([]);
+
+    await video.getByRole("button", { name: "Play video: Loops, explained" }).click();
+    const player = video.locator("iframe");
+    await expect(player).toHaveAttribute("title", "Loops, explained (YouTube video)");
+    await expect(player).toHaveAttribute("src", `https://www.youtube-nocookie.com/embed/${VIDEO_ID}?autoplay=1&rel=0`);
+    await expect.poll(() => asked.length).toBeGreaterThan(0);
+  });
+
+  test("the material page adds, changes, and removes a video after confirming", async ({ page }) => {
+    await blockYouTube(page);
+    await openMaterial(page, "Programming Logic and Pseudocode");
+    const card = page.getByRole("region", { name: "YouTube video" });
+    await card.getByRole("button", { name: "Add video link" }).click();
+    const dialog = page.getByRole("dialog", { name: "YouTube video link" });
+    await dialog.getByRole("textbox", { name: "YouTube video link" }).fill("https://example.com/watch?v=Ab3dEf6hIj0");
+    await dialog.getByRole("button", { name: "Save link" }).click();
+    await expect(dialog.getByText("Paste a link to one YouTube video.")).toBeVisible();
+    await dialog.getByRole("textbox", { name: "YouTube video link" }).fill(`https://www.youtube.com/shorts/${VIDEO_ID}`);
+    await dialog.getByRole("button", { name: "Save link" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Video added" })).toBeVisible();
+    // The file stays: a material can have both.
+    await expect(fileCard(page, "programming-logic-and-pseudocode.pdf")).toBeVisible();
+    await expect(page.getByRole("region", { name: "Video", exact: true }).getByRole("link", { name: /Open on YouTube/ })).toHaveAttribute("href", WATCH_URL);
+
+    await card.getByRole("button", { name: "Remove video" }).click();
+    const confirm = page.getByRole("dialog", { name: "Remove this video?" });
+    await confirm.getByRole("button", { name: "Keep video" }).click();
+    await expect(card.getByRole("button", { name: "Change video link" })).toBeVisible();
+    await card.getByRole("button", { name: "Remove video" }).click();
+    await page.getByRole("dialog", { name: "Remove this video?" }).getByRole("button", { name: "Remove video" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Video removed" })).toBeVisible();
+    await expect(card.getByRole("button", { name: "Add video link" })).toBeVisible();
+  });
+
+  test("offline, the Play card says the video needs a connection", async ({ page, context, sandbox }) => {
+    await blockYouTube(page);
+    const id = demoMaterial("biology-material-0");
+    await callApi(page, sandbox, INSTRUCTOR, "PATCH", `/api/classes/biology/materials/${id}`, { videoUrl: `https://youtu.be/${VIDEO_ID}` });
+    await page.goto(STUDENT_MATERIALS);
+    await page.getByRole("button", { name: /^Programming Logic and Pseudocode/ }).click();
+    const video = page.getByRole("region", { name: "Video", exact: true });
+    await expect(video.getByRole("button", { name: /^Play video/ })).toBeEnabled();
+    await context.setOffline(true);
+    await expect(video.getByText("You’re offline. The video plays once you’re back online.")).toBeVisible();
+    await expect(video.getByRole("button", { name: /^Play video/ })).toBeDisabled();
+    await context.setOffline(false);
+    await expect(video.getByRole("button", { name: /^Play video/ })).toBeEnabled();
+  });
+
+  test("a video material has no axe violations and no sideways scroll at 320px @mobile", async ({ page, sandbox }) => {
+    await blockYouTube(page);
+    const id = demoMaterial("biology-material-0");
+    await callApi(page, sandbox, INSTRUCTOR, "PATCH", `/api/classes/biology/materials/${id}`, { videoUrl: WATCH_URL });
+    await page.goto(STUDENT_MATERIALS);
+    await page.getByRole("button", { name: /^Programming Logic and Pseudocode/ }).click();
+    await expect(page.getByRole("region", { name: "Video", exact: true })).toBeVisible();
+    await expectNoAxeViolations(page);
+    await expectReadableText(page);
+    await page.setViewportSize({ width: 320, height: 640 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
+  });
+});
