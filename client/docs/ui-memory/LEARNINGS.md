@@ -1079,5 +1079,6 @@ player refuses to play without the page's origin (its error 153), so the frame k
 `2026-12-07` · saheejuu2 (found while adding D-101) · scope: testing, server · confidence: high
 On main, "an old Word file", "grouped by module…", and "the Materials tab … 320px" fail on
 desktop Chromium: the form's file hint and the "Unit 1 · Foundations" module no longer match
-(likely since D-096). Separately, an API started with `dotnet run` locks `bin/Debug`, so Playwright's
+(likely since D-096). The server's `Make_preview_runs_once_at_a_time…` fails on main too
+(one more stored file than expected after a replace). Separately, an API started with `dotnet run` locks `bin/Debug`, so Playwright's
 own `dotnet run` and `dotnet ef` fail to build; use `dotnet ef … --configuration Release`, or stop it first.
