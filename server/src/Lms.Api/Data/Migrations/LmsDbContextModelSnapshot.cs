@@ -926,6 +926,11 @@ namespace Lms.Api.Data.Migrations
                         .HasColumnType("varchar(64)")
                         .HasColumnName("updated_by");
 
+                    b.Property<string>("VideoUrl")
+                        .HasMaxLength(64)
+                        .HasColumnType("varchar(64)")
+                        .HasColumnName("video_url");
+
                     b.HasKey("Id")
                         .HasName("PK_materials");
 
