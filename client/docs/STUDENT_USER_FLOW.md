@@ -79,7 +79,7 @@ flowchart TD
     R -->|Back to classwork| CW
     R -->|Practice again| Q
 
-    MD[Material detail] -->|Preview the file, download it, read the description| MD1[Previous or next material in module order]
+    MD[Material detail] -->|Play its YouTube video, preview the file, download it, read the description| MD1[Previous or next material in module order]
     MD1 -->|Back to class| MAT
 
     P -->|Reset immediately| B

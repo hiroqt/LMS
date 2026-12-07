@@ -1622,3 +1622,30 @@ redesign shipped without an entry; this records it and the fixes made while merg
   - `rubrics`: from the assignment builder.
   - `submodules`: on the module page; plus "content added from a module page starts in that
     module".
+
+### D-101 · A material can carry a YouTube video that plays in the LMS
+`2026-12-07` · saheejuu2 (user request: "check if embedded external video links can be seen") · scope: student, instructor, shared, server · confidence: medium
+Before this, a material had no link field and every instructor text (descriptions, instructions,
+announcements) is plain text, so a pasted video address showed as words students could not open.
+The user chose YouTube only. D-097 to D-100 are held by `feat/student-assessment-focus`.
+- **What an instructor adds:** an optional "YouTube video link" on New material, beside the
+  optional file. A material can have a file, a video, both, or neither. "Video" joins the resource
+  types. On the material page the side column has a Video card: Add video link, Change video link,
+  and Remove video (confirmed, like Remove file).
+- **Which links:** `youtube.com/watch?v=`, `youtu.be/`, `youtube.com/shorts/`, `/live/`, `/embed/`,
+  and `youtube-nocookie.com/embed/`, over `https` or `http`, with or without `www.` or `m.`. Anything
+  else, including a playlist with no video, is refused with "Paste a link to one YouTube video."
+  The server and the form use the same rule (`Content/YouTube.cs`, `shared/lib/youtube.ts`). The
+  server stores the canonical `https://www.youtube.com/watch?v=<id>`; a start time is dropped.
+- **How it plays:** the page builds the player from the 11-character video ID, never from what was
+  pasted, so a material can't frame any other page. It first shows a Play card that loads nothing
+  from YouTube (no thumbnail, no script); pressing Play loads `youtube-nocookie.com/embed/<id>`
+  with a title for screen readers. That keeps YouTube's player (about 1 MB) off Slow 3G, data
+  saver, and the budget until asked for. Offline, the card says the video needs a connection.
+  "Open on YouTube" (new tab, `noopener noreferrer`) stays beside it for a video whose owner
+  blocks embedding.
+- **Where it shows:** the student and instructor material pages (`MaterialLayout`'s `video`), above
+  the file. A material with a video and no file shows no "No file is attached" notice. The Materials
+  list says "YouTube video" where it would give a file's type.
+- **Not changed:** descriptions, instructions, and announcements stay plain text; addresses in them
+  are still not links.
