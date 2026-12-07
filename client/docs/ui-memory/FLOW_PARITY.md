@@ -54,6 +54,7 @@ Spec: ✔ covered · ✖ not yet covered (add before rebuilding)
 | Q (types) | Every question type answered; section directions; spelling notice; typed answers autosave and survive reload; unanswered list on submit (D-040, D-043) | ✔ `quiz-types` | ✅ |
 | R (review modes) | Score only / which were right / correct answers after submit or due; Waiting for grading; keys only once no attempt is left (D-040, D-042) | ✔ `quiz-types` | ✅ |
 | MD1 | Open a material: its file's preview and Download; back (D-067; was "mark reviewed") | ✔ `student-flow` | ✅ |
+| MD-VIDEO | A material's YouTube video: a Play card that loads nothing from YouTube until pressed, then the player; Open on YouTube; offline notice (D-101) | ✔ `materials` D-101, Vitest `VideoEmbed.test.tsx` | ✅ |
 | MD2 | Class comments under a material's preview and an assessment's content; private comments in the side column; delete your own (D-075, D-076) | ✔ `discussion` | ✅ |
 | Activity | Hand in an assignment: written answer, upload a file, Turn in with confirmation (D-060) | ✔ `instructor-flow` E → I → F → J | ✅ |
 | Your work | Draft autosaves; uploads with progress, refusals in the server's words; receipt with file codes after reload; Take back; new versions; honor statement; past due shows the reason; offline (D-060); once handed in, the instructions and rules are hidden until Take back or a new version (D-074) | ✔ `assignment-work` | ✅ |
@@ -93,6 +94,7 @@ Student: every ✔ row passed unchanged on the rebuilt UI before cutover (Phase 
 | E: material | Create › Material → New material page → its module (D-096) | ✔ `instructor-more` | ✅ |
 | E: from a module | A module page's Add material, assignment, or assessment starts in that module; Back returns to it (D-096) | ✔ `submodules` | ✅ |
 | C | Archive and restore a material, on its page through its module (D-096) | ✔ `instructor-more` | ✅ |
+| C: video | New material takes a YouTube link (another link refused); the material page adds, changes, and removes it after confirming (D-101) | ✔ `materials` D-101, server `ContentTests`, `YouTubeTests` | ✅ |
 | COMMENTS | Read class and private comments on a material (its page) or coursework (its grading page's Comments tab, D-096); reply privately to one student (D-075) | ✔ `discussion` | ✅ |
 | E: material file | New material page with a file → upload with progress → the material's page with the real type and size; a file the server refuses keeps the form and shows why; an Office file with no converter is saved without a preview (D-067) | ✔ `materials` | ✅ |
 | MAT-I | A material's page: the same preview students get (PDF pages, image, text, an Office file's PDF copy), page or slide count, Download; Replace file and Remove file (confirmed by name); axe and 320px (D-067) | ✔ `materials` | ✅ |

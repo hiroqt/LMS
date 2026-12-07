@@ -1053,3 +1053,31 @@ the material and its `<Navigate>` fallback fires first. The `navigate(backPath)`
 never wins. The fallback went to the class's Modules list while Back pointed at the module the
 material was opened from. When a page can delete what it shows, its missing-item redirect must go
 where its Back goes.
+
+### L-132 · Block an outside site in a spec by its host, not a word in the URL
+`2026-12-07` · saheejuu2 (D-101) · scope: testing · confidence: high
+`page.route(/youtube/)` to keep the video specs off YouTube also refused Vite's
+`/src/shared/lib/youtube.ts`, so every page that imported it failed to load with "Failed to fetch
+dynamically imported module". Under the dev server a module path is a URL too. Match
+`url.hostname` against the site's domains instead.
+
+### L-133 · An accessible name must hold the words a control shows, spaced
+`2026-12-07` · saheejuu2 (D-101) · scope: shared, accessibility · confidence: high
+The Play card's `aria-label` ("Play video: Loops") left out its visible line "Plays from YouTube",
+and axe failed it (label-content-name-mismatch); the line went. A flex link's `sr-only`
+" (opens in a new tab)" lost its leading space ("YouTube(opens"), because flex children are
+named without the space between them; spell such a name out in `aria-label`.
+
+### L-134 · A Content-Security-Policy must allow the YouTube player, and YouTube needs a referrer
+`2026-12-07` · saheejuu2 (D-101) · scope: shared, security · confidence: medium
+The client still sets no CSP (L-088). One added later must allow
+`frame-src https://www.youtube-nocookie.com` beside `blob:`, or material videos go blank. The
+player refuses to play without the page's origin (its error 153), so the frame keeps
+`referrerPolicy="strict-origin-when-cross-origin"`; a `no-referrer` policy on the page breaks it.
+
+### L-135 · Three `materials` specs fail on main, and a running API blocks `dotnet run`
+`2026-12-07` · saheejuu2 (found while adding D-101) · scope: testing, server · confidence: high
+On main, "an old Word file", "grouped by module…", and "the Materials tab … 320px" fail on
+desktop Chromium: the form's file hint and the "Unit 1 · Foundations" module no longer match
+(likely since D-096). Separately, an API started with `dotnet run` locks `bin/Debug`, so Playwright's
+own `dotnet run` and `dotnet ef` fail to build; use `dotnet ef … --configuration Release`, or stop it first.

@@ -1630,7 +1630,7 @@ announcements) is plain text, so a pasted video address showed as words students
 The user chose YouTube only. D-097 to D-100 are held by `feat/student-assessment-focus`.
 - **What an instructor adds:** an optional "YouTube video link" on New material, beside the
   optional file. A material can have a file, a video, both, or neither. "Video" joins the resource
-  types. On the material page the side column has a Video card: Add video link, Change video link,
+  types. On the material page the side column has a "YouTube video" card: Add video link, Change video link,
   and Remove video (confirmed, like Remove file).
 - **Which links:** `youtube.com/watch?v=`, `youtu.be/`, `youtube.com/shorts/`, `/live/`, `/embed/`,
   and `youtube-nocookie.com/embed/`, over `https` or `http`, with or without `www.` or `m.`. Anything
