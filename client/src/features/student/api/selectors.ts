@@ -158,11 +158,6 @@ export function materialsByModule(catalog: Pick<StudentCatalog, "modules" | "mat
   return other.length ? [...groups, { id: "other", title: "Other materials", materials: other, submodules: [] }] : groups;
 }
 
-/** The class's materials in reading order: module by module, each module's own before its submodules'. */
-export function materialSequence(catalog: Pick<StudentCatalog, "modules" | "materials">, courseId: string): Material[] {
-  return materialsByModule(catalog, courseId).flatMap((group) => [...group.materials, ...group.submodules.flatMap((sub) => sub.materials)]);
-}
-
 /** Newest first; equal dates keep their order. */
 export const newestFirst = (materials: readonly Material[]) => [...materials].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 

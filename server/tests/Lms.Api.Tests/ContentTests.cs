@@ -194,6 +194,50 @@ public sealed class ContentTests : IDisposable
     }
 
     [Fact]
+    public async Task A_material_keeps_one_YouTube_video_that_students_see_and_the_instructor_changes_or_removes()
+    {
+        await SeedAsync();
+        const string watch = "https://www.youtube.com/watch?v=Ab3dEf6hIj0";
+        var module = await ModuleIdAsync();
+
+        // Another site, or a playlist with no video, is refused on videoUrl and nothing is saved.
+        foreach (var link in new[] { "https://vimeo.com/123456", "https://www.youtube.com/playlist?list=PL1" })
+        {
+            var refused = await AsInstructor().PostAsJsonAsync("/api/classes/class-a/materials", new { moduleId = module, title = "Loops", kind = "Video", videoUrl = link });
+            Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+            Assert.Equal(YouTube.Refusal, (await Json(refused)).GetProperty("errors").GetProperty("videoUrl")[0].GetString());
+        }
+        Assert.Equal(0, await _factory.WithDbAsync(db => db.Materials.CountAsync()));
+
+        // Stored in one form, whatever form was pasted; "Video" is a resource type.
+        var created = await AsInstructor().PostAsJsonAsync("/api/classes/class-a/materials", new { moduleId = module, title = "Loops", kind = "Video", videoUrl = "https://youtu.be/Ab3dEf6hIj0?t=42" });
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        var material = await Json(created);
+        Assert.Equal(watch, material.GetProperty("videoUrl").GetString());
+        var id = material.GetProperty("id").GetInt64();
+
+        var seen = (await Json(await AsStudent().GetAsync("/api/classes/class-a/materials"))).GetProperty("items")[0];
+        Assert.Equal(watch, seen.GetProperty("videoUrl").GetString());
+        var overview = (await Json(await AsStudent().GetAsync("/api/me/overview"))).GetProperty("materials")[0];
+        Assert.Equal(watch, overview.GetProperty("videoUrl").GetString());
+
+        // A bad link leaves the video as it was; a change without videoUrl leaves it too.
+        var bad = await AsInstructor().PatchAsJsonAsync($"/api/classes/class-a/materials/{id}", new { videoUrl = "https://example.com/v" });
+        Assert.Equal(HttpStatusCode.BadRequest, bad.StatusCode);
+        var renamed = await Json(await AsInstructor().PatchAsJsonAsync($"/api/classes/class-a/materials/{id}", new { title = "Loops, explained" }));
+        Assert.Equal(watch, renamed.GetProperty("videoUrl").GetString());
+
+        var changed = await Json(await AsInstructor().PatchAsJsonAsync($"/api/classes/class-a/materials/{id}", new { videoUrl = "https://www.youtube.com/shorts/Zz9yXw8vUt7" }));
+        Assert.Equal("https://www.youtube.com/watch?v=Zz9yXw8vUt7", changed.GetProperty("videoUrl").GetString());
+        var removed = await Json(await AsInstructor().PatchAsJsonAsync($"/api/classes/class-a/materials/{id}", new { videoUrl = "" }));
+        Assert.Equal(JsonValueKind.Null, removed.GetProperty("videoUrl").ValueKind);
+
+        // Students can't set one.
+        Assert.Equal(HttpStatusCode.Forbidden, (await AsStudent().PatchAsJsonAsync($"/api/classes/class-a/materials/{id}", new { videoUrl = watch })).StatusCode);
+        Assert.Null(await _factory.WithDbAsync(db => db.Materials.Select(m => m.VideoUrl).SingleAsync()));
+    }
+
+    [Fact]
     public async Task A_material_of_one_class_cannot_be_changed_through_another()
     {
         await SeedAsync();

@@ -32,7 +32,7 @@ public static class MaterialFileEndpoints
     {
         var cls = app.MapGroup("/api/classes/{classId}").RequireDemoUser();
 
-        // A new material with its file, as multipart: moduleId, title, kind, description, then file.
+        // A new material with its file, as multipart: moduleId, title, kind, description, videoUrl, then file.
         // The material and its file are saved together, or neither is.
         cls.MapPost("/materials/upload", async Task<IResult> (string classId, HttpContext http, ClassAccess access, LmsDbContext db,
             IFileStore store, IFileScanner scanner, IDocumentConverter converter, ILoggerFactory logs, CancellationToken ct) =>
@@ -49,6 +49,7 @@ public static class MaterialFileEndpoints
             var title = errors.Required("title", form.Field("title"), ContentRules.TitleMax, "a title");
             var kind = ContentEndpoints.KindOf(errors, form.Field("kind"));
             var description = errors.Optional("description", form.Field("description"), ContentRules.DescriptionMax);
+            var videoUrl = ContentEndpoints.VideoOf(errors, form.Field("videoUrl"));
             var moduleId = long.TryParse(form.Field("moduleId"), NumberStyles.None, CultureInfo.InvariantCulture, out var id) ? id : 0;
             if (!await db.Modules.AnyAsync(m => m.Id == moduleId && m.ClassId == classId, ct)) errors.Add("moduleId", "Choose a module of this class.");
             if (errors.Any) return errors.Result();
@@ -64,7 +65,7 @@ public static class MaterialFileEndpoints
                     await using var transaction = await db.Database.BeginTransactionAsync(ct);
                     var (file, preview) = intake.Rows(db, kept, classId, user);
                     await db.SaveChangesAsync(ct);
-                    var row = new Material { ClassId = classId, ModuleId = moduleId, Title = title!, Kind = kind!, Description = description };
+                    var row = new Material { ClassId = classId, ModuleId = moduleId, Title = title!, Kind = kind!, Description = description, VideoUrl = videoUrl };
                     intake.Attach(row, file, preview);
                     db.Materials.Add(row);
                     await db.SaveChangesAsync(ct);

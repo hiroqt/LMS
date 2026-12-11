@@ -16,7 +16,7 @@ public sealed record MaterialFileDto(long Id, string Name, string ContentType, s
 
 /// <summary><c>FileName</c>, <c>FileType</c> and <c>FileSize</c> are text kept for materials made before uploads; <c>File</c> is the real file.</summary>
 public sealed record MaterialDto(long Id, long ModuleId, string Title, string Kind, string? Description,
-    string? FileName, string? FileType, string? FileSize, string Status, DateTime CreatedAt, MaterialFileDto? File = null);
+    string? FileName, string? FileType, string? FileSize, string Status, DateTime CreatedAt, MaterialFileDto? File = null, string? VideoUrl = null);
 
 /// <summary>Whether the server can make PDF copies of Office files (D-078).</summary>
 public sealed record PreviewSupport(bool Enabled);
@@ -33,9 +33,9 @@ public sealed record PagedList<T>(IReadOnlyList<T> Items, int Page, int PageSize
 
 public sealed record ModuleCreate(string? Title, long? ParentModuleId, int? SortOrder);
 public sealed record ModuleUpdate(string? Title, int? SortOrder);
-public sealed record MaterialCreate(long ModuleId, string? Title, string? Kind, string? Description, string? FileName, string? FileType, string? FileSize);
-/// <summary>Only the sent fields change. <c>ModuleId</c> moves the material to another module or submodule of the same class.</summary>
-public sealed record MaterialUpdate(string? Title, string? Kind, string? Description, string? Status, long? ModuleId = null);
+public sealed record MaterialCreate(long ModuleId, string? Title, string? Kind, string? Description, string? FileName, string? FileType, string? FileSize, string? VideoUrl = null);
+/// <summary>Only the sent fields change. <c>ModuleId</c> moves the material to another module or submodule of the same class. <c>VideoUrl</c> sets its YouTube video; an empty one removes it (D-101).</summary>
+public sealed record MaterialUpdate(string? Title, string? Kind, string? Description, string? Status, long? ModuleId = null, string? VideoUrl = null);
 public sealed record AnnouncementCreate(string? Title, string? Message);
 
 /// <summary>One announcement to several of the instructor's classes (D-078): a copy in each.</summary>
@@ -47,7 +47,7 @@ public sealed record AnnouncementUpdate(string? Status);
 public static class ContentRules
 {
     /// <summary>The resource types the Instructor form offers (client classUtils RESOURCE_TYPES).</summary>
-    public static readonly IReadOnlyList<string> MaterialKinds = ["Study guide", "Lecture Slides", "Lab Manual", "Reading", "Practice set", "Reference sheet"];
+    public static readonly IReadOnlyList<string> MaterialKinds = ["Study guide", "Lecture Slides", "Lab Manual", "Reading", "Practice set", "Reference sheet", "Video"];
 
     public const int TitleMax = 250;
     public const int DescriptionMax = 10_000;
@@ -59,7 +59,7 @@ public static class ContentRules
     public const int MaxPageSize = 200;
 
     public static ModuleDto ToDto(this Module m) => new(m.Id, m.ParentModuleId, m.Title, m.SortOrder);
-    public static MaterialDto ToDto(this Material m, StoredFile? file = null, StoredFile? preview = null) => new(m.Id, m.ModuleId, m.Title, m.Kind, m.Description, m.FileName, m.FileType, m.FileSize, m.Status, m.CreatedAt, m.FileDto(file, preview));
+    public static MaterialDto ToDto(this Material m, StoredFile? file = null, StoredFile? preview = null) => new(m.Id, m.ModuleId, m.Title, m.Kind, m.Description, m.FileName, m.FileType, m.FileSize, m.Status, m.CreatedAt, m.FileDto(file, preview), m.VideoUrl);
 
     /// <summary>With its file and PDF copy looked up in <paramref name="files"/> (from <c>FilesOfAsync</c>).</summary>
     public static MaterialDto ToDto(this Material m, IReadOnlyDictionary<long, StoredFile> files) => m.ToDto(Of(files, m.FileId), Of(files, m.PreviewFileId));
