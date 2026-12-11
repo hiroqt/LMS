@@ -3,6 +3,8 @@
 .idea/
 .vscode/*
 !.vscode/extensions.json
+# REST client values (the ISMS gateway's address and key): never committed
+http-client.private.env.json
 
 # Node (root leftovers from before the client/ move)
 /node_modules/

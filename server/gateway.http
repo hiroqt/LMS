@@ -1,7 +1,7 @@
 ### The school's centralized gateway, called directly (what the LMS server calls when Isms:Api = gateway).
-### Read-only GETs. Never write the key into this file: define "gatewayKey" in your REST client's
-### own environment or secret store, outside the repository.
-@gateway = https://ascendtrix-001-site6.itempurl.com
+### Read-only GETs. Never write the gateway's address or its key into this file: define "gateway"
+### (the gateway's root URL, the same value as Isms:BaseUrl) and "gatewayKey" in your REST
+### client's own environment or secret store, outside the repository.
 
 ### Current term (scope terms.read)
 GET {{gateway}}/api/terms/current
