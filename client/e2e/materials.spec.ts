@@ -307,8 +307,13 @@ test.describe("YouTube video materials (D-101)", () => {
     await page.getByRole("button", { name: "Save and publish" }).click();
     await expect(page.getByText("Paste a link to one YouTube video.")).toBeVisible();
     await link.fill(`https://youtu.be/${VIDEO_ID}?t=42`);
+    // Publishing returns to the class page. Let it load before leaving: WebKit reports its lazy
+    // import, or its meetings request, cut off by page.goto as an uncaught page error.
+    const meetingsLoaded = page.waitForResponse((response) => new URL(response.url()).pathname === "/api/classes/biology/meetings");
     await page.getByRole("button", { name: "Save and publish" }).click();
     await expect(page.getByRole("status").filter({ hasText: "Material published" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Introduction to Programming" })).toBeVisible();
+    await meetingsLoaded;
 
     await page.goto(STUDENT_MATERIALS);
     await page.getByRole("button", { name: /^Loops, explained/ }).click();
