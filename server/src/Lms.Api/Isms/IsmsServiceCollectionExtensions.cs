@@ -1,5 +1,6 @@
 using System.Net.Http.Headers;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Lms.Api.Isms.Gateway;
 using Microsoft.Extensions.Options;
 
 namespace Lms.Api.Isms;
@@ -21,21 +22,43 @@ public static class IsmsServiceCollectionExtensions
         services.AddScoped<IIsmsCatalog, MemoryIsmsCatalog>();
 
         services.AddTransient<IsmsRetryHandler>();
-        services.AddHttpClient<IIsmsClient, IsmsClient>((sp, http) =>
-            {
-                var o = sp.GetRequiredService<IOptions<IsmsOptions>>().Value;
-                http.BaseAddress = new Uri(o.BaseUrl.TrimEnd('/') + "/");
-                // Covers every attempt plus back-off; the per-attempt limit is in IsmsRetryHandler.
-                var attempts = Math.Max(0, o.MaxRetries) + 1;
-                http.Timeout = TimeSpan.FromSeconds(o.TimeoutSeconds * attempts)
-                    + TimeSpan.FromMilliseconds(o.RetryDelayMilliseconds * attempts * attempts)
-                    + TimeSpan.FromSeconds(5);
-                http.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
-                http.DefaultRequestHeaders.Add("X-Client-Id", o.ClientId);
-                http.DefaultRequestHeaders.Add("X-Api-Key", o.ApiKey);
-            })
-            .AddHttpMessageHandler<IsmsRetryHandler>();
+
+        // Isms:Api picks the client: the stand-in "v1" API (default) or the school's gateway.
+        var useGateway = string.Equals(
+            configuration[$"{IsmsOptions.SectionName}:{nameof(IsmsOptions.Api)}"]?.Trim(),
+            IsmsOptions.GatewayApi,
+            StringComparison.OrdinalIgnoreCase);
+
+        if (useGateway)
+        {
+            services.AddSingleton<IsmsThrottle>();
+            services.AddTransient<IsmsThrottleHandler>();
+            // Retry is the outer handler, so every attempt takes its own turn in the throttle.
+            services.AddHttpClient<IIsmsClient, GatewayIsmsClient>(ConfigureHttp)
+                .AddHttpMessageHandler<IsmsRetryHandler>()
+                .AddHttpMessageHandler<IsmsThrottleHandler>();
+        }
+        else
+        {
+            services.AddHttpClient<IIsmsClient, IsmsClient>(ConfigureHttp)
+                .AddHttpMessageHandler<IsmsRetryHandler>();
+        }
 
         return services;
+    }
+
+    private static void ConfigureHttp(IServiceProvider sp, HttpClient http)
+    {
+        var o = sp.GetRequiredService<IOptions<IsmsOptions>>().Value;
+        http.BaseAddress = new Uri(o.BaseUrl.TrimEnd('/') + "/");
+        // Covers every attempt plus back-off; the per-attempt limit is in IsmsRetryHandler.
+        var attempts = Math.Max(0, o.MaxRetries) + 1;
+        http.Timeout = TimeSpan.FromSeconds(o.TimeoutSeconds * attempts)
+            + TimeSpan.FromMilliseconds(o.RetryDelayMilliseconds * attempts * attempts)
+            + TimeSpan.FromSeconds(5 + (o.UsesGateway ? IsmsThrottle.MaxWaitSeconds * attempts : 0));
+        http.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+        // The gateway identifies the LMS by its key alone.
+        if (!string.IsNullOrWhiteSpace(o.ClientId)) http.DefaultRequestHeaders.Add("X-Client-Id", o.ClientId);
+        http.DefaultRequestHeaders.Add("X-Api-Key", o.ApiKey);
     }
 }

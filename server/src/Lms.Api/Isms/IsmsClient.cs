@@ -43,7 +43,10 @@ internal sealed class IsmsClient(HttpClient http, IOptions<IsmsOptions> options,
         return GetAllPagesAsync<IsmsSchedule>("v1/schedules", filters, ct);
     }
 
-    public Task<IReadOnlyList<IsmsStudent>> GetScheduleStudentsAsync(string scheduleId, CancellationToken ct = default) =>
+    // This API keeps one class list per schedule, so the subject is not sent.
+    public bool RosterIsPerSubject => false;
+
+    public Task<IReadOnlyList<IsmsStudent>> GetScheduleStudentsAsync(string scheduleId, int subjectId, CancellationToken ct = default) =>
         GetAllPagesAsync<IsmsStudent>($"v1/schedules/{Uri.EscapeDataString(scheduleId)}/students", [], ct);
 
     public async Task<IsmsProbeResult> ProbeAsync(CancellationToken ct = default)

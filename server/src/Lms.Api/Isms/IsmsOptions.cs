@@ -7,10 +7,21 @@ public sealed class IsmsOptions
 {
     public const string SectionName = "Isms";
 
-    /// <summary>Base URL of the ISMS API, e.g. http://localhost:5100.</summary>
+    /// <summary>The stand-in ISMS API in isms-api/ (routes under /v1, X-Client-Id + X-Api-Key).</summary>
+    public const string V1Api = "v1";
+
+    /// <summary>The school's centralized gateway (routes under /api, X-Api-Key only).</summary>
+    public const string GatewayApi = "gateway";
+
+    /// <summary>Which API <see cref="BaseUrl"/> speaks: "v1" (default) or "gateway".</summary>
+    public string Api { get; set; } = V1Api;
+
+    public bool UsesGateway => string.Equals(Api?.Trim(), GatewayApi, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Base URL of the ISMS API, e.g. http://localhost:5100, or the gateway's root URL.</summary>
     public string BaseUrl { get; set; } = "";
 
-    /// <summary>Sent as X-Client-Id.</summary>
+    /// <summary>Sent as X-Client-Id. Required for "v1"; the gateway does not use it.</summary>
     public string ClientId { get; set; } = "";
 
     /// <summary>Sent as X-Api-Key. Must come from user-secrets or environment variables.</summary>
@@ -36,6 +47,12 @@ public sealed class IsmsOptions
     /// or rate limiting. 0 disables stale-serve.
     /// </summary>
     public int MaxStaleSeconds { get; set; } = 86400;
+
+    /// <summary>
+    /// Gateway only: the most requests the LMS sends per minute, spaced evenly. Keep it under the
+    /// gateway's limit for this client (300 per minute).
+    /// </summary>
+    public int MaxRequestsPerMinute { get; set; } = 240;
 }
 
 /// <summary>Fails startup with a clear message when the ISMS settings are missing or invalid.</summary>
@@ -54,7 +71,12 @@ internal sealed class IsmsOptionsValidator : IValidateOptions<IsmsOptions>
             errors.Add("Isms:BaseUrl must be an absolute http(s) URL.");
         }
 
-        if (string.IsNullOrWhiteSpace(o.ClientId))
+        if (!o.UsesGateway && !string.Equals(o.Api?.Trim(), IsmsOptions.V1Api, StringComparison.OrdinalIgnoreCase))
+        {
+            errors.Add("Isms:Api must be \"v1\" or \"gateway\".");
+        }
+
+        if (!o.UsesGateway && string.IsNullOrWhiteSpace(o.ClientId))
         {
             errors.Add("Isms:ClientId is not set. Run `dotnet user-secrets set Isms:ClientId <id>` in server/src/Lms.Api or set the Isms__ClientId environment variable.");
         }
@@ -70,6 +92,7 @@ internal sealed class IsmsOptionsValidator : IValidateOptions<IsmsOptions>
         if (o.PageSize is < 1 or > 200) errors.Add("Isms:PageSize must be between 1 and 200.");
         if (o.CacheTtlSeconds < 0) errors.Add("Isms:CacheTtlSeconds must be 0 or more.");
         if (o.MaxStaleSeconds < 0) errors.Add("Isms:MaxStaleSeconds must be 0 or more.");
+        if (o.MaxRequestsPerMinute is < 1 or > 60000) errors.Add("Isms:MaxRequestsPerMinute must be between 1 and 60000.");
 
         return errors.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(errors);
     }
