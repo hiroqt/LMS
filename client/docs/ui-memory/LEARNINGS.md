@@ -1053,3 +1053,18 @@ the material and its `<Navigate>` fallback fires first. The `navigate(backPath)`
 never wins. The fallback went to the class's Modules list while Back pointed at the module the
 material was opened from. When a page can delete what it shows, its missing-item redirect must go
 where its Back goes.
+
+### L-130 · An attempt opened with the API's demo clock behind the browser's submits at once
+`2026-12-07` · saheejuu2 (D-097) · scope: student, tooling · confidence: high
+With the Demo API's `Lms__Demo__Now` pinned to October and the browser on the real date, starting
+a quiz sent it straight to the result: the attempt's deadline was already past, so the deadline
+timer submitted it. When checking the quiz by hand outside Playwright, start the API with
+`Lms__Demo__Now` set to the current time.
+
+### L-131 · A dialog's scroll lock shifted the page sideways
+`2026-12-07` · saheejuu2 (D-098) · scope: shared, layout · confidence: high
+Radix's scroll lock gives `<body>` a right margin the width of the scrollbar, but `<html>` already
+keeps that space (`scrollbar-gutter: stable`, `overflow-y: scroll`), so every dialog made the page
+15px narrower and centered or right-aligned content jumped. It showed most on the centered,
+capped quiz column (focus mode). `html body[data-scroll-locked] { margin-right: 0 !important }`
+in `tailwind.css` cancels it; the lock still blocks scrolling.

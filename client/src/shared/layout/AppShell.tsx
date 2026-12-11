@@ -47,6 +47,11 @@ export interface AppShellProps {
   topbarActions?: ReactNode;
   /** Changes on every page change; focus then moves to the page's h1. */
   pageKey: string;
+  /**
+   * Shows the page alone: no sidebar, top bar, bottom bar, or skip link, so nothing competes with
+   * it (a Student's assessment attempt, D-098). The connection banner and focus handling stay.
+   */
+  focusMode?: boolean;
   children: ReactNode;
 }
 
@@ -124,7 +129,7 @@ function Brand({ full = false, sealOnly = false }: { full?: boolean; sealOnly?: 
  * sidebar. Phones and tablets: a bottom bar or a drawer. Includes the skip link, landmarks,
  * connection banner, and focus management on page change (C-004).
  */
-export function AppShell({ roleLabel, navLabel: navLabelOverride, nav, activeId, onNavigate, mobileNav, sidebarExtra, sidebarFooter, topbarStart, topbarActions, pageKey, children }: AppShellProps) {
+export function AppShell({ roleLabel, navLabel: navLabelOverride, nav, activeId, onNavigate, mobileNav, sidebarExtra, sidebarFooter, topbarStart, topbarActions, pageKey, focusMode = false, children }: AppShellProps) {
   const [drawerOpen, setDrawerOpen] = useState(false);
   // The drawer only exists below lg. If the viewport grows while it is open
   // (tablet rotation, window resize), it must close: Radix would otherwise keep
@@ -163,8 +168,9 @@ export function AppShell({ roleLabel, navLabel: navLabelOverride, nav, activeId,
 
   return (
     <div className="min-h-dvh bg-canvas font-sans text-ink">
-      <SkipLink />
+      {!focusMode && <SkipLink />}
 
+      {!focusMode && (
       <aside
         id="workspace-sidebar"
         aria-label="Workspace"
@@ -196,9 +202,11 @@ export function AppShell({ roleLabel, navLabel: navLabelOverride, nav, activeId,
           </button>
         </div>
       </aside>
+      )}
 
       {/* Printing (a class report, D-078) shows the page alone: no sidebar, top bar, or bottom bar. */}
-      <div className={cn("flex min-h-dvh flex-col print:pl-0", collapsed ? "lg:pl-20" : "lg:pl-72")}>
+      <div className={cn("flex min-h-dvh flex-col print:pl-0", !focusMode && (collapsed ? "lg:pl-20" : "lg:pl-72"))}>
+        {!focusMode && (
         <header className="sticky top-0 z-30 print:hidden flex min-h-14 items-center gap-2 sm:min-h-16 border-b border-line bg-surface px-4 pt-[env(safe-area-inset-top)] sm:px-6">
           {mobileNav === "drawer" && (
             <Dialog.Root open={drawerVisible} onOpenChange={setDrawerOpen}>
@@ -243,6 +251,7 @@ export function AppShell({ roleLabel, navLabel: navLabelOverride, nav, activeId,
           {topbarStart}
           <div className="ml-auto flex min-w-0 items-center gap-1 sm:gap-2">{topbarActions}</div>
         </header>
+        )}
 
         <NetworkBanner />
 
@@ -253,13 +262,16 @@ export function AppShell({ roleLabel, navLabel: navLabelOverride, nav, activeId,
           id="main-content"
           ref={mainRef}
           tabIndex={-1}
-          className={cn("@container mx-auto flex w-full max-w-[120rem] flex-1 flex-col gap-5 px-4 py-5 outline-none sm:gap-6 sm:px-6 sm:py-6 lg:px-8 lg:py-8", mobileNav === "bottom" && "pb-28 lg:pb-8")}
+          className={cn(
+            "@container mx-auto flex w-full max-w-[120rem] flex-1 flex-col gap-5 px-4 py-5 outline-none sm:gap-6 sm:px-6 sm:py-6 lg:px-8 lg:py-8",
+            focusMode ? "max-w-6xl pt-[calc(1.25rem+env(safe-area-inset-top))] pb-[calc(1.25rem+env(safe-area-inset-bottom))]" : mobileNav === "bottom" && "pb-28 lg:pb-8",
+          )}
         >
           {children}
         </main>
       </div>
 
-      {mobileNav === "bottom" && (
+      {mobileNav === "bottom" && !focusMode && (
         <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface px-2 pb-[env(safe-area-inset-bottom)] lg:hidden print:hidden">
           <NavList nav={nav} activeId={activeId} onNavigate={navigate} label={navLabel} layout="bar" />
         </div>

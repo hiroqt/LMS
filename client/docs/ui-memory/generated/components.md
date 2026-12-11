@@ -224,6 +224,7 @@
 | `src/features/student/components/AssessmentRow.tsx` | `AssessmentRow` |
 | `src/features/student/components/ClassCard.tsx` | `ClassCard` |
 | `src/features/student/components/ClassList.tsx` | `ClassList` |
+| `src/features/student/components/LeaveGuardProvider.tsx` | `LeaveGuardProvider` |
 | `src/features/student/components/ListSearch.tsx` | `ListSearch` |
 | `src/features/student/components/MaterialFolders.tsx` | `FolderNameDialog`, `FolderView` |
 | `src/features/student/components/MaterialList.tsx` | `MaterialRows`, `ClassMaterials` |
