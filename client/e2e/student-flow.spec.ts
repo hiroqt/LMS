@@ -68,6 +68,9 @@ test.describe("Student · Tasks and assessments", () => {
     await expect(page.getByText("ASSESSMENT SUBMITTED")).toBeVisible();
     await expect(page.getByText("Answer review")).toBeVisible();
     await expect(page.getByRole("button", { name: /Practice again/ })).toBeVisible();
+    // The result shows alone, like the attempt: no navigation or top bar (D-099).
+    await expect(page.getByRole("navigation")).toHaveCount(0);
+    await expect(page.getByRole("banner")).toHaveCount(0);
 
     // Completion persists across a fresh page load, and TD (the "Done" count on the
     // dashboard, D-071) opens Tasks with Done selected, listing the submitted quiz.
@@ -91,13 +94,28 @@ test.describe("Student · Tasks and assessments", () => {
     await expect(page.getByRole("button", { name: "Go to question 2" })).toHaveAttribute("aria-current", "step");
   });
 
-  test("Q → AD: exiting an assessment returns to its details", async ({ page }) => {
+  test("Q → AD: exiting an assessment asks first, then returns to its details", async ({ page }) => {
     await openRole(page, "student");
     await page.getByRole("navigation", { name: "Main navigation" }).getByRole("button", { name: "Tasks" }).click();
     await page.getByRole("button", { name: QUIZ }).click();
     await page.getByRole("button", { name: "Start assessment" }).click();
+
+    // The attempt shows the quiz alone: no navigation or top bar (D-098).
+    await expect(page.getByRole("button", { name: "Go to question 1" })).toBeVisible();
+    await expect(page.getByRole("navigation")).toHaveCount(0);
+    await expect(page.getByRole("banner")).toHaveCount(0);
+
+    // Keep working stays on the attempt (D-097).
     await page.getByRole("button", { name: "Exit assessment" }).click();
+    const leave = page.getByRole("dialog", { name: "Exit this assessment?" });
+    await leave.getByRole("button", { name: "Keep working" }).click();
+    await expect(leave).toBeHidden();
+    await expect(page.getByRole("button", { name: "Go to question 1" })).toBeVisible();
+
+    await page.getByRole("button", { name: "Exit assessment" }).click();
+    await leave.getByRole("button", { name: "Exit now" }).click();
     await expect(page.getByRole("button", { name: "Exit assessment" })).toBeHidden();
+    await expect(page.getByRole("navigation", { name: "Main navigation" }).first()).toBeVisible();
     await expect(page.getByRole("button", { name: "Start assessment" })).toBeVisible();
   });
 });

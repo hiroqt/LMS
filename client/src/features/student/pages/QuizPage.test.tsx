@@ -1,8 +1,9 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { createEvent, fireEvent, render, screen } from "@testing-library/react";
+import { createEvent, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { describe, expect, it, vi } from "vitest";
 import type { Attempt } from "../api/student";
+import { LeaveGuardProvider } from "../components/LeaveGuardProvider";
 import QuizPage from "./QuizPage";
 
 const mockAttempt: Attempt = {
@@ -119,5 +120,54 @@ describe("QuizPage copy protection", () => {
     const copyAfterUnmount = createEvent.copy(document.body);
     fireEvent(document.body, copyAfterUnmount);
     expect(copyAfterUnmount.defaultPrevented).toBe(false);
+  });
+});
+
+function renderGuardedQuiz() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={["/student/assessments/exam-1/take"]}>
+        <LeaveGuardProvider>
+          <Routes>
+            <Route path="/student/assessments/:assessmentId/take" element={<QuizPage />} />
+            <Route path="/student/assessments/:assessmentId" element={<h1>Assessment details</h1>} />
+          </Routes>
+        </LeaveGuardProvider>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+}
+
+describe("QuizPage leaving before submitting", () => {
+  it("asks before Exit assessment leaves, and Keep working stays on the question", async () => {
+    renderGuardedQuiz();
+    await screen.findByText("What does SQL stand for?");
+
+    fireEvent.click(screen.getByRole("button", { name: "Exit assessment" }));
+    const dialog = await screen.findByRole("dialog", { name: "Exit this assessment?" });
+    expect(dialog).toHaveTextContent("Your answers are saved. You can continue later.");
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "Keep working" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByText("What does SQL stand for?")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Exit assessment" }));
+    fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Exit now" }));
+    expect(await screen.findByRole("heading", { name: "Assessment details" })).toBeInTheDocument();
+  });
+
+  it("asks the browser before the tab reloads or closes, and stops once the quiz is gone", async () => {
+    const view = renderGuardedQuiz();
+    await screen.findByText("What does SQL stand for?");
+
+    const during = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(during);
+    expect(during.defaultPrevented).toBe(true);
+
+    view.unmount();
+    const after = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(after);
+    expect(after.defaultPrevented).toBe(false);
   });
 });

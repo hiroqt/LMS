@@ -185,6 +185,12 @@
        sticky top bar instead of under it (WCAG 2.4.11 Focus Not Obscured). */
     scroll-padding-top: calc(4rem + env(safe-area-inset-top) + 0.5rem);
   }
+  /* A modal's scroll lock (Radix) adds the scrollbar's width as a body margin, but the html
+     gutter above already keeps that space, so the page narrowed and shifted as a dialog opened
+     (L-131). `html` outranks the lock's own `body[data-scroll-locked]` rule. */
+  html body[data-scroll-locked] {
+    margin-right: 0 !important;
+  }
   body {
     min-width: 320px;
     background-color: var(--color-canvas);

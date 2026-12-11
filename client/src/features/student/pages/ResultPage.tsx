@@ -6,6 +6,8 @@ import { QuestionResult } from "../../../shared/components/quiz/QuestionResult";
 import { Badge } from "../../../shared/ui/Badge";
 import { Button } from "../../../shared/ui/Button";
 import { Card } from "../../../shared/ui/Card";
+import { EmptyState } from "../../../shared/ui/EmptyState";
+import { describeApiError } from "../../../shared/api/http";
 import { useQuery } from "@tanstack/react-query";
 import { Skeleton, SkeletonGroup } from "../../../shared/ui/Skeleton";
 import { fetchAttempt, studentKeys, studentQueryOptions } from "../api/student";
@@ -28,6 +30,16 @@ export default function ResultPage() {
     enabled: Boolean(assessment && attemptId),
   });
   if (!assessment || !attemptId) return <Navigate to={assessment ? studentPaths.assessment(assessment.id) : studentPaths.tasks()} replace />;
+  // The result page has no navigation (D-099), so a failed load must offer its own way back.
+  if (result.isError) {
+    return (
+      <EmptyState
+        title="Your result could not load"
+        description={describeApiError(result.error).detail}
+        action={<Button variant="secondary" onClick={() => navigate(studentPaths.assessment(assessment.id))}>Back to the assessment</Button>}
+      />
+    );
+  }
   if (!result.data) {
     return <SkeletonGroup label="Loading your result" className="mx-auto flex w-full max-w-3xl flex-col gap-4"><Skeleton className="h-40 w-full" /><Skeleton className="h-64 w-full" /></SkeletonGroup>;
   }

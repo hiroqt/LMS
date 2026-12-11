@@ -47,9 +47,9 @@ Spec: ✔ covered · ✖ not yet covered (add before rebuilding)
 | Q, Q1 | Answer, navigator, answers save | ✔ `student-flow` | ✅ |
 | Q2 | Per-question timer auto-advances | ✔ `student-flow` Q1 → Q2 | ✅ |
 | Q2 (last) | Final timeout auto-submits | ✖ | ✅ |
-| Q → AD | Exit assessment | ✔ `student-flow` Q → AD | ✅ |
+| Q → AD | The attempt shows the quiz alone (D-098); Exit assessment asks first (Keep working / Exit now, D-097) | ✔ `student-flow` Q → AD | ✅ |
 | CONF | Keep working / Submit now | ✔ `student-flow` | ✅ |
-| R | Result and answer review; persists after reload | ✔ `student-flow` | ✅ |
+| R | Result and answer review, shown alone (D-099); persists after reload | ✔ `student-flow` | ✅ |
 | R → Q | Practice again | ✖ | ✅ |
 | Q (types) | Every question type answered; section directions; spelling notice; typed answers autosave and survive reload; unanswered list on submit (D-040, D-043) | ✔ `quiz-types` | ✅ |
 | R (review modes) | Score only / which were right / correct answers after submit or due; Waiting for grading; keys only once no attempt is left (D-040, D-042) | ✔ `quiz-types` | ✅ |

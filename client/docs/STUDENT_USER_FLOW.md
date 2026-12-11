@@ -71,7 +71,7 @@ flowchart TD
     Q1 -->|Timer expires| Q2[Advance to next question]
     Q1 -->|Submit assessment| CONF{Confirm submission}
     Q -->|Review and submit| CONF
-    Q -->|Exit assessment| AD
+    Q -->|Exit assessment, confirmed| AD
     Q -->|Previous, next, or question list| Q
     CONF -->|Keep working| Q
     CONF -->|Confirm submit| R[Result and answer review]

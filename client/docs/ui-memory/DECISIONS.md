@@ -1622,3 +1622,53 @@ redesign shipped without an entry; this records it and the fixes made while merg
   - `rubrics`: from the assignment builder.
   - `submodules`: on the module page; plus "content added from a module page starts in that
     module".
+
+### D-097 · Leaving an assessment attempt before submitting asks first
+`2026-12-07` · saheejuu2 (user request) · scope: student · confidence: high
+While a Student quiz attempt is open, every way out the app controls opens "Exit this
+assessment?" ("Your answers are saved. You can continue later.", kept to one short line) with
+**Keep working** and **Exit now**: Exit assessment, the sidebar and bottom bar, My classes, search, notifications,
+the calendar button, and Log out. Reloading or closing the tab gets the browser's own prompt.
+- `LeaveGuardProvider` wraps the Student workspace; a page holds a prompt with
+  `useLeaveGuard(prompt)` and navigates with `useLeaveGuardedNavigate()`. New shell links must go
+  through it. Submitting and the timers' auto-submit navigate directly and never ask.
+- Like the Instructor guard (L-064), browser Back/Forward isn't intercepted.
+- **Journey changed:** `student-flow` "Q → AD" now opens the dialog, checks Keep working (from
+  Exit and from a shell link), then leaves with Exit now.
+
+### D-098 · An assessment attempt shows the quiz alone
+`2026-12-07` · saheejuu2 (user request) · scope: student, shared · confidence: high
+Amends D-097 (the shell links it lists aren't on screen during an attempt) and C-010 for this page.
+- On `/student/assessments/:id/quiz` the Student shell runs in `AppShell`'s `focusMode`: no
+  sidebar, top bar, bottom bar, or skip link, so only the quiz is on screen. The connection
+  banner, `<main>`, and the shell's focus handling stay. The column is capped at `max-w-6xl`.
+- The only ways out are Exit assessment (which asks, D-097), submitting, and the timers. Log out
+  waits until the student exits. The quiz's sticky timer and question list stick to the top of
+  the screen instead of under the top bar.
+- Any role can use `focusMode` for a page that should stand alone.
+- **Journey changed:** `student-flow` "Q → AD" checks there is no navigation or top bar during
+  the attempt, and no longer tries a shell link mid-attempt.
+
+### D-099 · An assessment's result shows alone too
+`2026-12-07` · saheejuu2 (user request) · scope: student · confidence: high
+Extends D-098. `/student/assessments/:id/result` also runs the Student shell in `focusMode`, so
+the result card is the only thing on screen. Its ways out are its own buttons: Back to classwork
+and Practice again. A result that fails to load now says so with Back to the assessment, instead
+of a loading skeleton that never ends, since there is no navigation to leave by.
+- **Journey changed:** `student-flow` "T → AD → Q → CONF → R" also checks there is no navigation
+  or top bar on the result.
+
+### D-100 · Missing work is marked in a class's Classwork, with an alert icon
+`2026-12-07` · saheejuu2 (user request) · scope: student · confidence: high
+- A Student class's **Classwork** rows now show the same statuses as Tasks: **Missing**, Closed,
+  Excused, Submitted, or the grade. Before, Classwork never passed `missing`, so past-due work
+  looked like any other row.
+- **Missing** is the status that needs action: its red badge carries an alert icon
+  (`CircleAlert`) and the row's due date turns red. It reads "Missing" as text too, so it doesn't
+  rely on color or the icon (which is `aria-hidden`).
+- On phones the status badges sit under the due date instead of beside the row, which had
+  squeezed the title into a narrow column (Tasks too). `AssessmentRow` renders them in both places
+  and CSS shows one, so tests see two copies.
+- `isMissing` (selectors) is the one rule: `needsWork` (not handed in, not excused, D-062) and
+  past its due date. Tasks' Missing group uses it as well.
+- No journey changed.
