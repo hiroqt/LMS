@@ -71,7 +71,9 @@ public sealed class DiskFileStore : IFileStore
     public Stream? OpenRead(string key)
     {
         if (!IsKey(key)) return null;
-        try { return new FileStream(PathOf(key), FileMode.Open, FileAccess.Read, FileShare.Read, 81920, useAsync: true); }
+        // FileShare.Delete: on Windows a file that is being read could otherwise not be deleted, and a
+        // file replaced during a download or a preview would be left on disk. The reader keeps its bytes.
+        try { return new FileStream(PathOf(key), FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete, 81920, useAsync: true); }
         catch (Exception e) when (e is FileNotFoundException or DirectoryNotFoundException) { return null; }
     }
 

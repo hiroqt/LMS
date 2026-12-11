@@ -87,7 +87,7 @@ public static class LmsEndpoints
                         detail: "No class with this id exists in ISMS. Get class ids from GET /api/classes.");
                 }
 
-                var students = await catalog.GetScheduleStudentsAsync(parts.ScheduleId, ct);
+                var students = await catalog.GetScheduleStudentsAsync(parts.ScheduleId, parts.SubjectId, ct);
                 return TypedResults.Ok(IsmsListResponse<IsmsStudent>.From(students));
             })
             .WithName("ListClassStudents")

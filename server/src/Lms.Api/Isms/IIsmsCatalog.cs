@@ -17,5 +17,5 @@ public interface IIsmsCatalog
     Task<IsmsSnapshot<IReadOnlyList<IsmsSubject>>> GetSubjectsAsync(CancellationToken ct = default);
     Task<IsmsSnapshot<IReadOnlyList<IsmsInstructor>>> GetInstructorsAsync(CancellationToken ct = default);
     Task<IsmsSnapshot<IReadOnlyList<IsmsSchedule>>> GetSchedulesAsync(IsmsScheduleQuery query, CancellationToken ct = default);
-    Task<IsmsSnapshot<IReadOnlyList<IsmsStudent>>> GetScheduleStudentsAsync(string scheduleId, CancellationToken ct = default);
+    Task<IsmsSnapshot<IReadOnlyList<IsmsStudent>>> GetScheduleStudentsAsync(string scheduleId, int subjectId, CancellationToken ct = default);
 }

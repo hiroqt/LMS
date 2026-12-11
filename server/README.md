@@ -40,10 +40,48 @@ Environment-variable form: `Isms__ClientId`, `Isms__ApiKey`, `Isms__BaseUrl`.
 
 If `Isms:BaseUrl`, `Isms:ClientId` or `Isms:ApiKey` is missing, the app refuses to start and says which one.
 
+### Which ISMS API: `v1` or `gateway`
+
+`Isms:Api` picks the API the LMS reads from. Both sit behind the same `IIsmsClient`, so the
+catalog, the sync and the endpoints are the same either way.
+
+| `Isms:Api` | Talks to | Needs |
+|---|---|---|
+| `v1` (default) | The stand-in ISMS API in `../isms-api` (`/v1/...`), for local development and the tests | `Isms:BaseUrl`, `Isms:ClientId`, `Isms:ApiKey` |
+| `gateway` | The school's centralized gateway (`/api/terms/current`, `/api/classes`, `/api/classes/{scheduleRefId}/subjects/{subjectId}/roster`) | `Isms:BaseUrl` (the gateway's root URL), `Isms:ApiKey` (the LMS's gateway key). No client id |
+
+To read from the gateway locally:
+
+```bash
+cd server/src/Lms.Api
+dotnet user-secrets set Isms:Api     "gateway"
+dotnet user-secrets set Isms:BaseUrl "<gateway root URL>"
+dotnet user-secrets set Isms:ApiKey  "<the LMS's gateway key>"
+```
+
+On a server, set `Isms__Api`, `Isms__BaseUrl` and `Isms__ApiKey` as environment variables. The
+gateway has no CORS on purpose: only this server calls it, never the browser. `gateway.http` has
+requests for checking the gateway and the LMS side by side.
+
+How the gateway's data is mapped (`Isms/Gateway/GatewayIsmsClient.cs`):
+
+- The current term is the gateway's open school year and semester. With no open semester, the
+  LMS treats no term as current and lists the open school year's classes.
+- A gateway class (schedule + subject) with several instructors becomes one LMS class per
+  instructor, each with that instructor's meetings. A class with no instructor yet is left out.
+- A "TBA" meeting has empty times and room 0.
+- Class lists are per schedule + subject (so irregular students are right), one request per class.
+- `/api/subjects` and `/api/instructors` are read off the current classes; an instructor has an
+  id and a full name (in `lastName`) only.
+- Requests are spaced at `Isms:MaxRequestsPerMinute` and, after a 429, held for a minute. Held
+  requests fail as rate limited without being sent, so read endpoints fall back to their cached copy.
+
 | Setting | Default | Notes |
 |---|---|---|
 | `Isms:BaseUrl` | `http://localhost:5100` in Development, otherwise empty (required) | |
-| `Isms:ClientId` / `Isms:ApiKey` | none (required) | user-secrets or environment variables only |
+| `Isms:Api` | `v1` | `v1` or `gateway`; see above |
+| `Isms:ClientId` / `Isms:ApiKey` | none (required; the gateway needs no client id) | user-secrets or environment variables only |
+| `Isms:MaxRequestsPerMinute` | 240 | gateway only; the gateway allows this client 300 per minute |
 | `Isms:TimeoutSeconds` | 10 | per attempt |
 | `Isms:MaxRetries` | 2 | network errors, timeouts, 408/502/503/504. Never 401/403/429 |
 | `Isms:PageSize` | 200 | ISMS max is 200. Every page is followed |
@@ -84,7 +122,9 @@ current term's ISMS classes and their class lists into `lmsdb`. Rows are never d
 student ISMS stops listing is marked inactive and the LMS content for it is kept. An empty answer
 from ISMS preserves existing classes or roster memberships. Stale cache fallbacks are rejected by the sync (read endpoints may still serve them). All required data is fetched before writes, and database updates commit in one transaction; a failed sync keeps the previous copy. Set `Lms:Sync:Enabled` to `false`
 to turn it off. Each run asks ISMS for every class list, one at a time; at real-school scale this
-needs to respect the ISMS API's rate limit (120 requests per minute by default).
+needs to respect the ISMS API's rate limit (120 requests per minute by default). With the gateway
+the LMS paces itself (`Isms:MaxRequestsPerMinute`), so a run takes about a quarter of a second per
+class. A class list the gateway answers 404 for is skipped and its previous copy kept (with `v1` it still fails the whole sync).
 
 ## Run
 

@@ -37,8 +37,12 @@ internal sealed class MemoryIsmsCatalog(
             token => client.GetSchedulesAsync(query, token),
             ct);
 
-    public Task<IsmsSnapshot<IReadOnlyList<IsmsStudent>>> GetScheduleStudentsAsync(string scheduleId, CancellationToken ct = default) =>
-        GetAsync($"schedule-students:{scheduleId}", token => client.GetScheduleStudentsAsync(scheduleId, token), ct);
+    public Task<IsmsSnapshot<IReadOnlyList<IsmsStudent>>> GetScheduleStudentsAsync(string scheduleId, int subjectId, CancellationToken ct = default) =>
+        GetAsync(
+            // One copy per schedule unless the API keeps a separate list per subject.
+            client.RosterIsPerSubject ? $"schedule-students:{scheduleId}:{subjectId}" : $"schedule-students:{scheduleId}",
+            token => client.GetScheduleStudentsAsync(scheduleId, subjectId, token),
+            ct);
 
     private async Task<IsmsSnapshot<T>> GetAsync<T>(string key, Func<CancellationToken, Task<T>> fetch, CancellationToken ct)
     {

@@ -1,0 +1,33 @@
+### The school's centralized gateway, called directly (what the LMS server calls when Isms:Api = gateway).
+### Read-only GETs. Never write the key into this file: define "gatewayKey" in your REST client's
+### own environment or secret store, outside the repository.
+@gateway = https://ascendtrix-001-site6.itempurl.com
+
+### Current term (scope terms.read)
+GET {{gateway}}/api/terms/current
+X-Api-Key: {{gatewayKey}}
+Accept: application/json
+
+### Classes of the open term, first page (scope classes.read)
+GET {{gateway}}/api/classes?page=1&pageSize=200
+X-Api-Key: {{gatewayKey}}
+Accept: application/json
+
+### One class list: use a scheduleRefId and subjectId from the class list above
+@scheduleRefId = REPLACE-ME
+@subjectId = 1
+GET {{gateway}}/api/classes/{{scheduleRefId}}/subjects/{{subjectId}}/roster
+X-Api-Key: {{gatewayKey}}
+Accept: application/json
+
+### ---- The same data through the LMS (run the LMS with Isms:Api = gateway first) ----
+@lms = http://localhost:5200
+
+### Can the LMS reach the gateway with its key? (never shows the key)
+GET {{lms}}/api/isms/status
+
+### Classes of the current term as the LMS maps them (one per schedule + subject + instructor)
+GET {{lms}}/api/classes?term=current
+
+### Did the sync run? Shows classes, students and any error of the last run
+GET {{lms}}/api/lms/status

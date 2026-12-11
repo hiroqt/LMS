@@ -216,7 +216,9 @@ public sealed class DemoIsmsClient(DemoSeed seed) : IIsmsClient
                 Name(seed.Instructors.Single(i => i.Id == c.InstructorId)), []))
             .ToList());
 
-    public Task<IReadOnlyList<IsmsStudent>> GetScheduleStudentsAsync(string scheduleId, CancellationToken ct = default) =>
+    public bool RosterIsPerSubject => false;
+
+    public Task<IReadOnlyList<IsmsStudent>> GetScheduleStudentsAsync(string scheduleId, int subjectId, CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<IsmsStudent>>(seed.Classes.Any(c => c.Id == scheduleId)
             ? seed.Students.Select(s => new IsmsStudent(s.Id, $"{scheduleId}-{s.Id}", s.FirstName, "", s.LastName)).ToList()
             : throw new IsmsException(IsmsFailure.NotFound, "Unknown schedule."));

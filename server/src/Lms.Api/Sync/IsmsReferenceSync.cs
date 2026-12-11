@@ -14,7 +14,7 @@ public sealed record SyncResult(DateTimeOffset At, string? TermName, int Classes
 /// ISMS rows are upserted, never deleted: a class or student ISMS stops listing is marked
 /// inactive and everything the LMS holds for it is kept.
 /// </summary>
-public sealed class IsmsReferenceSync(IIsmsCatalog catalog, LmsDbContext db, TimeProvider time, IMeetingServer meetings, ILogger<IsmsReferenceSync> logger)
+public sealed class IsmsReferenceSync(IIsmsCatalog catalog, LmsDbContext db, TimeProvider time, IMeetingServer meetings, Microsoft.Extensions.Options.IOptions<IsmsOptions> isms, ILogger<IsmsReferenceSync> logger)
 {
     /// <summary>Students this sync took off a class list; they leave that class's live meetings once it commits.</summary>
     private readonly List<(string ClassId, string StudentId)> _dropped = [];
@@ -31,11 +31,23 @@ public sealed class IsmsReferenceSync(IIsmsCatalog catalog, LmsDbContext db, Tim
         var termName = IsmsTerms.DisplayName(term);
         var classLists = new Dictionary<string, IReadOnlyList<IsmsStudent>>();
         // Everything is read from ISMS before anything is written, so a failure part-way changes nothing.
-        // Classes of one section share a schedule and the catalog caches each list, so ISMS is asked
-        // once per section, not once per class.
+        // The catalog caches each list, so an API with one list per schedule is asked once per
+        // section; the gateway, with one list per schedule + subject, is asked once per class.
         foreach (var item in offered)
         {
-            var roster = await catalog.GetScheduleStudentsAsync(item.ScheduleId, ct);
+            IsmsSnapshot<IReadOnlyList<IsmsStudent>> roster;
+            try
+            {
+                roster = await catalog.GetScheduleStudentsAsync(item.ScheduleId, item.SubjectId, ct);
+            }
+            catch (IsmsException ex) when (ex.Failure == IsmsFailure.NotFound && isms.Value.UsesGateway)
+            {
+                // Gateway only: the class went away between the class list and this call. Skip its
+                // class list (the previous copy stays) rather than fail the whole sync. With the
+                // "v1" API a missing class list still fails the sync, as before.
+                logger.LogWarning("ISMS has no class list for one offered class (404); keeping its previous class list");
+                continue;
+            }
             if (roster.IsStale)
                 throw new IsmsException(IsmsFailure.Unreachable, "An ISMS class list is stale; the previous database copy is kept.");
             classLists[item.Id] = roster.Data;
@@ -84,7 +96,8 @@ public sealed class IsmsReferenceSync(IIsmsCatalog catalog, LmsDbContext db, Tim
         await AddStartersAsync(offeredIds, ct);
 
         foreach (var item in offered)
-            await SyncClassStudentsAsync(item.Id, classLists[item.Id], now.UtcDateTime, ct);
+            if (classLists.TryGetValue(item.Id, out var listed))
+                await SyncClassStudentsAsync(item.Id, listed, now.UtcDateTime, ct);
 
         var students = await db.IsmsClassStudents.CountAsync(s => s.IsActive &&
             db.IsmsClasses.Any(c => c.Id == s.ClassId && c.IsActive), ct);
