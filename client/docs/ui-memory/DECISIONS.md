@@ -1656,7 +1656,8 @@ the result card is the only thing on screen. Its ways out are its own buttons: B
 and Practice again. A result that fails to load now says so with Back to the assessment, instead
 of a loading skeleton that never ends, since there is no navigation to leave by.
 - **Journey changed:** `student-flow` "T → AD → Q → CONF → R" also checks there is no navigation
-  or top bar on the result.
+  or top bar on the result. `shell` "P" leaves the result with Back to classwork before it uses
+  the navigation, which the result no longer shows.
 
 ### D-100 · Missing work is marked in a class's Classwork, with an alert icon
 `2026-12-07` · saheejuu2 (user request) · scope: student · confidence: high
