@@ -107,11 +107,12 @@ public static class ContentEndpoints
             if (fileName?.IndexOfAny(['/', '\\']) >= 0) errors.Add("fileName", "Use a file name without a folder path.");
             var fileType = errors.Optional("fileType", input.FileType, 20);
             var fileSize = errors.Optional("fileSize", input.FileSize, 20);
+            var videoUrl = VideoOf(errors, input.VideoUrl);
             if (!await db.Modules.AnyAsync(m => m.Id == input.ModuleId && m.ClassId == classId, ct))
                 errors.Add("moduleId", "Choose a module of this class.");
             if (errors.Any) return errors.Result();
 
-            var row = new Material { ClassId = classId, ModuleId = input.ModuleId, Title = title!, Kind = kind!, Description = description, FileName = fileName, FileType = fileType, FileSize = fileSize };
+            var row = new Material { ClassId = classId, ModuleId = input.ModuleId, Title = title!, Kind = kind!, Description = description, FileName = fileName, FileType = fileType, FileSize = fileSize, VideoUrl = videoUrl };
             await SaveWithAuditAsync(db, user, row, "created", "Material", () => row.Id, ct);
             return TypedResults.Created($"/api/classes/{classId}/materials/{row.Id}", row.ToDto());
         }).WithName("CreateMaterial");
@@ -127,6 +128,7 @@ public static class ContentEndpoints
             if (input.Title is not null) row.Title = errors.Required("title", input.Title, ContentRules.TitleMax, "a title") ?? row.Title;
             if (input.Kind is not null) row.Kind = KindOf(errors, input.Kind) ?? row.Kind;
             if (input.Description is not null) row.Description = errors.Optional("description", input.Description, ContentRules.DescriptionMax);
+            if (input.VideoUrl is not null) row.VideoUrl = VideoOf(errors, input.VideoUrl);
             if (input.Status is not null) row.Status = StatusOf(errors, input.Status) ?? row.Status;
             if (input.ModuleId is { } moduleId)
             {
@@ -263,6 +265,15 @@ public static class ContentEndpoints
         var match = ContentRules.MaterialKinds.FirstOrDefault(k => string.Equals(k, kind?.Trim(), StringComparison.OrdinalIgnoreCase));
         if (match is null) errors.Add("kind", $"Choose one of: {string.Join(", ", ContentRules.MaterialKinds)}.");
         return match;
+    }
+
+    /// <summary>A YouTube link as stored (D-101); null for an empty one, which means none.</summary>
+    internal static string? VideoOf(Errors errors, string? link)
+    {
+        if (string.IsNullOrWhiteSpace(link)) return null;
+        var video = YouTube.Canonical(link);
+        if (video is null) errors.Add("videoUrl", YouTube.Refusal);
+        return video;
     }
 
     private static string? StatusOf(Errors errors, string? status)

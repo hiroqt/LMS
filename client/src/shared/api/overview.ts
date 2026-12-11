@@ -48,6 +48,8 @@ export interface OverviewMaterial {
   status: "active" | "archived";
   createdAt: string;
   file?: MaterialFile | null;
+  /** One YouTube video, as `https://www.youtube.com/watch?v=<id>` (D-101). */
+  videoUrl?: string | null;
 }
 
 export interface OverviewAnnouncement {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calendarEntries, courseModules, courseTopic, dueSoon, dueThisWeek, assessmentGrade, greeting, inMonth, isMissing, materialSequence, materialsByModule, monthGrid, needsWork, newestFirst, scoreAttempt, searchWorkspace, taskGroups, weekBounds } from "./selectors";
+import { calendarEntries, courseModules, courseTopic, dueSoon, dueThisWeek, assessmentGrade, greeting, inMonth, isMissing, materialsByModule, monthGrid, needsWork, newestFirst, scoreAttempt, searchWorkspace, taskGroups, weekBounds } from "./selectors";
 import type { Assessment, Material } from "./types";
 
 const NOW = new Date("2026-10-23T09:00:00").getTime(); // Friday
@@ -127,8 +127,7 @@ describe("materials by module (D-067)", () => {
     ]);
   });
 
-  it("reads module by module for previous and next, and sorts newest first", () => {
-    expect(materialSequence(catalog, "c").map((item) => item.id)).toEqual(["m3", "m4", "m1", "m2", "m5"]);
+  it("sorts newest first", () => {
     expect(newestFirst(catalog.materials.filter((item) => item.courseId === "c")).map((item) => item.id)).toEqual(["m2", "m5", "m1", "m4", "m3"]);
   });
 });

@@ -35,6 +35,8 @@ export interface MaterialDto {
   status: "active" | "archived";
   createdAt: string;
   file: MaterialFile | null;
+  /** One YouTube video, as `https://www.youtube.com/watch?v=<id>` (D-101). */
+  videoUrl?: string | null;
 }
 
 /** Previews load by themselves up to this size; bigger files wait for a tap (decision 4). */
@@ -121,6 +123,8 @@ export interface MaterialFields {
   title: string;
   kind: string;
   description: string;
+  /** A link to one YouTube video, or empty for none (D-101). */
+  videoUrl?: string;
 }
 
 /** A new material with its file: both are saved, or neither. The fields go first so a missing title is refused before the bytes. */
@@ -130,6 +134,7 @@ export function uploadMaterial(viewer: Viewer, classId: string, fields: Material
   form.append("title", fields.title);
   form.append("kind", fields.kind);
   form.append("description", fields.description);
+  if (fields.videoUrl) form.append("videoUrl", fields.videoUrl);
   form.append("file", file, file.name);
   return sendForm<MaterialDto>("POST", `${materialsPath(classId)}/upload`, form, viewer, options);
 }

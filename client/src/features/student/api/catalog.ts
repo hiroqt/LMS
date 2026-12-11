@@ -161,6 +161,7 @@ export function toStudentCatalog(overview: Overview): StudentCatalog {
       createdAt: material.createdAt,
       file: material.file ?? null,
       ...(material.fileName && !material.file ? { fileName: material.fileName } : {}),
+      ...(material.videoUrl ? { videoUrl: material.videoUrl } : {}),
     })),
     questions: {},
     academicEvents: academicEvents as StudentCatalog["academicEvents"],

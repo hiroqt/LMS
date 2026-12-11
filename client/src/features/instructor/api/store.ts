@@ -101,6 +101,7 @@ export function toRoleStore(overview: Overview, people: People): RoleStore {
       fileType: item.fileType ?? undefined,
       fileSize: item.fileSize ?? undefined,
       file: item.file ?? null,
+      videoUrl: item.videoUrl ?? undefined,
       uploadedAt: item.createdAt,
       createdAt: item.createdAt,
       status: item.status,

@@ -1672,3 +1672,40 @@ of a loading skeleton that never ends, since there is no navigation to leave by.
 - `isMissing` (selectors) is the one rule: `needsWork` (not handed in, not excused, D-062) and
   past its due date. Tasks' Missing group uses it as well.
 - No journey changed.
+
+### D-101 · A material can carry a YouTube video that plays in the LMS
+`2026-12-07` · saheejuu2 (user request: "check if embedded external video links can be seen") · scope: student, instructor, shared, server · confidence: medium
+Before this, a material had no link field and every instructor text (descriptions, instructions,
+announcements) is plain text, so a pasted video address showed as words students could not open.
+The user chose YouTube only. D-097 to D-100 are held by `feat/student-assessment-focus`.
+- **What an instructor adds:** an optional "YouTube video link" on New material, beside the
+  optional file. A material can have a file, a video, both, or neither. "Video" joins the resource
+  types. On the material page the side column has a "YouTube video" card: Add video link, Change video link,
+  and Remove video (confirmed, like Remove file).
+- **Which links:** `youtube.com/watch?v=`, `youtu.be/`, `youtube.com/shorts/`, `/live/`, `/embed/`,
+  and `youtube-nocookie.com/embed/`, over `https` or `http`, with or without `www.` or `m.`. Anything
+  else, including a playlist with no video, is refused with "Paste a link to one YouTube video."
+  The server and the form use the same rule (`Content/YouTube.cs`, `shared/lib/youtube.ts`). The
+  server stores the canonical `https://www.youtube.com/watch?v=<id>`; a start time is dropped.
+- **How it plays:** the page builds the player from the 11-character video ID, never from what was
+  pasted, so a material can't frame any other page. It first shows a Play card that loads nothing
+  from YouTube (no thumbnail, no script); pressing Play loads `youtube-nocookie.com/embed/<id>`
+  with a title for screen readers. That keeps YouTube's player (about 1 MB) off Slow 3G, data
+  saver, and the budget until asked for. Offline, the card says the video needs a connection.
+  "Open on YouTube" (new tab, `noopener noreferrer`) stays beside it for a video whose owner
+  blocks embedding.
+- **Where it shows:** the student and instructor material pages (`MaterialLayout`'s `video`), above
+  the file. A material with a video and no file shows no "No file is attached" notice. The Materials
+  list says "YouTube video" where it would give a file's type.
+- **Not changed:** descriptions, instructions, and announcements stay plain text; addresses in them
+  are still not links.
+
+### D-102 · A student's material page has no Previous or Next
+`2026-12-07` · saheejuu2 (user request: "remove the previous and next button inside the material page") · scope: student · confidence: medium
+Amends D-067, which put the materials before and after this one, in module order, under the
+comments. The page now ends with the class comments; students reach another material through
+Back, which returns to the Materials tab or the module page it was opened from (D-077). The
+Instructor material page never had them. `materialSequence` and `MaterialLayout`'s `nav` slot went
+with them. **Journey changed:** `materials` "a material page previews the file and downloads it;
+each material opens from the list" opens each material from the list and checks that neither
+button is there.
