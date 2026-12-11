@@ -36,14 +36,37 @@ async function openMaterial(page: Page, title: string, classPage = CLASS) {
   await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
 }
 
+/**
+ * Saves and publishes the New material form, which returns to the class page, and waits for that
+ * page to load: WebKit reports a load cut off by the next page.goto as an uncaught page error (L-139).
+ */
+async function publishMaterial(page: Page) {
+  // Every request still open (the class page's code, its meetings). None open means nothing to cut off.
+  const open = new Set<unknown>();
+  const opened = (request: unknown) => void open.add(request);
+  const closed = (request: unknown) => void open.delete(request);
+  page.on("request", opened);
+  page.on("requestfinished", closed);
+  page.on("requestfailed", closed);
+  try {
+    await page.getByRole("button", { name: "Save and publish" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Material published" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Introduction to Programming" })).toBeVisible();
+    await expect.poll(() => open.size, { message: "requests still open on the class page" }).toBe(0);
+  } finally {
+    page.off("request", opened);
+    page.off("requestfinished", closed);
+    page.off("requestfailed", closed);
+  }
+}
+
 test.describe("Instructor · class material files", () => {
   test("a new material is published with its PDF, which previews and downloads @all", async ({ page }) => {
     await page.goto(`${CLASS}/materials/new`);
     await page.getByRole("textbox", { name: /Material title/ }).fill("Loops guide");
     await page.getByLabel("Attach file / document").setInputFiles(demoFile("programming-logic-and-pseudocode.pdf", "application/pdf", "loops-guide.pdf"));
     await expect(page.getByText("loops-guide.pdf (5 KB)")).toBeVisible();
-    await page.getByRole("button", { name: "Save and publish" }).click();
-    await expect(page.getByRole("status").filter({ hasText: "Material published" })).toBeVisible();
+    await publishMaterial(page);
 
     await openMaterial(page, "Loops guide");
     // The file is a card (D-079); it opens full screen with its pages, page number, and Download.
@@ -78,8 +101,7 @@ test.describe("Instructor · class material files", () => {
     await page.goto(`${CLASS}/materials/new`);
     await page.getByRole("textbox", { name: /Material title/ }).fill("Semantic HTML handout");
     await page.getByLabel("Attach file / document").setInputFiles(demoFile("semantic-html-reference.docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"));
-    await page.getByRole("button", { name: "Save and publish" }).click();
-    await expect(page.getByRole("status").filter({ hasText: "Material published" })).toBeVisible();
+    await publishMaterial(page);
 
     await openMaterial(page, "Semantic HTML handout");
     await expect(page.getByRole("button", { name: "Download semantic-html-reference.docx" })).toBeEnabled();
@@ -95,8 +117,7 @@ test.describe("Instructor · class material files", () => {
     await expect(page.getByText("PDF, Word, PowerPoint, Excel (new or 97–2003), JPEG, PNG, or text, up to 25 MB.")).toBeVisible();
     await page.getByRole("textbox", { name: /Material title/ }).fill("Lab notes");
     await page.getByLabel("Attach file / document").setInputFiles(doc("lab-notes.doc"));
-    await page.getByRole("button", { name: "Save and publish" }).click();
-    await expect(page.getByRole("status").filter({ hasText: "Material published" })).toBeVisible();
+    await publishMaterial(page);
 
     await openMaterial(page, "Lab notes");
     await expect(fileCard(page, "lab-notes.doc")).toContainText("No preview");
@@ -307,13 +328,7 @@ test.describe("YouTube video materials (D-101)", () => {
     await page.getByRole("button", { name: "Save and publish" }).click();
     await expect(page.getByText("Paste a link to one YouTube video.")).toBeVisible();
     await link.fill(`https://youtu.be/${VIDEO_ID}?t=42`);
-    // Publishing returns to the class page. Let it load before leaving: WebKit reports its lazy
-    // import, or its meetings request, cut off by page.goto as an uncaught page error.
-    const meetingsLoaded = page.waitForResponse((response) => new URL(response.url()).pathname === "/api/classes/biology/meetings");
-    await page.getByRole("button", { name: "Save and publish" }).click();
-    await expect(page.getByRole("status").filter({ hasText: "Material published" })).toBeVisible();
-    await expect(page.getByRole("heading", { level: 1, name: "Introduction to Programming" })).toBeVisible();
-    await meetingsLoaded;
+    await publishMaterial(page);
 
     await page.goto(STUDENT_MATERIALS);
     await page.getByRole("button", { name: /^Loops, explained/ }).click();

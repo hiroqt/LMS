@@ -1129,4 +1129,5 @@ A journey that calls `page.goto` while the app is still loading the page it just
 fails on iphone-webkit only: WebKit reports the aborted lazy import ("Importing a module script
 failed.") or fetch ("… due to access control checks.") as an uncaught page error, which the
 fixture fails on; Chromium stays quiet. After an action that navigates, wait for the new page
-(its heading, and a request it makes, with `waitForResponse`) before `page.goto`.
+before `page.goto`: its heading, then no request still open (`publishMaterial` in
+`materials.spec.ts`). Don't wait for one response: a page that reuses cached data never asks.
