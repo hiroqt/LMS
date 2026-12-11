@@ -1115,3 +1115,10 @@ Play was pressed for), and test it with `rerender`.
 `[A-Za-z0-9_-]{11}`, so both sides refuse those names. In .NET, `$` also matches before a final
 newline: `v=Ab3dEf6hIj0%0A` passed the server's check, not the client's. End a .NET pattern with
 `\z` when the whole value must match.
+
+### L-138 · A dialog held by a provider outlives the page that opened it
+`2026-12-11` · hiro (D-097) · scope: student, shared · confidence: high
+The exit dialog lives in `LeaveGuardProvider`, above the routes, so when a timer submitted the
+attempt while it was open it stayed over the result page. A provider's dialog must close when
+the page that asked goes away, and, opened from state with no `Dialog.Trigger`, it must put focus
+back itself (`onCloseAutoFocus`, L-015).
