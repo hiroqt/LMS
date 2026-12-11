@@ -11,7 +11,10 @@ import { youtubeEmbedUrl, youtubeId, youtubeWatchUrl } from "../../lib/youtube";
 export function VideoEmbed({ url, title }: { url: string; title: string }) {
   const id = youtubeId(url);
   const { online } = useNetworkStatus();
-  const [playing, setPlaying] = useState(false);
+  // The video Play was pressed for. A material page keeps this component when only the material
+  // changes (search, notifications), so another video starts as a Play card, not loading at once.
+  const [playingId, setPlayingId] = useState<string | null>(null);
+  const playing = id !== null && playingId === id;
   const player = useRef<HTMLIFrameElement>(null);
 
   useEffect(() => {
@@ -42,7 +45,7 @@ export function VideoEmbed({ url, title }: { url: string; title: string }) {
             disabled={!online}
             // Starts with the words it shows (L-105).
             aria-label={`Play video: ${title}`}
-            onClick={() => setPlaying(true)}
+            onClick={() => setPlayingId(id)}
             className="group flex size-full flex-col items-center justify-center gap-3 p-4 text-ink hover:bg-primary-50 focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-focus disabled:cursor-not-allowed disabled:hover:bg-surface"
           >
             <span aria-hidden className="grid size-14 place-items-center rounded-full bg-primary-700 text-white group-disabled:bg-muted">

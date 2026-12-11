@@ -37,6 +37,16 @@ describe("VideoEmbed (D-101)", () => {
     expect(container.querySelector("iframe")?.getAttribute("src")).toBe("https://www.youtube-nocookie.com/embed/Ab3dEf6hIj0?autoplay=1&rel=0");
   });
 
+  it("starts another video as a Play card when the page keeps this player", async () => {
+    // A material page reached from search keeps its components when only the ID in the URL changes.
+    const { container, rerender } = render(<VideoEmbed url={WATCH} title="Loops" />);
+    await userEvent.click(screen.getByRole("button", { name: "Play video: Loops" }));
+    expect(container.querySelector("iframe")).not.toBeNull();
+    rerender(<VideoEmbed url="https://youtu.be/Zz9yXw8vUt7" title="Recursion" />);
+    expect(container.querySelector("iframe")).toBeNull();
+    expect(screen.getByRole("button", { name: "Play video: Recursion" })).toBeVisible();
+  });
+
   it("shows nothing for a link that is not one YouTube video", () => {
     const { container } = render(<VideoEmbed url="https://example.com/watch?v=Ab3dEf6hIj0" title="Loops" />);
     expect(container).toBeEmptyDOMElement();
