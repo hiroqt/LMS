@@ -75,6 +75,7 @@
 | `src/shared/components/materials/MaterialLayout.tsx` | `MaterialLayout` |
 | `src/shared/components/materials/MaterialPreview.tsx` | `MaterialPreview`, `PreviewNotice` |
 | `src/shared/components/materials/PdfPages.tsx` | `PdfPages` |
+| `src/shared/components/materials/VideoEmbed.tsx` | `VideoEmbed` |
 | `src/shared/components/quiz/AnswerLabel.tsx` | `AnswerLabel` |
 | `src/shared/components/quiz/ChoiceAnswer.tsx` | `ChoiceAnswer` |
 | `src/shared/components/quiz/EnumerationAnswer.tsx` | `EnumerationAnswer` |
@@ -135,6 +136,7 @@
 | `src/features/instructor/components/QuestionSetEditor.tsx` | `QuestionSetEditor`, `QuestionSetView` |
 | `src/features/instructor/components/QuestionSetPicker.tsx` | `QuestionSetPicker` |
 | `src/features/instructor/components/QuestionSetUses.tsx` | `QuestionSetUses` |
+| `src/features/instructor/components/VideoLinkDialog.tsx` | `VideoLinkDialog` |
 | `src/features/instructor/components/YearFilter.tsx` | `YearFilter` |
 | `src/features/instructor/components/questionEditor/AddQuestionMenu.tsx` | `AddQuestionMenu` |
 | `src/features/instructor/components/questionEditor/ImportDialog.tsx` | `ImportDialog` |
@@ -224,6 +226,7 @@
 | `src/features/student/components/AssessmentRow.tsx` | `AssessmentRow` |
 | `src/features/student/components/ClassCard.tsx` | `ClassCard` |
 | `src/features/student/components/ClassList.tsx` | `ClassList` |
+| `src/features/student/components/LeaveGuardProvider.tsx` | `LeaveGuardProvider` |
 | `src/features/student/components/ListSearch.tsx` | `ListSearch` |
 | `src/features/student/components/MaterialFolders.tsx` | `FolderNameDialog`, `FolderView` |
 | `src/features/student/components/MaterialList.tsx` | `MaterialRows`, `ClassMaterials` |

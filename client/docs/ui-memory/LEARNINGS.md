@@ -1053,3 +1053,81 @@ the material and its `<Navigate>` fallback fires first. The `navigate(backPath)`
 never wins. The fallback went to the class's Modules list while Back pointed at the module the
 material was opened from. When a page can delete what it shows, its missing-item redirect must go
 where its Back goes.
+
+### L-130 · An attempt opened with the API's demo clock behind the browser's submits at once
+`2026-12-07` · saheejuu2 (D-097) · scope: student, tooling · confidence: high
+With the Demo API's `Lms__Demo__Now` pinned to October and the browser on the real date, starting
+a quiz sent it straight to the result: the attempt's deadline was already past, so the deadline
+timer submitted it. When checking the quiz by hand outside Playwright, start the API with
+`Lms__Demo__Now` set to the current time.
+
+### L-131 · A dialog's scroll lock shifted the page sideways
+`2026-12-07` · saheejuu2 (D-098) · scope: shared, layout · confidence: high
+Radix's scroll lock gives `<body>` a right margin the width of the scrollbar, but `<html>` already
+keeps that space (`scrollbar-gutter: stable`, `overflow-y: scroll`), so every dialog made the page
+15px narrower and centered or right-aligned content jumped. It showed most on the centered,
+capped quiz column (focus mode). `html body[data-scroll-locked] { margin-right: 0 !important }`
+in `tailwind.css` cancels it; the lock still blocks scrolling.
+
+### L-132 · Block an outside site in a spec by its host, not a word in the URL
+`2026-12-07` · saheejuu2 (D-101) · scope: testing · confidence: high
+`page.route(/youtube/)` to keep the video specs off YouTube also refused Vite's
+`/src/shared/lib/youtube.ts`, so every page that imported it failed to load with "Failed to fetch
+dynamically imported module". Under the dev server a module path is a URL too. Match
+`url.hostname` against the site's domains instead.
+
+### L-133 · An accessible name must hold the words a control shows, spaced
+`2026-12-07` · saheejuu2 (D-101) · scope: shared, accessibility · confidence: high
+The Play card's `aria-label` ("Play video: Loops") left out its visible line "Plays from YouTube",
+and axe failed it (label-content-name-mismatch); the line went. A flex link's `sr-only`
+" (opens in a new tab)" lost its leading space ("YouTube(opens"), because flex children are
+named without the space between them; spell such a name out in `aria-label`.
+
+### L-134 · A Content-Security-Policy must allow the YouTube player, and YouTube needs a referrer
+`2026-12-07` · saheejuu2 (D-101) · scope: shared, security · confidence: medium
+The client still sets no CSP (L-088). One added later must allow
+`frame-src https://www.youtube-nocookie.com` beside `blob:`, or material videos go blank. The
+player refuses to play without the page's origin (its error 153), so the frame keeps
+`referrerPolicy="strict-origin-when-cross-origin"`; a `no-referrer` policy on the page breaks it.
+
+### L-135 · A busy machine fails specs that pass, and a running API blocks `dotnet run`
+`2026-12-07` · saheejuu2 (found while adding D-101 and D-102) · scope: testing, server · confidence: high
+With a dev API and Vite already running, Playwright's default workers (even `--workers=2`) timed
+out in `materials`, `student-flow`, and `submodules` specs that all pass with `--workers=1`; an
+earlier note here blamed main for three of them, wrongly. Rerun a surprising failure alone before
+calling it a regression. The server's `Make_preview_runs_once_at_a_time…` did fail on Windows, even
+alone (one more stored file than expected after a replace): a file open for reading could not be
+deleted. #117 fixed it (`FileStore` opens files with `FileShare.Delete`). An API started with `dotnet run` locks
+`bin/Debug`, so Playwright's own `dotnet run` and `dotnet ef` fail to build; use
+`dotnet ef … --configuration Release`, or stop it first.
+
+### L-136 · A route that only changes its `:id` keeps the page's state
+`2026-12-11` · hiro (D-101) · scope: shared, student, instructor · confidence: high
+React Router keeps the element of `student/materials/:materialId` when only the ID changes, so a
+material opened from search or a notification reuses the page and every component in it. After
+Play on one video, the next material's player loaded and autoplayed at once. State that belongs to
+one record must reset when the record changes: tie it to the record (`VideoEmbed` keeps the ID
+Play was pressed for), and test it with `rerender`.
+
+### L-137 · An 11-character check doesn't make a YouTube video ID
+`2026-12-11` · hiro (D-101) · scope: shared, server · confidence: high
+`embed/videoseries` (a playlist) and `embed/live_stream` (a channel's live stream) match
+`[A-Za-z0-9_-]{11}`, so both sides refuse those names. In .NET, `$` also matches before a final
+newline: `v=Ab3dEf6hIj0%0A` passed the server's check, not the client's. End a .NET pattern with
+`\z` when the whole value must match.
+
+### L-138 · A dialog held by a provider outlives the page that opened it
+`2026-12-11` · hiro (D-097) · scope: student, shared · confidence: high
+The exit dialog lives in `LeaveGuardProvider`, above the routes, so when a timer submitted the
+attempt while it was open it stayed over the result page. A provider's dialog must close when
+the page that asked goes away, and, opened from state with no `Dialog.Trigger`, it must put focus
+back itself (`onCloseAutoFocus`, L-015).
+
+### L-139 · WebKit turns a load cut off by `page.goto` into a page error
+`2026-12-11` · hiro (D-101) · scope: testing · confidence: high
+A journey that calls `page.goto` while the app is still loading the page it just navigated to
+fails on iphone-webkit only: WebKit reports the aborted lazy import ("Importing a module script
+failed.") or fetch ("… due to access control checks.") as an uncaught page error, which the
+fixture fails on; Chromium stays quiet. After an action that navigates, wait for the new page
+before `page.goto`: its heading, then no request still open (`publishMaterial` in
+`materials.spec.ts`). Don't wait for one response: a page that reuses cached data never asks.

@@ -208,15 +208,15 @@ comes from.
 | POST | `/api/classes/{classId}/modules` | `{ title, parentModuleId?, sortOrder? }`. Two levels at most; `sortOrder` defaults to the next number |
 | PATCH | `/api/classes/{classId}/modules/{id}` | `{ title?, sortOrder? }` |
 | GET | `/api/classes/{classId}/materials?moduleId=&page=&pageSize=` | Paged `{ items, page, pageSize, total }` |
-| POST | `/api/classes/{classId}/materials` | `{ moduleId, title, kind, description?, fileName?, fileType?, fileSize? }`. `kind` is one of the six types on the Instructor form. No file: `fileName` and the rest are text only, as before uploads. To send the file, use `…/materials/upload` |
-| POST | `/api/classes/{classId}/materials/upload` | Multipart: `moduleId`, `title`, `kind`, `description?`, then `file`. The material and its file are saved together or not at all ([material files](#class-material-files-d-067)). 201 with the material |
+| POST | `/api/classes/{classId}/materials` | `{ moduleId, title, kind, description?, videoUrl?, fileName?, fileType?, fileSize? }`. `kind` is one of the seven types on the Instructor form. `videoUrl` is a link to one YouTube video, stored as `https://www.youtube.com/watch?v=<id>` (D-101); any other link is a 400 on `videoUrl`. No file: `fileName` and the rest are text only, as before uploads. To send the file, use `…/materials/upload` |
+| POST | `/api/classes/{classId}/materials/upload` | Multipart: `moduleId`, `title`, `kind`, `description?`, `videoUrl?`, then `file`. The material and its file are saved together or not at all ([material files](#class-material-files-d-067)). 201 with the material |
 | PUT | `/api/classes/{classId}/materials/{id}/file` | Multipart `file`: adds a file to the material or replaces its file. 409 when another change to its file got there first |
 | DELETE | `/api/classes/{classId}/materials/{id}/file` | Takes the file off; the material stays |
 | GET | `/api/classes/{classId}/materials/{id}/file` | The file, as a download. Instructor of the class, or a student on its class list while the material is active; anyone else 404 |
 | GET | `/api/classes/{classId}/materials/{id}/preview` | The PDF copy of a Word, PowerPoint or Excel file, when `file.preview` is `ready`; 404 otherwise |
 | POST | `/api/classes/{classId}/materials/{id}/file/preview` | **Make preview** (D-078): makes the missing PDF copy of an Office file, as an upload does, and returns the material (`file.preview` `ready` or `failed`). 409 when the file needs none, already has one, is being made by another request, the server has no converter, or the file was replaced meanwhile |
 | GET | `/api/materials/previews` | `{ enabled }`: whether this server can make previews, so the Instructor page offers Make preview only then |
-| PATCH | `/api/classes/{classId}/materials/{id}` | `{ title?, kind?, description?, status?, moduleId? }`, where status is `active` or `archived`; `moduleId` moves it to another module or submodule of the same class |
+| PATCH | `/api/classes/{classId}/materials/{id}` | `{ title?, kind?, description?, videoUrl?, status?, moduleId? }`, where `videoUrl` sets the YouTube video and an empty one removes it (D-101), status is `active` or `archived`; `moduleId` moves it to another module or submodule of the same class |
 | DELETE | `/api/classes/{classId}/materials/{id}` | 204. Its file and preview are deleted too. 409 when a change to its file got there first |
 | GET | `/api/classes/{classId}/announcements?page=&pageSize=` | Newest first, paged; `postedBy` is the instructor's ISMS id |
 | POST | `/api/classes/{classId}/announcements` | `{ title (≤120), message (≤1,200) }` |
@@ -466,6 +466,14 @@ brew install --cask libreoffice     # macOS; on Ubuntu: apt-get install libreoff
 In production, run LibreOffice inside the API's container with no outside network. Demo mode
 seeds every material with a file from `src/Lms.Api/Demo/files` (made by `tools/demo-files`),
 including Office files with ready-made previews, so previews work there without LibreOffice.
+
+### Class material videos (D-101)
+
+A material may also carry one YouTube video in `materials.video_url`, with or without a file.
+`YouTube.Canonical` accepts `watch?v=`, `youtu.be/`, `shorts/`, `live/`, `embed/` and
+`youtube-nocookie.com/embed/` links and stores `https://www.youtube.com/watch?v=<id>`; the
+client's `shared/lib/youtube.ts` applies the same rule. The API never fetches anything from
+YouTube: the student's browser loads the player, and only after they press Play.
 
 ## Late penalties, a student's own dates, rubrics (D-062)
 

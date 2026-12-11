@@ -34,6 +34,9 @@ const byDue = (a: Assessment, b: Assessment) => due(a) - due(b);
  */
 export const needsWork = (item: Pick<Assessment, "id" | "excused">, completed: string[]) => !completed.includes(item.id) && !item.excused;
 
+/** Missing: still to do and past its due date. The one rule for Tasks' Missing and the Missing badge. */
+export const isMissing = (item: Assessment, completed: string[], now: number) => needsWork(item, completed) && due(item) < now;
+
 /** Up to three unfinished items with a future due date, soonest first. */
 export function dueSoon(assessments: Assessment[], completed: string[], now: number, limit = 3): Assessment[] {
   return assessments.filter((item) => needsWork(item, completed) && due(item) >= now).sort(byDue).slice(0, limit);
@@ -58,7 +61,7 @@ export function taskGroups(assessments: Assessment[], completed: string[], now: 
   return [
     { status: "Due soon", description: "Work with a future due date", items: assessments.filter((item) => open(item) && due(item) >= now) },
     { status: "Due this week", description: "Unfinished work due before the week ends", items: dueThisWeek(assessments, completed, now) },
-    { status: "Missing", description: "Work past its due date that has not been submitted", items: assessments.filter((item) => open(item) && due(item) < now) },
+    { status: "Missing", description: "Work past its due date that has not been submitted", items: assessments.filter((item) => isMissing(item, completed, now)) },
     { status: "Done", description: "Work you have submitted: assessments, activities, and assignments", items: assessments.filter((item) => completed.includes(item.id)) },
   ].map((group) => ({ ...group, items: [...group.items].sort(byDue) })) as TaskGroup[];
 }
@@ -156,11 +159,6 @@ export function materialsByModule(catalog: Pick<StudentCatalog, "modules" | "mat
   const placed = new Set(groups.flatMap((group) => [...group.materials, ...group.submodules.flatMap((sub) => sub.materials)]).map((item) => item.id));
   const other = mine.filter((item) => !placed.has(item.id));
   return other.length ? [...groups, { id: "other", title: "Other materials", materials: other, submodules: [] }] : groups;
-}
-
-/** The class's materials in reading order: module by module, each module's own before its submodules'. */
-export function materialSequence(catalog: Pick<StudentCatalog, "modules" | "materials">, courseId: string): Material[] {
-  return materialsByModule(catalog, courseId).flatMap((group) => [...group.materials, ...group.submodules.flatMap((sub) => sub.materials)]);
 }
 
 /** Newest first; equal dates keep their order. */

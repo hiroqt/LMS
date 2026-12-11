@@ -84,7 +84,7 @@ flowchart TD
     C2 --> C3
     C3 --> MATERIALS[A module's materials, on its page]
     MATERIALS -->|Add material| E4((E))
-    MATERIALS -->|Open a material| MATPAGE[Material page: the students' preview, Download, Replace or Remove the file, Archive, Delete]
+    MATERIALS -->|Open a material| MATPAGE[Material page: the students' preview, Download, Replace or Remove the file, Add, Change, or Remove the YouTube video, Archive, Delete]
     MATERIALS -->|Student-facing result| STUDENTMAT[Material is shared through the connected Student workspace]
 
     E1 --> E2
@@ -92,7 +92,7 @@ flowchart TD
     E4 --> E2
     E2 --> E5((E))
     E5 --> CONTENT{Choose a content category}
-    CONTENT -->|Material| MATFORM[New material page: module, starting on the one it was added from; title, resource type, optional description; a file, uploaded with progress]
+    CONTENT -->|Material| MATFORM[New material page: module, starting on the one it was added from; title, resource type, optional description; an optional YouTube video link; an optional file, uploaded with progress]
     MATFORM -->|Save and share| MATSAVED[Add material to this class]
     MATSAVED --> C4((C))
     CONTENT -->|Assignment| ACTFORM[Assignment builder: optional preset; Details tab: module, title, short description, instructions, points]

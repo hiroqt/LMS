@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calendarEntries, courseModules, courseTopic, dueSoon, dueThisWeek, assessmentGrade, greeting, inMonth, materialSequence, materialsByModule, monthGrid, needsWork, newestFirst, scoreAttempt, searchWorkspace, taskGroups, weekBounds } from "./selectors";
+import { calendarEntries, courseModules, courseTopic, dueSoon, dueThisWeek, assessmentGrade, greeting, inMonth, isMissing, materialsByModule, monthGrid, needsWork, newestFirst, scoreAttempt, searchWorkspace, taskGroups, weekBounds } from "./selectors";
 import type { Assessment, Material } from "./types";
 
 const NOW = new Date("2026-10-23T09:00:00").getTime(); // Friday
@@ -34,6 +34,15 @@ describe("student selectors", () => {
   it("groups tasks exactly like the classic Tasks page", () => {
     const groups = Object.fromEntries(taskGroups(all, ["mon"], NOW).map((g) => [g.status, g.items.map((a) => a.id)]));
     expect(groups).toEqual({ "Due soon": ["sat", "nov"], "Due this week": ["sat"], Missing: ["past"], Done: ["mon"] });
+  });
+
+  it("calls work missing only when it is past due, not handed in, and not excused (D-100)", () => {
+    const past = all[0]!;
+    expect(isMissing(past, [], NOW)).toBe(true);
+    expect(isMissing(past, ["past"], NOW)).toBe(false);
+    expect(isMissing({ ...past, excused: true }, [], NOW)).toBe(false);
+    expect(isMissing(all[1]!, [], NOW)).toBe(false);
+    expect(isMissing({ ...past, dueAt: "" }, [], NOW)).toBe(false);
   });
 
   it("never lists excused work as due, due this week, or missing; work handed in before stays done (D-062)", () => {
@@ -118,8 +127,7 @@ describe("materials by module (D-067)", () => {
     ]);
   });
 
-  it("reads module by module for previous and next, and sorts newest first", () => {
-    expect(materialSequence(catalog, "c").map((item) => item.id)).toEqual(["m3", "m4", "m1", "m2", "m5"]);
+  it("sorts newest first", () => {
     expect(newestFirst(catalog.materials.filter((item) => item.courseId === "c")).map((item) => item.id)).toEqual(["m2", "m5", "m1", "m4", "m3"]);
   });
 });

@@ -1,4 +1,4 @@
-import { ArrowRight, Check, ChevronLeft, ChevronRight, Clock3, SpellCheck } from "lucide-react";
+import { ArrowRight, Check, ChevronLeft, ChevronRight, Clock3, LogOut, Send, SpellCheck } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Navigate, useNavigate, useParams } from "react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -7,7 +7,6 @@ import { formatCountdown, pad2 } from "../../../shared/lib/format";
 import { Button } from "../../../shared/ui/Button";
 import { Dialog, DialogClose, DialogContent } from "../../../shared/ui/Dialog";
 import { describeApiError, isApiError } from "../../../shared/api/http";
-import { BackLink } from "../../../shared/components/BackLink";
 import { fromAnswer, isAnswered, SPELLING_RULES, takesShortcuts, toAnswerInput, usesSpelling } from "../../../shared/components/quiz/answers";
 import { QuestionAnswer } from "../../../shared/components/quiz/QuestionAnswer";
 import { QuestionPrompt } from "../../../shared/components/quiz/QuestionPrompt";
@@ -19,9 +18,20 @@ import { failureMessage, saveAnswers, startAttempt, studentKeys, studentQueryOpt
 import { SaveStatusNote } from "../components/SaveStatusNote";
 import { questionSeconds } from "../hooks/quizSession";
 import { useAutosave } from "../hooks/useAutosave";
+import { useLeaveGuard } from "../hooks/useLeaveGuard";
+import { useLeaveGuardedNavigate } from "../hooks/useLeaveGuardedNavigate";
+import type { LeavePrompt } from "../leaveGuard";
 import { useQuizSession } from "../hooks/useQuizSession";
 import { useRefreshStudent, useStudentCatalog, useStudentViewer } from "../hooks/useStudentCatalog";
 import { studentPaths } from "../paths";
+
+/** The exit dialog: short, since the student is mid-attempt (D-097). */
+const LEAVE_PROMPT: LeavePrompt = {
+  title: "Exit this assessment?",
+  description: "Your answers are saved. You can continue later.",
+  stay: "Keep working",
+  leave: "Exit now",
+};
 
 /** Announces only milestones, not every second, so screen readers are not flooded (plan §7). */
 function timerAnnouncement(seconds: number) {
@@ -109,6 +119,11 @@ function Quiz({ assessmentId, attempt }: { assessmentId: string; attempt: Attemp
   const sectionTitle = section?.title?.trim();
   const sectionDirections = section?.directions?.trim();
 
+  // Leaving before submitting asks first: Exit assessment, the shell's links, Log out, and
+  // (in the browser's own words) reloading or closing the tab.
+  const guardedNavigate = useLeaveGuardedNavigate();
+  useLeaveGuard(LEAVE_PROMPT);
+
   // Typed answers save when the question changes: Previous, Next, the list, or a timer.
   useEffect(() => {
     void autosaver.flush();
@@ -161,7 +176,7 @@ function Quiz({ assessmentId, attempt }: { assessmentId: string; attempt: Attemp
   // Keyboard shortcuts: 1–9 pick a choice (plan §7). Ignored while typing, in a list, or in the dialog.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (confirming || event.altKey || event.ctrlKey || event.metaKey || (event.target as HTMLElement).closest("input, textarea, select")) return;
+      if (confirming || event.altKey || event.ctrlKey || event.metaKey || (event.target as HTMLElement).closest("input, textarea, select, [role='dialog']")) return;
       if (!question || !takesShortcuts(question)) return;
       const option = question.options[Number.parseInt(event.key, 10) - 1];
       if (option) changeRef.current(question, { ...valuesRef.current[question.id], optionId: option.id }, "choice");
@@ -184,7 +199,8 @@ function Quiz({ assessmentId, attempt }: { assessmentId: string; attempt: Attemp
       onContextMenu={(event) => event.preventDefault()}
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <BackLink label="Exit assessment" onBack={() => navigate(studentPaths.assessment(assessment.id))} />
+        {/* A full button, not a back link: in focus mode it is the page's one way out (D-098). */}
+        <Button variant="secondary" size="lg" onClick={() => guardedNavigate(studentPaths.assessment(assessment.id))}><LogOut aria-hidden className="size-5" />Exit assessment</Button>
         <SaveStatusNote status={status} announcement={saveAnnouncement} />
       </div>
 
@@ -199,9 +215,9 @@ function Quiz({ assessmentId, attempt }: { assessmentId: string; attempt: Attemp
           </header>
           <p aria-live="polite" className="sr-only">{announcement}</p>
 
-          {/* Timer and progress stick under the top bar for the whole question column,
-              so the countdown stays visible while scrolling long questions on phones. */}
-          <div className="sticky top-[calc(4rem+env(safe-area-inset-top))] z-20 -mx-1 flex flex-col gap-2 rounded-card border border-line bg-surface px-4 py-3 font-sans">
+          {/* Timer and progress stick to the top of the screen for the whole question column (the
+              quiz has no top bar, D-098), so the countdown stays visible on long questions. */}
+          <div className="sticky top-[calc(0.5rem+env(safe-area-inset-top))] z-20 -mx-1 flex flex-col gap-2 rounded-card border border-line bg-surface px-4 py-3 font-sans">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <span className="text-body">Question <strong className="font-semibold">{pad2(index + 1)}</strong> of {pad2(questions.length)} <span className="text-muted">· {answered} answered</span></span>
               <span className={cn("flex items-center gap-2 rounded-control px-2.5 py-1", seconds <= 15 ? "bg-danger-soft text-danger" : "bg-canvas text-ink")}>
@@ -240,7 +256,7 @@ function Quiz({ assessmentId, attempt }: { assessmentId: string; attempt: Attemp
           </div>
         </div>
 
-        <aside aria-labelledby="question-list" className="flex flex-col gap-3 lg:sticky lg:top-24 lg:self-start">
+        <aside aria-labelledby="question-list" className="flex flex-col gap-3 lg:sticky lg:top-8 lg:self-start">
           <div className="rounded-card border border-line bg-surface p-4">
             <h2 id="question-list" className="m-0 mb-3 font-sans text-card-title font-semibold">Your questions <span className="font-normal text-muted">· {questions.length} total</span></h2>
             <ol className="m-0 grid list-none grid-cols-5 gap-2 p-0">
@@ -267,7 +283,8 @@ function Quiz({ assessmentId, attempt }: { assessmentId: string; attempt: Attemp
             </ol>
             <p className="m-0 mt-3 text-body text-muted">Each question has its own timer.</p>
           </div>
-          <Button variant="ghost" onClick={() => setConfirming(true)}>Submit assessment</Button>
+          {/* Large like Exit assessment; outlined, not filled, so it never reads as Next (plan §5). */}
+          <Button variant="secondary" size="lg" block onClick={() => setConfirming(true)}><Send aria-hidden className="size-5" />Submit assessment</Button>
         </aside>
       </div>
 

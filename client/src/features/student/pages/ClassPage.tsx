@@ -7,7 +7,7 @@ import { formatDue } from "../../../shared/lib/format";
 import { Button } from "../../../shared/ui/Button";
 import { Card } from "../../../shared/ui/Card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../../../shared/ui/Tabs";
-import { assessmentGrade, courseModules, dueSoon } from "../api/selectors";
+import { assessmentGrade, courseModules, dueSoon, isMissing } from "../api/selectors";
 import type { Course, StudentCatalog } from "../api/types";
 import { AssessmentRow } from "../components/AssessmentRow";
 import { ListSearch } from "../components/ListSearch";
@@ -98,7 +98,7 @@ function Stream({ course, catalog, completed, now, onTab }: { course: Course; ca
 const WORK_FILTERS = ["All work", "Quiz", "Long Quiz", "Exam", "Materials"] as const;
 type WorkFilter = (typeof WORK_FILTERS)[number];
 
-function Classwork({ course, catalog, completed, courseIndex }: { course: Course; catalog: StudentCatalog; completed: string[]; courseIndex: number }) {
+function Classwork({ course, catalog, completed, now, courseIndex }: { course: Course; catalog: StudentCatalog; completed: string[]; now: number; courseIndex: number }) {
   const navigate = useNavigate();
   const [filter, setFilter] = useState<WorkFilter>("All work");
   const [query, setQuery] = useState("");
@@ -127,7 +127,7 @@ function Classwork({ course, catalog, completed, courseIndex }: { course: Course
           {shownWork.length ? (
             <ul className="m-0 flex list-none flex-col gap-3 p-0">
               {shownWork.map((item) => (
-                <li key={item.id}><AssessmentRow item={item} courseIndex={courseIndex} completed={completed.includes(item.id)} score={assessmentGrade(catalog, item)} onOpen={() => navigate(studentPaths.assessment(item.id))} /></li>
+                <li key={item.id}><AssessmentRow item={item} courseIndex={courseIndex} completed={completed.includes(item.id)} missing={isMissing(item, completed, now)} score={assessmentGrade(catalog, item)} onOpen={() => navigate(studentPaths.assessment(item.id))} /></li>
               ))}
             </ul>
           ) : (
@@ -310,7 +310,7 @@ export default function ClassPage() {
           ))}
         </TabsList>
         <TabsContent value="Stream"><Stream course={course} catalog={catalog} completed={completed} now={now} onTab={setTab} /></TabsContent>
-        <TabsContent value="Classwork"><Classwork course={course} catalog={catalog} completed={completed} courseIndex={index} /></TabsContent>
+        <TabsContent value="Classwork"><Classwork course={course} catalog={catalog} completed={completed} now={now} courseIndex={index} /></TabsContent>
         <TabsContent value="Modules"><Modules course={course} catalog={catalog} courseIndex={index} /></TabsContent>
         <TabsContent value="Materials"><ClassMaterials course={course} catalog={catalog} /></TabsContent>
         <TabsContent value="People"><People course={course} catalog={catalog} /></TabsContent>

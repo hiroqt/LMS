@@ -60,7 +60,7 @@ public sealed class MaterialFileTests : IDisposable
     }
 
     /// <summary>The fields first, then the file, as the Instructor form sends them.</summary>
-    private static MultipartFormDataContent Form(long moduleId, byte[]? bytes, string name, string title = "Week 1 slides", string kind = "Lecture Slides", string? description = null)
+    private static MultipartFormDataContent Form(long moduleId, byte[]? bytes, string name, string title = "Week 1 slides", string kind = "Lecture Slides", string? description = null, string? videoUrl = null)
     {
         var form = new MultipartFormDataContent
         {
@@ -69,6 +69,7 @@ public sealed class MaterialFileTests : IDisposable
             { new StringContent(kind), "kind" },
         };
         if (description is not null) form.Add(new StringContent(description), "description");
+        if (videoUrl is not null) form.Add(new StringContent(videoUrl), "videoUrl");
         if (bytes is not null)
         {
             var file = new ByteArrayContent(bytes);
@@ -95,6 +96,18 @@ public sealed class MaterialFileTests : IDisposable
         ? Directory.GetFiles(_factory.FilesRoot, "*", SearchOption.AllDirectories).Count(f => Path.GetFileName(Path.GetDirectoryName(f)) != "tmp") : 0;
 
     private int PendingFileCount() => Directory.Exists(Path.Combine(_factory.FilesRoot, "tmp")) ? Directory.GetFiles(Path.Combine(_factory.FilesRoot, "tmp")).Length : 0;
+
+    [Fact]
+    public async Task A_material_can_carry_a_file_and_a_YouTube_video_together()
+    {
+        var module = await SeedAsync();
+        using var form = Form(module, TestFiles.Pdf(), "loops.pdf", "Loops", videoUrl: "https://www.youtube.com/live/Ab3dEf6hIj0?si=x");
+        var response = await Instructor.PostAsync($"{Base}/upload", form);
+        await Expect(response, HttpStatusCode.Created);
+        var dto = await Json(response);
+        Assert.Equal("https://www.youtube.com/watch?v=Ab3dEf6hIj0", dto.GetProperty("videoUrl").GetString());
+        Assert.Equal("loops.pdf", dto.GetProperty("file").GetProperty("name").GetString());
+    }
 
     [Fact]
     public async Task An_instructor_adds_a_material_with_its_file_and_downloads_the_same_bytes()
@@ -184,6 +197,7 @@ public sealed class MaterialFileTests : IDisposable
         Assert.Contains("Choose one of", await Refused(Form(module, TestFiles.Pdf(), "guide.pdf", kind: "Poster"), HttpStatusCode.BadRequest));
         Assert.Contains("Choose a module", await Refused(Form(module + 50, TestFiles.Pdf(), "guide.pdf"), HttpStatusCode.BadRequest));
         Assert.Contains("at most 10000", await Refused(Form(module, TestFiles.Pdf(), "guide.pdf", description: new string('a', 70_000)), HttpStatusCode.BadRequest));
+        Assert.Contains(YouTube.Refusal, await Refused(Form(module, TestFiles.Pdf(), "guide.pdf", videoUrl: "https://vimeo.com/1"), HttpStatusCode.BadRequest));
         Assert.Contains("Choose a file", await Refused(Form(module, null, ""), HttpStatusCode.UnprocessableEntity));
         Assert.Contains("Choose a file", await Expect(await Instructor.PostAsJsonAsync($"{Base}/upload", new { moduleId = module, title = "Guide", kind = "Reading" }), HttpStatusCode.UnprocessableEntity));
         Assert.Contains("empty", await Refused(Form(module, [], "guide.pdf"), HttpStatusCode.UnprocessableEntity));
