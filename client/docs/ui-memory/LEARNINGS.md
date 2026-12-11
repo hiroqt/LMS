@@ -1122,3 +1122,11 @@ The exit dialog lives in `LeaveGuardProvider`, above the routes, so when a timer
 attempt while it was open it stayed over the result page. A provider's dialog must close when
 the page that asked goes away, and, opened from state with no `Dialog.Trigger`, it must put focus
 back itself (`onCloseAutoFocus`, L-015).
+
+### L-139 · WebKit turns a load cut off by `page.goto` into a page error
+`2026-12-11` · hiro (D-101) · scope: testing · confidence: high
+A journey that calls `page.goto` while the app is still loading the page it just navigated to
+fails on iphone-webkit only: WebKit reports the aborted lazy import ("Importing a module script
+failed.") or fetch ("… due to access control checks.") as an uncaught page error, which the
+fixture fails on; Chromium stays quiet. After an action that navigates, wait for the new page
+(its heading, and a request it makes, with `waitForResponse`) before `page.goto`.
