@@ -13,8 +13,12 @@ public static partial class YouTube
 
     public const string Refusal = "Paste a link to one YouTube video.";
 
-    [GeneratedRegex("^[A-Za-z0-9_-]{11}$")]
+    // \z, not $: in .NET, $ also matches before a final newline.
+    [GeneratedRegex(@"^[A-Za-z0-9_-]{11}\z")]
     private static partial Regex VideoId();
+
+    /// <summary>A playlist's and a channel live stream's embed names, 11 characters like an ID.</summary>
+    private static readonly string[] NotVideos = ["videoseries", "live_stream"];
 
     /// <summary>
     /// The 11-character video ID of a link to one YouTube video, or null. Takes <c>watch?v=</c>,
@@ -42,7 +46,7 @@ public static partial class YouTube
             "youtube-nocookie.com" or "www.youtube-nocookie.com" => segments is ["embed", var value] ? value : null,
             _ => null,
         };
-        return id is not null && VideoId().IsMatch(id) ? id : null;
+        return id is not null && VideoId().IsMatch(id) && !NotVideos.Contains(id) ? id : null;
     }
 
     /// <summary>The stored form of a link: <c>https://www.youtube.com/watch?v=&lt;id&gt;</c>, or null when it isn't one.</summary>

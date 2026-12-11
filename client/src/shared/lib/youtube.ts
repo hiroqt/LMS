@@ -10,6 +10,9 @@ export const YOUTUBE_REFUSAL = "Paste a link to one YouTube video.";
 
 const VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;
 
+/** A playlist's and a channel live stream's embed names, 11 characters like an ID. */
+const NOT_VIDEOS = ["videoseries", "live_stream"];
+
 /**
  * The 11-character video ID of a link to one YouTube video, or null. Takes `watch?v=`,
  * `youtu.be/`, `shorts/`, `live/`, `embed/`, and `youtube-nocookie.com/embed/`, over http or https,
@@ -37,7 +40,7 @@ export function youtubeId(link: string | null | undefined): string | null {
   } else if (host === "youtube-nocookie.com" || host === "www.youtube-nocookie.com") {
     if (segments.length === 2 && segments[0] === "embed") id = segments[1];
   }
-  return id && VIDEO_ID.test(id) ? id : null;
+  return id && VIDEO_ID.test(id) && !NOT_VIDEOS.includes(id) ? id : null;
 }
 
 /** The page on YouTube, for "Open on YouTube". */

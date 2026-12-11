@@ -39,6 +39,12 @@ public sealed class YouTubeTests
     [InlineData("https://www.youtube.com/watch?v=Ab3dEf6hIj0x")]
     [InlineData("https://www.youtube.com/watch?v=Ab3dEf6h%22j0")]
     [InlineData("https://www.youtube.com/@channel")]
+    // A playlist and a channel's live stream, though each name is 11 characters like an ID.
+    [InlineData("https://www.youtube.com/embed/videoseries?list=PL123")]
+    [InlineData("https://www.youtube-nocookie.com/embed/videoseries?list=PL123")]
+    [InlineData("https://www.youtube.com/embed/live_stream?channel=UC123")]
+    // An ID followed by a newline: the ID must end the value.
+    [InlineData("https://www.youtube.com/watch?v=Ab3dEf6hIj0%0A")]
     [InlineData("https://youtu.be/Ab3dEf6hIj0/extra")]
     [InlineData("https://www.youtube.com:8443/watch?v=Ab3dEf6hIj0")]
     [InlineData("https://user@www.youtube.com/watch?v=Ab3dEf6hIj0")]

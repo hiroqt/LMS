@@ -36,6 +36,11 @@ describe("youtubeId", () => {
     "https://www.youtube.com/watch?v=Ab3dEf6hIj0x",
     "https://www.youtube.com/watch?v=Ab3dEf6h%22j0",
     "https://www.youtube.com/@channel",
+    // A playlist and a channel's live stream, though each name is 11 characters like an ID.
+    "https://www.youtube.com/embed/videoseries?list=PL123",
+    "https://www.youtube-nocookie.com/embed/videoseries?list=PL123",
+    "https://www.youtube.com/embed/live_stream?channel=UC123",
+    "https://www.youtube.com/watch?v=Ab3dEf6hIj0%0A",
     "https://youtu.be/Ab3dEf6hIj0/extra",
     "https://www.youtube.com:8443/watch?v=Ab3dEf6hIj0",
     "https://user@www.youtube.com/watch?v=Ab3dEf6hIj0",
