@@ -1100,3 +1100,18 @@ alone (one more stored file than expected after a replace): a file open for read
 deleted. #117 fixed it (`FileStore` opens files with `FileShare.Delete`). An API started with `dotnet run` locks
 `bin/Debug`, so Playwright's own `dotnet run` and `dotnet ef` fail to build; use
 `dotnet ef … --configuration Release`, or stop it first.
+
+### L-136 · A route that only changes its `:id` keeps the page's state
+`2026-12-11` · hiro (D-101) · scope: shared, student, instructor · confidence: high
+React Router keeps the element of `student/materials/:materialId` when only the ID changes, so a
+material opened from search or a notification reuses the page and every component in it. After
+Play on one video, the next material's player loaded and autoplayed at once. State that belongs to
+one record must reset when the record changes: tie it to the record (`VideoEmbed` keeps the ID
+Play was pressed for), and test it with `rerender`.
+
+### L-137 · An 11-character check doesn't make a YouTube video ID
+`2026-12-11` · hiro (D-101) · scope: shared, server · confidence: high
+`embed/videoseries` (a playlist) and `embed/live_stream` (a channel's live stream) match
+`[A-Za-z0-9_-]{11}`, so both sides refuse those names. In .NET, `$` also matches before a final
+newline: `v=Ab3dEf6hIj0%0A` passed the server's check, not the client's. End a .NET pattern with
+`\z` when the whole value must match.
