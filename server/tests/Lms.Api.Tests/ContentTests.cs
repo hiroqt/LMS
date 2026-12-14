@@ -61,7 +61,9 @@ public sealed class ContentTests : IDisposable
         var anonymous = _factory.CreateClient();
         foreach (var path in new[] { "/api/me/classes", "/api/classes/class-a/modules", "/api/classes/class-a/materials", "/api/classes/class-a/announcements" })
             Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.GetAsync(path)).StatusCode);
-        Assert.Equal(HttpStatusCode.Unauthorized, (await As(Teacher, "admin").GetAsync("/api/classes/class-a/modules")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await As(Teacher, "guardian").GetAsync("/api/classes/class-a/modules")).StatusCode);
+        // An admin is a real role, but the class pages are not theirs.
+        Assert.Equal(HttpStatusCode.Forbidden, (await As(Teacher, CurrentUser.Admin).GetAsync("/api/classes/class-a/modules")).StatusCode);
     }
 
     [Fact]
@@ -349,7 +351,7 @@ public sealed class ContentTests : IDisposable
     }
 
     [Fact]
-    public async Task The_sync_gives_each_class_a_starter_module_and_default_weights_once()
+    public async Task The_sync_gives_each_class_default_weights_once_and_no_module()
     {
         _factory.Isms.Responder = StubIsmsHandler.Routes(new()
         {
@@ -363,9 +365,43 @@ public sealed class ContentTests : IDisposable
         _factory.Time.Now += TimeSpan.FromHours(1);
         await Sync();
 
-        var modules = await _factory.WithDbAsync(db => db.Modules.ToListAsync());
-        Assert.Equal([IsmsReferenceSync.StarterModuleTitle], modules.Select(m => m.Title).ToArray());
+        // A class has no module until its instructor makes one: students never see an empty placeholder.
+        Assert.Equal(0, await _factory.WithDbAsync(db => db.Modules.CountAsync()));
         var weights = await _factory.WithDbAsync(db => db.GradebookSettings.SingleAsync());
         Assert.Equal((40, 60, 60), (weights.ActivityWeight, weights.ExamWeight, weights.PassingScore));
+    }
+
+    [Fact]
+    public async Task The_sync_removes_only_the_starter_modules_no_instructor_has_used()
+    {
+        _factory.Isms.Responder = StubIsmsHandler.Routes(new()
+        {
+            ["/v1/school-years"] = _ => StubIsmsHandler.Page(new { id = 2026, name = "2026-2027", status = "1", isCurrent = true }),
+            ["/v1/semesters"] = _ => StubIsmsHandler.Page(new { id = 1, name = "1st Semester", status = "1", isCurrent = true }),
+            ["/v1/schedules"] = _ => StubIsmsHandler.Page(Schedule("SCH-1", 101, "EMP-7", Meeting("MW", "08:00", "09:30")), Schedule("SCH-1", 102, "EMP-7", Meeting("F", "13:00", "14:00"))),
+            ["/v1/schedules/SCH-1/students"] = _ => StubIsmsHandler.Page(IsmsFixtures.Student("S-1")),
+        });
+        Task Sync() => _factory.WithServiceAsync<IsmsReferenceSync, SyncResult>(s => s.SyncAsync(CancellationToken.None));
+        await Sync();
+        var classIds = await _factory.WithDbAsync(db => db.IsmsClasses.OrderBy(c => c.SubjectId).Select(c => c.Id).ToListAsync());
+        string empty = classIds[0], used = classIds[1];
+
+        // What earlier syncs left: a starter in each class (created by the system). One instructor
+        // then put a material in theirs, and made a module of their own with the same title.
+        await _factory.WithDbAsync(async db =>
+        {
+            var unused = new Module { ClassId = empty, Title = IsmsReferenceSync.StarterModuleTitle, SortOrder = 1 };
+            var filled = new Module { ClassId = used, Title = IsmsReferenceSync.StarterModuleTitle, SortOrder = 1 };
+            db.Modules.AddRange(unused, filled);
+            await db.SaveChangesAsync();
+            db.Materials.Add(new Material { ClassId = used, ModuleId = filled.Id, Title = "Week 1 slides", Kind = "Lecture Slides", CreatedBy = "EMP-7" });
+            db.Modules.Add(new Module { ClassId = empty, Title = IsmsReferenceSync.StarterModuleTitle, SortOrder = 2, CreatedBy = "EMP-7" });
+            return await db.SaveChangesAsync();
+        });
+
+        await Sync();
+
+        var left = await _factory.WithDbAsync(db => db.Modules.OrderBy(m => m.Id).Select(m => new { m.ClassId, m.CreatedBy }).ToListAsync());
+        Assert.Equal([(used, LmsDbContext.SystemActor), (empty, "EMP-7")], left.Select(m => (m.ClassId, m.CreatedBy)).ToArray());
     }
 }

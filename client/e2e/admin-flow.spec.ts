@@ -1,232 +1,257 @@
 import { expectNoAxeViolations, expectReadableText } from "./a11y";
 import { expect, test, type Page } from "./fixtures";
 
-// The Admin journeys of docs/ADMIN_USER_FLOW.md. Written against the classic Admin UI
-// before its rebuild (D-037), so the rebuild could prove it kept every journey; the
-// only change since is that confirmations moved from window.confirm to a dialog (D-038).
-// Admin data is browser-local: each test starts from the fictional seed.
-// Names are matched case-insensitively because the rebuild uses sentence case.
+// The Admin journeys of docs/ADMIN_USER_FLOW.md, rewritten with D-105: Admin reads the LMS API
+// (school records from ISMS, activity from the LMS database) and no longer keeps records in the
+// browser, so the old journeys that created and edited browser-local people, subjects, classrooms,
+// enrollments and terms are gone with the data they edited. The suite runs against the Demo-mode
+// API, where the school is the built-in practice school: 12 students, 4 instructors, 4 classes.
 
 const nav = (page: Page) => page.getByRole("navigation", { name: "admin navigation" });
 
-/** Opens a page from the sidebar, expanding its category first when the shell has one. */
-async function openPage(page: Page, item: RegExp, category?: string) {
-  const link = nav(page).getByRole("button", { name: item });
-  if (category && !(await link.isVisible())) await nav(page).getByRole("button", { name: category, exact: true }).click();
-  await link.click();
+/** Opens a page from the sidebar. */
+async function openPage(page: Page, item: RegExp) {
+  await nav(page).getByRole("button", { name: item }).click();
   await expect(page.getByRole("heading", { level: 1, name: item })).toBeVisible();
 }
 
 async function openAdmin(page: Page) {
   await page.goto("/admin");
-  await expect(page.getByRole("heading", { level: 1, name: /Good morning, Taylor/ })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Good morning, Admin" })).toBeVisible();
 }
 
 test.describe("Admin", () => {
-  test("OVERVIEW: totals open the matching directory with its filter", async ({ page }) => {
+  test("OVERVIEW: the four totals are the API's and open their directories", async ({ page }) => {
     await openAdmin(page);
+    // No invented person: the demo has no accounts, so the profile says so.
+    await expect(page.getByRole("banner")).toContainText("Demo admin");
+    // The whole school is not known without the ISMS gateway, and the page says that.
+    await expect(page.getByRole("note").filter({ hasText: "not connected to the ISMS gateway" })).toBeVisible();
+
     // D-069: the name starts with what the cell shows ("12 Total students. View students").
-    await page.getByRole("button", { name: /^\d+ Total Students\b/i }).click();
-    await expect(page.getByRole("heading", { level: 1, name: /^user management$/i })).toBeVisible();
-    await expect(page.getByRole("combobox", { name: /^role\b/i })).toHaveValue("student");
-    await expect(page.getByRole("row", { name: /taylor morgan/i })).toHaveCount(0);
+    await page.getByRole("button", { name: /^12 Total students\b/ }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "User management" })).toBeVisible();
+    await expect(page.getByRole("tab", { name: "Students" })).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByText("Showing 1–12 of 12")).toBeVisible();
+
+    await page.goBack();
+    await page.getByRole("button", { name: /^4 Total faculty\b/ }).click();
+    await expect(page.getByRole("tab", { name: "Staff" })).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByRole("row", { name: /Angela Reyes/ })).toContainText("Teaching this term");
+
+    await page.goBack();
+    await page.getByRole("button", { name: /^4 Active courses\b/ }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Course management" })).toBeVisible();
+
+    await page.goBack();
+    await page.getByRole("button", { name: /^\d+ Active users\b/ }).click();
+    await expect(page.getByRole("tab", { name: "Signed in to the LMS" })).toHaveAttribute("aria-selected", "true");
   });
 
-  test("USERS: validate, add, find, and deactivate a person; the audit log records it", async ({ page }) => {
+  test("OVERVIEW: activity, learning analytics and integration status are shown, with no sample data", async ({ page }) => {
     await openAdmin(page);
-    await page.getByRole("button", { name: /add person/i }).click();
-    await page.getByLabel(/^full name/i).fill("Jordan Rivera");
-    await page.getByLabel(/^email address/i).fill("taylor.morgan@tmcc.edu");
-    await page.getByRole("button", { name: /^save record$/i }).click();
-    await expect(page.getByText("That email address is already registered.")).toBeVisible();
-
-    await page.getByLabel(/^email address/i).fill("jordan.rivera@tmcc.edu");
-    await page.getByLabel(/^user role/i).selectOption("instructor");
-    await page.getByRole("button", { name: /^save record$/i }).click();
-
-    await page.getByRole("textbox", { name: "Search users" }).fill("jordan");
-    const row = page.getByRole("row", { name: /jordan rivera/i });
-    await expect(row).toContainText(/instructor/i);
-    await row.getByRole("button", { name: /^deactivate/i }).click();
-    await expect(row).toContainText(/inactive/i);
-
-    await openPage(page, /^audit logs$/i, "Oversight");
-    await page.getByLabel(/^category/i).selectOption("users");
-    await expect(page.getByRole("row", { name: /created.*user/i }).first()).toBeVisible();
-    await expect(page.getByRole("row", { name: /deactivated/i }).first()).toBeVisible();
-    const download = page.waitForEvent("download");
-    await page.getByRole("button", { name: /export audit csv/i }).click();
-    expect((await download).suggestedFilename()).toBe("audit-logs.csv");
-  });
-
-  test("SUBJECTS: a duplicate code is refused; an unused subject can be deleted", async ({ page }) => {
-    await openAdmin(page);
-    await openPage(page, /^course management$/i, "Courses");
-    await expect(page.getByRole("tab", { name: "Subjects" })).toHaveAttribute("aria-selected", "true");
-    await page.getByRole("button", { name: /add subject/i }).click();
-    await page.getByLabel(/^subject code/i).fill("IT101");
-    await page.getByLabel(/^subject title/i).fill("Duplicate");
-    await page.getByRole("button", { name: /^save record$/i }).click();
-    await expect(page.getByText("That subject code already exists in catalog.")).toBeVisible();
-
-    await page.getByLabel(/^subject code/i).fill("CS201");
-    await page.getByLabel(/^subject title/i).fill("Data Structures");
-    await page.getByRole("button", { name: /^save record$/i }).click();
-    const row = page.getByRole("row", { name: /CS201/ });
-    await expect(row).toContainText("Data Structures");
-
-    // Reopening the form starts empty, with no leftover error.
-    await page.getByRole("button", { name: /add subject/i }).click();
-    await expect(page.getByLabel(/^subject code/i)).toHaveValue("");
-    await expect(page.getByText("That subject code already exists in catalog.")).toHaveCount(0);
-    await page.keyboard.press("Escape");
-    await expect(page.getByRole("dialog")).toHaveCount(0);
-
-    // Destructive actions confirm in a dialog that names the item (C-013, D-038).
-    await row.getByRole("button", { name: /^delete/i }).click();
-    await page.getByRole("dialog", { name: "Delete CS201?" }).getByRole("button", { name: "Delete subject" }).click();
-    await expect(page.getByRole("row", { name: /CS201/ })).toHaveCount(0);
-  });
-
-  test("CLASSROOMS and ENROLLMENTS: add a classroom, enroll a student once, then remove them", async ({ page }) => {
-    await openAdmin(page);
-    await openPage(page, /^course management$/i, "Courses");
-    await page.getByRole("tab", { name: "Classrooms" }).click();
-    await page.getByRole("button", { name: /add classroom/i }).click();
-    await page.getByRole("combobox", { name: /^subject\b/i }).selectOption({ index: 1 });
-    await page.getByLabel(/^section name/i).fill("BSIT 1-Z");
-    await expect(page.getByLabel(/^enrollment code/i)).not.toHaveValue("");
-    await page.getByRole("button", { name: /^save record$/i }).click();
-    await expect(page.getByRole("row", { name: /BSIT 1-Z/ })).toContainText(/active/i);
-    await page.getByRole("button", { name: /add classroom/i }).click();
-    await expect(page.getByLabel(/^section name/i)).toHaveValue("");
-    await page.keyboard.press("Escape");
-    await expect(page.getByRole("dialog")).toHaveCount(0);
-
-    await openPage(page, /^enrollments$/i, "Courses");
-    for (const attempt of ["first", "duplicate"]) {
-      await page.getByRole("button", { name: /add enrollment/i }).click();
-      await page.getByLabel(/^target classroom/i).selectOption({ label: await optionLabel(page, /BSIT 1-Z/) });
-      await page.getByLabel(/^student/i).selectOption({ index: 1 });
-      await page.getByRole("button", { name: /^save record$/i }).click();
-      if (attempt === "duplicate") await expect(page.getByText("Student is already enrolled in this classroom.")).toBeVisible();
+    for (const title of ["Course activity", "Student activity", "System activity", "Learning analytics", "Integration status", "Recent activity"]) {
+      await expect(page.getByRole("heading", { level: 2, name: new RegExp(`^${title}`) })).toBeVisible();
     }
+    // Nothing has been handed in or recorded in the practice school: the panels say so, with no bars.
+    const students = page.getByRole("region", { name: /^Student activity/ });
+    await expect(students).toContainText("No work was handed in during the last 7 days.");
+    await expect(page.getByText(/sample/i)).toHaveCount(0);
+
+    await page.getByLabel("Activity period").selectOption("30");
+    await expect(students).toContainText("No work was handed in during the last 30 days.");
+
+    const learning = page.getByRole("list", { name: "Learning figures" });
+    await expect(learning).toContainText("Handed in");
+    await expect(learning).toContainText(/0 of \d+ expected/);
+
+    const integrations = page.getByRole("region", { name: /^Integration status/ });
+    await expect(integrations.getByRole("listitem").filter({ hasText: "LMS database" })).toContainText("Working");
+    await expect(integrations.getByRole("listitem").filter({ hasText: "ISMS API" })).toContainText("Off");
+  });
+
+  test("USERS: people are found by search and filtered by status, and cannot be changed here", async ({ page }) => {
+    await openAdmin(page);
+    await openPage(page, /^User management$/);
+    await page.getByRole("textbox", { name: "Search students" }).fill("bautista");
+    await expect(page.getByRole("row", { name: /Bautista, Ava/ })).toBeVisible();
+    await expect(page.getByText("Showing 1–1 of 1")).toBeVisible();
+
+    await page.getByLabel("Status in ISMS").selectOption("inactive");
+    await expect(page.getByText("No one matches this search.")).toBeVisible();
+    // Pagination stays in view for an empty result.
+    await expect(page.getByRole("navigation", { name: "Students pages" })).toContainText("No records");
+    await page.getByRole("button", { name: "Clear filters" }).click();
+    await expect(page.getByText("Showing 1–12 of 12")).toBeVisible();
+
+    // ISMS owns people: there is nothing to add, edit or deactivate.
+    await expect(page.getByRole("button", { name: /add|edit|deactivate|delete/i })).toHaveCount(0);
+
+    await page.getByRole("tab", { name: "Signed in to the LMS" }).click();
+    await expect(page).toHaveURL(/\/admin\/users\?type=signed-in$/);
+    await expect(page.getByText("No one has signed in to the LMS yet.")).toBeVisible();
+  });
+
+  test("COURSES: classes show what they hold and their class list; subjects are listed", async ({ page }) => {
+    await openAdmin(page);
+    await openPage(page, /^Course management$/);
+    await expect(page.getByText("Showing 1–4 of 4")).toBeVisible();
+    await page.getByRole("textbox", { name: "Search classes" }).fill("IT204");
+    const row = page.getByRole("row", { name: /IT204 Database Management Systems/ });
+    await expect(row).toContainText("Daniel Cruz");
+    await expect(row).toContainText("This term");
+    await expect(page.getByText("Showing 1–1 of 1")).toBeVisible();
+
+    await row.getByRole("button", { name: /^Class list of IT204/ }).click();
+    const dialog = page.getByRole("dialog", { name: /^Class list: IT204/ });
+    await expect(dialog.getByRole("listitem")).toHaveCount(12);
+    await expect(dialog.getByRole("listitem").first()).toContainText("Enrolled");
+    await expectNoAxeViolations(page);
     await page.keyboard.press("Escape");
-    await page.getByRole("textbox", { name: "Search enrollments" }).fill("BSIT 1-Z");
-    const row = page.getByRole("row", { name: /BSIT 1-Z/ });
-    await expect(row).toHaveCount(1);
-    await row.getByRole("button", { name: /^remove/i }).click();
-    await expect(row).toContainText(/inactive/i);
+
+    await page.getByRole("tab", { name: "Subjects" }).click();
+    await expect(page).toHaveURL(/\/admin\/courses\?tab=subjects$/);
+    await expect(page.getByRole("row", { name: /IT101/ })).toContainText("Introduction to Programming");
+    await expect(page.getByRole("button", { name: /add|edit|delete/i })).toHaveCount(0);
   });
 
-  test("TERMS: dates are validated, a new term becomes current, the old one is archived", async ({ page }) => {
+  test("ROLES: the three enforced roles, each with its ISMS account type; nothing to tick", async ({ page }) => {
     await openAdmin(page);
-    await openPage(page, /^academic term/i, "Academic Terms");
-    await page.getByLabel(/^term name/i).fill("Spring 2027");
-    await page.getByLabel(/^start date/i).fill("2027-05-01");
-    await page.getByLabel(/^end date/i).fill("2027-01-15");
-    await page.getByRole("button", { name: /^add term$/i }).click();
-    await expect(page.getByText("The end date must be after the start date.")).toBeVisible();
-
-    await page.getByLabel(/^start date/i).fill("2027-01-10");
-    await page.getByLabel(/^end date/i).fill("2027-05-20");
-    await page.getByRole("button", { name: /^add term$/i }).click();
-    await expect(page.getByText("Academic term added as planned.")).toBeVisible();
-    const spring = page.getByRole("row", { name: /spring 2027/i });
-    await expect(spring).toContainText(/planned/i);
-
-    await spring.getByRole("button", { name: /^make current/i }).click();
-    await expect(page.getByText("Spring 2027 is now the default for new classrooms.")).toBeVisible();
-    await expect(spring).toContainText(/current/i);
-    await page.getByRole("row", { name: /fall 2026/i }).getByRole("button", { name: /^archive/i }).click();
-    await expect(page.getByRole("row", { name: /fall 2026/i })).toContainText(/archived/i);
+    await openPage(page, /^Role management$/);
+    const roles = page.getByRole("list", { name: "Roles" });
+    await expect(roles.getByRole("heading", { level: 2 })).toHaveText(["Admin", "Instructor", "Student"]);
+    await expect(roles.getByRole("region", { name: "Admin" })).toContainText("Type 1");
+    await expect(roles.getByRole("region", { name: "Student" })).toContainText("Type 33");
+    await expect(roles.getByRole("region", { name: "Instructor" })).toContainText("Open the admin workspace");
+    await expect(page.getByRole("checkbox")).toHaveCount(0);
   });
 
-  test("ROLES: the demo permission matrix saves and survives a reload", async ({ page }) => {
+  test("TERMS: the current term and the school years and semesters, read-only", async ({ page }) => {
     await openAdmin(page);
-    await openPage(page, /^role management$/i, "People & Access");
-    await page.getByRole("group", { name: "Select a role" }).getByRole("button", { name: /^instructor$/i }).click();
-    const box = page.getByRole("checkbox", { name: "instructor export Reports" });
-    const before = await box.isChecked();
-    await box.setChecked(!before);
-    await page.getByRole("button", { name: /^save permission matrix$/i }).click();
-    await expect(page.getByText(/Demo permission matrix saved/)).toBeVisible();
-
-    await openAdmin(page);
-    await openPage(page, /^role management$/i, "People & Access");
-    await page.getByRole("group", { name: "Select a role" }).getByRole("button", { name: /^instructor$/i }).click();
-    await expect(page.getByRole("checkbox", { name: "instructor export Reports" })).toBeChecked({ checked: !before });
+    await openPage(page, /^Academic terms$/);
+    await expect(page.getByRole("region", { name: "Current term" })).toContainText("2026-2027 · 1st Semester");
+    await expect(page.getByRole("region", { name: "School years", exact: true }).getByRole("row", { name: /2026-2027/ })).toContainText("Current");
+    await expect(page.getByRole("region", { name: "Semesters", exact: true }).getByRole("row", { name: /1st Semester/ })).toContainText("4");
+    await expect(page.getByRole("button", { name: /add|edit|archive|set as current/i })).toHaveCount(0);
   });
 
-  test("SETTINGS: save defaults, back up, download, and reset the demo after confirming", async ({ page }) => {
+  test("SETTINGS: a bad value is refused; a saved notice survives a reload, is audited, and shows on sign-in", async ({ page }) => {
     await openAdmin(page);
-    await page.getByRole("button", { name: "Settings", exact: true }).click();
-    await page.getByLabel(/^institution name/i).fill("TMCC Test Campus");
-    await page.getByRole("button", { name: /^save configuration$/i }).click();
-    await expect(page.getByText("System configuration saved in this browser.")).toBeVisible();
+    await openPage(page, /^System configuration$/);
+    const save = page.getByRole("button", { name: "Save changes" });
+    await expect(save).toBeDisabled();
 
-    await page.getByRole("button", { name: /^create backup$/i }).click();
-    await expect(page.getByText("Backup saved in this browser. Download it to keep a separate copy.")).toBeVisible();
+    await page.getByLabel("School name").fill("Practice College");
+    await page.getByLabel("Support email").fill("not-an-email");
+    await save.click();
+    await expect(page.getByText("Enter an email address like help@school.edu, or leave it empty.")).toBeVisible();
+
+    await page.getByLabel("Support email").fill("help@example.test");
+    await page.getByLabel("Sign-in notice").fill("The LMS is down for maintenance on Saturday morning.");
+    await save.click();
+    await expect(page.getByText("System configuration saved", { exact: true })).toBeVisible();
+    await expect(save).toBeDisabled();
+
+    await page.reload();
+    await expect(page.getByLabel("School name")).toHaveValue("Practice College");
+    // The server's own settings are shown, not edited.
+    await expect(page.getByRole("region", { name: "Server settings" })).toContainText("Time zone");
+
+    await openPage(page, /^Audit logs$/);
+    await page.getByLabel("Category").selectOption("system");
+    // The row names what changed, never the values. A demo identity has no name on record, so its id is shown.
+    const change = page.getByRole("row", { name: /System configuration/ }).first();
+    await expect(change).toContainText("demo-admin");
+    await expect(change).toContainText("Changed school name, support email, sign-in notice");
+    await expect(change).not.toContainText("maintenance");
+
+    await page.getByRole("button", { name: "Log out" }).click();
+    await expect(page).toHaveURL(/\/login$/);
+    await expect(page.getByRole("note")).toHaveText("The LMS is down for maintenance on Saturday morning.");
+    await expect(page.getByRole("link", { name: "help@example.test" })).toBeVisible();
+  });
+
+  test("REPORTS: each report downloads a CSV the API wrote, and the download is audited", async ({ page }) => {
+    await openAdmin(page);
+    await openPage(page, /^System reports$/);
+    for (const [name, key] of [["Class activity", "classes"], ["Learning summary", "learning"], ["LMS accounts", "accounts"], ["Audit log", "audit"]] as const) {
+      const download = page.waitForEvent("download");
+      await page.getByRole("button", { name: `Download ${name} as CSV` }).click();
+      expect((await download).suggestedFilename()).toMatch(new RegExp(`^lms-${key}-\\d{4}-\\d{2}-\\d{2}\\.csv$`));
+    }
+    await openPage(page, /^Audit logs$/);
+    await page.getByLabel("Category").selectOption("reports");
+    await expect(page.getByRole("row", { name: /Class activity/ }).first()).toBeVisible();
+    await expect(page.getByText("Showing 1–4 of 4")).toBeVisible();
+  });
+
+  test("AUDIT: filters sit above the table, pagination always shows, and the log exports", async ({ page }) => {
+    await openAdmin(page);
+    await openPage(page, /^Audit logs$/);
+    await expect(page.getByText("Nothing has been recorded yet.")).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Audit log pages" })).toContainText("No records");
+    await expect(page.getByRole("button", { name: "Page 1" })).toHaveAttribute("aria-current", "page");
+
     const download = page.waitForEvent("download");
-    await page.getByRole("button", { name: /^download json$/i }).click();
-    expect((await download).suggestedFilename()).toMatch(/^tmcc-lms-backup-.+\.json$/);
+    await page.getByRole("button", { name: "Export audit CSV" }).click();
+    expect((await download).suggestedFilename()).toMatch(/^lms-audit-.*\.csv$/);
+    // The export is itself recorded.
+    await expect(page.getByRole("row", { name: /Audit log/ }).first()).toBeVisible();
 
-    await page.getByRole("button", { name: /^reset demo data$/i }).click();
-    await page.getByRole("dialog", { name: "Reset demo data?" }).getByRole("button", { name: /^reset demo data$/i }).click();
-    await expect(page.getByText(/^Demo data reset\. A backup from/)).toBeVisible();
-    // What was stored, not what the form still shows: reload and look again.
-    await openAdmin(page);
-    await page.getByRole("button", { name: "Settings", exact: true }).click();
-    await expect(page.getByLabel(/^institution name/i)).not.toHaveValue("TMCC Test Campus");
+    await page.getByLabel("Role").selectOption("student");
+    await expect(page.getByText("No events match these filters.")).toBeVisible();
+    await page.getByRole("button", { name: "Clear filters" }).click();
+    await expect(page.getByText("Showing 1–1 of 1")).toBeVisible();
   });
 
-  test("REPORTS: each report downloads a CSV", async ({ page }) => {
+  test("SEARCH: words typed in the top bar are searched in the directory by the API", async ({ page }) => {
     await openAdmin(page);
-    await openPage(page, /^system reports$/i, "Oversight");
-    const card = page.getByRole("article").filter({ has: page.getByRole("heading", { name: "Export users" }) });
-    const download = page.waitForEvent("download");
-    await card.getByRole("button", { name: /download csv/i }).click();
-    expect((await download).suggestedFilename()).toBe("users.csv");
+    await page.getByRole("textbox", { name: "Search admin workspace" }).fill("reyes");
+    await page.getByRole("button", { name: /^Staff matching/ }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "User management" })).toBeVisible();
+    await expect(page.getByRole("textbox", { name: "Search staff" })).toHaveValue("reyes");
+    await expect(page.getByRole("row", { name: /Angela Reyes/ })).toBeVisible();
+    await expect(page.getByText("Showing 1–1 of 1")).toBeVisible();
   });
 
-  test("SEARCH: a person found in the top bar opens User Management", async ({ page }) => {
-    await openAdmin(page);
-    await page.getByRole("textbox", { name: "Search admin workspace" }).fill("Taylor");
-    await page.getByRole("button", { name: /taylor morgan/i }).first().click();
-    await expect(page.getByRole("heading", { level: 1, name: /^user management$/i })).toBeVisible();
-  });
-
-  test("MOBILE: the menu reaches Audit Logs on a phone @mobile", async ({ page }) => {
+  test("MOBILE: the menu reaches Audit logs on a phone @mobile", async ({ page }) => {
     await page.goto("/admin");
     await page.getByRole("button", { name: "Open menu" }).click();
-    await openPage(page, /^audit logs$/i, "Oversight");
+    await openPage(page, /^Audit logs$/);
   });
 });
 
-/** The full label of the first option matching `pattern` in the target-classroom list. */
-async function optionLabel(page: Page, pattern: RegExp): Promise<string> {
-  const select = page.getByLabel(/^target classroom/i);
-  await expect(select).toBeVisible();
-  const labels = await select.locator("option").allTextContents();
-  const match = labels.find((label) => pattern.test(label));
-  if (!match) throw new Error(`No classroom option matches ${pattern}`);
-  return match;
-}
+test.describe("Admin signs in like every workspace (D-105)", () => {
+  test.use({ signedIn: false });
 
-// Added with the rebuild (D-038): the same bar as the rebuilt Student and Instructor screens.
-const ADMIN_PAGES = ["/admin", "/admin/users", "/admin/courses", "/admin/courses?tab=classrooms", "/admin/enrollments", "/admin/roles", "/admin/audit", "/admin/reports", "/admin/terms", "/admin/settings"];
+  test("/admin asks for sign-in, and the demo admin account opens it", async ({ page }) => {
+    await page.goto("/admin/audit");
+    await expect(page).toHaveURL(/\/login$/);
+    await page.getByRole("button", { name: "Demo accounts" }).click();
+    await page.getByRole("menuitem", { name: /Admin/ }).click();
+    await page.getByRole("button", { name: "Sign in to portal" }).click();
+    await expect(page).toHaveURL(/\/admin\/audit$/);
+    await expect(page.getByRole("heading", { level: 1, name: "Audit logs" })).toBeVisible();
+  });
+});
+
+const ADMIN_PAGES = ["/admin", "/admin/users", "/admin/users?type=staff", "/admin/users?type=signed-in", "/admin/courses", "/admin/courses?tab=subjects", "/admin/roles", "/admin/audit", "/admin/reports", "/admin/terms", "/admin/settings"];
+
+/** A page is ready when its heading is up and nothing is still loading. */
+async function settled(page: Page) {
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: /^Loading|^Checking/ })).toHaveCount(0);
+  await expect(page.getByRole("cell", { name: /^Loading/ })).toHaveCount(0);
+}
 
 test("every Admin page: zero axe violations and text of at least 14px @all", async ({ page }) => {
   test.slow(); // many page loads, each with a full axe scan (L-030)
   for (const path of ADMIN_PAGES) {
     await page.goto(path);
-    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await settled(page);
     await expectNoAxeViolations(page);
     await expectReadableText(page);
   }
-  await page.goto("/admin/users?create=1");
-  await expect(page.getByRole("dialog", { name: "Create new person" })).toBeVisible();
-  await expectNoAxeViolations(page);
 });
 
 test("no Admin page scrolls sideways at 320px @mobile", async ({ page }) => {
@@ -234,7 +259,7 @@ test("no Admin page scrolls sideways at 320px @mobile", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   for (const path of ADMIN_PAGES) {
     await page.goto(path);
-    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await settled(page);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow, path).toBeLessThanOrEqual(1);
   }

@@ -20,7 +20,7 @@ public static class AnswerKeyEndpoints
 {
     public static IEndpointRouteBuilder MapAnswerKeyEndpoints(this IEndpointRouteBuilder app)
     {
-        app.MapGroup("/api/questionnaires").RequireDemoUser().MapPut("/{id:long}/answer-key", async Task<IResult> (long id, AnswerKeyInput input, HttpContext http, LmsDbContext db, TimeProvider time, CancellationToken ct) =>
+        app.MapGroup("/api/questionnaires").RequireUser().MapPut("/{id:long}/answer-key", async Task<IResult> (long id, AnswerKeyInput input, HttpContext http, LmsDbContext db, TimeProvider time, CancellationToken ct) =>
         {
             var user = http.CurrentUser();
             var (set, denied) = await QuestionnaireEndpoints.OwnedAsync(db, id, user, ct);

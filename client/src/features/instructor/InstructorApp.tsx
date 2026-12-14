@@ -142,7 +142,7 @@ function useNavigationGuard() {
   return { guard, dialog };
 }
 
-function Workspace({ onNavigateRole, guard, leaveDialog }: RoleAppProps & { guard: NavigationGuard; leaveDialog: ReactNode }) {
+function Workspace({ guard, leaveDialog }: RoleAppProps & { guard: NavigationGuard; leaveDialog: ReactNode }) {
   const navigate = guard.navigate;
   // Through the unsaved-changes check, then the session ends in every tab and IdleSignOut opens /login (D-078, D-080).
   const handleLogout = () => navigate(() => endSession("manual"));
@@ -292,7 +292,7 @@ function Workspace({ onNavigateRole, guard, leaveDialog }: RoleAppProps & { guar
           <Route path="instructor/classes/:classId/rubrics/:rubricId" element={<RubricPage />} />
           <Route path="instructor/classes/:classId/meetings/:meetingId" element={<MeetingDetailsRoute />} />
           {/* /instructor, ?role=instructor, #/instructor, /instructor.html … land on Overview. */}
-          <Route path="*" element={<OverviewPage onNavigateRole={onNavigateRole} />} />
+          <Route path="*" element={<OverviewPage />} />
         </Routes>
       </Suspense>
       </NavigationGuardContext.Provider>

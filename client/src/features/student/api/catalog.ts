@@ -1,4 +1,3 @@
-import { academicEvents, courses as demoCourses, featuredAnnouncements } from "../../../data.js";
 import { isGraded, isHandedIn, meetingLabel, type Coursework, type Overview, type Submission } from "../../../shared/api/overview";
 import { FILE_TYPE_KEYS } from "../../../shared/api/assignments";
 import type { HandInSettings } from "../../../shared/lib/assignmentRules";
@@ -6,14 +5,6 @@ import type { ActivitySubmission, Assessment, AttemptSummary, Course, ExamGrade,
 
 /** Shown under the student's name; ISMS does not send a program yet. */
 export const STUDENT_SUBTITLE = "Student";
-
-type DemoCourse = (typeof demoCourses)[number];
-
-/**
- * Room, next meeting, symbol and blurb for the fictional demo classes, which
- * ISMS does not provide. Real ISMS classes fall back to their meetings.
- */
-const demoExtras = new Map<string, DemoCourse>(demoCourses.map((course) => [course.id, course]));
 
 /** A draft is not handed in, and neither is a version the student took back (D-058). */
 const handedIn = (submission: Submission) => isHandedIn(submission.status);
@@ -60,25 +51,26 @@ export function ownHandIn(settings: HandInSettings, turnIn: Coursework["turnIn"]
 const shortDate =(iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 
 /**
- * Builds the Student workspace from the LMS API overview (D-032). The school
- * calendar and featured news are school-wide and still come from data.js.
+ * Builds the Student workspace from the LMS API overview (D-032). Every class fact comes from
+ * ISMS through the LMS API; nothing is filled in from local demo data (D-104).
  */
 export function toStudentCatalog(overview: Overview): StudentCatalog {
   const courses: Course[] = overview.classes.map((room) => {
-    const extra = demoExtras.get(room.id);
     const meeting = room.meetings[0];
     return {
       id: room.id,
       code: room.subjectCode ?? undefined,
       name: room.subjectName,
-      subject: extra?.subject ?? room.subjectName,
+      subject: room.subjectName,
       section: room.sectionName ?? "",
-      room: extra?.room ?? (meeting ? `Room ${meeting.roomId}` : "To be announced"),
-      teacher: extra?.teacher ?? room.instructorName,
+      // A TBA meeting has room 0 (no room yet).
+      room: meeting?.roomId ? `Room ${meeting.roomId}` : "To be announced",
+      teacher: room.instructorName,
       count: room.studentCount,
-      next: extra?.next ?? (meetingLabel(room.meetings) || "Schedule to be announced"),
-      symbol: extra?.symbol ?? (room.subjectCode ?? room.subjectName).slice(0, 2),
-      about: extra?.about ?? "",
+      term: room.termName ?? "",
+      next: meetingLabel(room.meetings) || "Schedule to be announced",
+      symbol: (room.subjectCode ?? room.subjectName).slice(0, 2),
+      about: "",
     };
   });
   const teacherOf = (classId: string) => courses.find((course) => course.id === classId)?.teacher ?? "Instructor";
@@ -163,8 +155,6 @@ export function toStudentCatalog(overview: Overview): StudentCatalog {
       ...(material.fileName && !material.file ? { fileName: material.fileName } : {}),
     })),
     questions: {},
-    academicEvents: academicEvents as StudentCatalog["academicEvents"],
-    featured: featuredAnnouncements as StudentCatalog["featured"],
     classmates: [...new Map(overview.students.map((item) => [item.studentId, item])).values()].map((item) => ({
       id: item.studentId,
       name: `${item.firstName} ${item.lastName}`.trim(),

@@ -53,10 +53,13 @@ test.describe("Signing in opens the workspaces", () => {
     await expect(page).toHaveURL(/\/instructor$/);
   });
 
-  test("Admin opens as before, without signing in", async ({ page }) => {
+  // D-105: Admin reads real records through the LMS API, so it asks for sign-in like the others.
+  test("Admin asks for sign-in too, then opens", async ({ page }) => {
     await page.goto("/admin");
+    await expect(page).toHaveURL(/\/login$/);
+    await signIn(page, /Admin workspace/);
     await expect(page).toHaveURL(/\/admin$/);
-    await expect(page.getByRole("main")).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "admin navigation" })).toBeVisible();
   });
 
   test("coming back after more than 5 minutes away counts as signed out", async ({ page }) => {

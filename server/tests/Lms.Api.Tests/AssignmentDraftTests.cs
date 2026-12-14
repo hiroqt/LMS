@@ -6,6 +6,8 @@ using Lms.Api.Data;
 using Lms.Api.Files;
 using Lms.Api.Submissions;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 
 namespace Lms.Api.Tests;
 
@@ -667,5 +669,22 @@ public sealed class AssignmentDraftTests : AssessmentTestBase
         Assert.Contains("Use clamav", Messages(Assert.ThrowsAny<Exception>(() => unknown.CreateClient())));
         using var noRoot = new LmsApiFactory().With("Lms:Files:Root", "");
         Assert.Contains("Lms:Files:Root is not set", Messages(Assert.ThrowsAny<Exception>(() => noRoot.CreateClient())));
+        // The test-deployment switch is not a scanner choice of its own: it still needs Scanner = none.
+        using var switchOnly = new LmsApiFactory().With("Lms:Files:Scanner", "").With("Lms:Files:AllowUnscannedUploads", "true");
+        Assert.Contains("Lms:Files:Scanner is not set", Messages(Assert.ThrowsAny<Exception>(() => switchOnly.CreateClient())));
+        using var switchOff = new LmsApiFactory().With("Lms:Files:Scanner", "none").With("Lms:Files:AllowUnscannedUploads", "false");
+        Assert.Contains("allowed only in Development and Demo mode", Messages(Assert.ThrowsAny<Exception>(() => switchOff.CreateClient())));
+    }
+
+    [Fact]
+    public void A_test_deployment_may_accept_unscanned_uploads_only_when_it_says_so_and_is_warned_at_startup()
+    {
+        using var unscanned = new LmsApiFactory().With("Lms:Files:Scanner", "none").With("Lms:Files:AllowUnscannedUploads", "true");
+        unscanned.CreateClient();
+        Assert.Single(unscanned.Services.GetServices<IHostedService>().OfType<UnscannedUploadsWarning>());
+
+        using var scanned = new LmsApiFactory();
+        scanned.CreateClient();
+        Assert.Empty(scanned.Services.GetServices<IHostedService>().OfType<UnscannedUploadsWarning>());
     }
 }

@@ -109,22 +109,38 @@ public sealed class IsmsReferenceSync(IIsmsCatalog catalog, LmsDbContext db, Tim
         return new SyncResult(now, termName, offered.Count, activeClasses, students, null);
     }
 
+    /// <summary>
+    /// The module earlier syncs put in every class. Only the Demo-mode seed still uses it; the sync
+    /// adds no module, so a class has none until its instructor makes one.
+    /// </summary>
     public const string StarterModuleTitle = "Unit 1 · Foundations";
 
     /// <summary>
-    /// Gives every offered class what a new class always had: a starter module when it has no
-    /// module yet, and default gradebook weights (40% activities, 60% exams, pass at 60).
+    /// Gives every offered class its default gradebook weights (40% activities, 60% exams, pass at 60),
+    /// and takes away the starter modules earlier syncs added that no instructor has used.
     /// </summary>
     private async Task AddStartersAsync(IReadOnlyCollection<string> classIds, CancellationToken ct)
     {
-        var withModules = await db.Modules.Where(m => classIds.Contains(m.ClassId)).Select(m => m.ClassId).Distinct().ToListAsync(ct);
         var withSettings = await db.GradebookSettings.Where(g => classIds.Contains(g.ClassId)).Select(g => g.ClassId).ToListAsync(ct);
-        foreach (var id in classIds.Except(withModules))
-            db.Modules.Add(new Module { ClassId = id, Title = StarterModuleTitle, SortOrder = 1 });
         foreach (var id in classIds.Except(withSettings))
             db.GradebookSettings.Add(new GradebookSetting { ClassId = id });
+        db.Modules.RemoveRange(await UnusedStarterModules(classIds).ToListAsync(ct));
         await db.SaveChangesAsync(ct);
     }
+
+    /// <summary>
+    /// Starter modules the sync made (created by the system, never edited) that hold nothing: no
+    /// submodule, material or coursework. One an instructor renamed, moved or filled stays.
+    /// </summary>
+    private IQueryable<Module> UnusedStarterModules(IReadOnlyCollection<string> classIds) =>
+        db.Modules.Where(m => classIds.Contains(m.ClassId)
+            && m.Title == StarterModuleTitle
+            && m.CreatedBy == LmsDbContext.SystemActor
+            && m.UpdatedAt == null
+            && m.ParentModuleId == null
+            && !db.Modules.Any(child => child.ParentModuleId == m.Id)
+            && !db.Materials.Any(item => item.ModuleId == m.Id)
+            && !db.Coursework.Any(item => item.ModuleId == m.Id));
 
     /// <summary>Upserts one class list; returns the number of active students.</summary>
     private async Task<int> SyncClassStudentsAsync(string classId, IReadOnlyList<IsmsStudent> listed, DateTime now, CancellationToken ct)

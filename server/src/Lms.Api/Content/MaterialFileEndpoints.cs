@@ -30,7 +30,7 @@ public static class MaterialFileEndpoints
 
     public static IEndpointRouteBuilder MapMaterialFileEndpoints(this IEndpointRouteBuilder app)
     {
-        var cls = app.MapGroup("/api/classes/{classId}").RequireDemoUser();
+        var cls = app.MapGroup("/api/classes/{classId}").RequireUser();
 
         // A new material with its file, as multipart: moduleId, title, kind, description, then file.
         // The material and its file are saved together, or neither is.
@@ -159,7 +159,7 @@ public static class MaterialFileEndpoints
         cls.MapPost("/materials/{id:long}/file/preview", MakePreviewAsync).WithName("MakeMaterialPreview");
 
         // Whether this server can make previews of Office files: Make preview is offered only then (D-078).
-        app.MapGroup("/api/materials").RequireDemoUser()
+        app.MapGroup("/api/materials").RequireUser()
             .MapGet("/previews", (IDocumentConverter converter) => TypedResults.Ok(new PreviewSupport(converter.Enabled))).WithName("MaterialPreviewSupport");
 
         // The PDF copy of an Office file. A PDF, image or text file is its own preview: use …/file.

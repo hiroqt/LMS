@@ -1,22 +1,69 @@
-import { ChevronRight, FolderTree } from "lucide-react";
+import { ChevronRight, FolderTree, Plus } from "lucide-react";
+import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router";
 import { SectionHeading } from "../../../../shared/components/SectionHeading";
 import { moduleTree } from "../../../../shared/lib/moduleTree";
+import { Button } from "../../../../shared/ui/Button";
+import { Dialog, DialogClose, DialogContent } from "../../../../shared/ui/Dialog";
 import { EmptyState } from "../../../../shared/ui/EmptyState";
+import { Field, Input } from "../../../../shared/ui/Field";
+import { useToast } from "../../../../shared/ui/toast/useToast";
+import { useInstructorActions } from "../../api/actions";
 import { instructorPaths } from "../../paths";
 import type { ClassTabProps } from "./shared";
 
 /**
  * The class's top-level modules as buttons; each opens the module on its own
  * page (matching the student Modules tab), without showing contents inline.
+ * A class starts with no module: the instructor adds the first one here (D-104).
  */
 export function ModulesTab({ room, content }: ClassTabProps) {
   const navigate = useNavigate();
+  const actions = useInstructorActions();
+  const toast = useToast();
   const tree = moduleTree(content.modules);
+  const [adding, setAdding] = useState(false);
+  const [title, setTitle] = useState("");
+  const [titleError, setTitleError] = useState<string>();
+  const [saving, setSaving] = useState(false);
+
+  const openAdd = () => {
+    setTitle("");
+    setTitleError(undefined);
+    setAdding(true);
+  };
+
+  const save = async (event: FormEvent) => {
+    event.preventDefault();
+    if (saving) return;
+    const text = title.trim();
+    if (!text) return setTitleError("Enter a title.");
+    setSaving(true);
+    const result = await actions.createModule(room.id, text);
+    setSaving(false);
+    if (!result.ok) {
+      setTitleError(result.fieldErrors?.title?.[0]);
+      toast.show({ title: "Could not add the module", description: result.message, tone: "danger" });
+      return;
+    }
+    toast.show({ title: "Module added", description: text, tone: "success" });
+    setAdding(false);
+  };
+
+  const addButton = (
+    <Button variant={tree.length ? "secondary" : "primary"} icon={<Plus aria-hidden className="size-4" />} onClick={openAdd}>
+      Add module
+    </Button>
+  );
 
   return (
     <div className="flex flex-col gap-4">
-      <SectionHeading title="Modules" description="Select a module to view or add assignments, assessments, and materials." count={tree.length} />
+      <SectionHeading
+        title="Modules"
+        description="Select a module to view or add assignments, assessments, and materials."
+        count={tree.length}
+        action={tree.length ? addButton : undefined}
+      />
       {tree.length ? (
         <ul aria-label="Modules" className="m-0 flex list-none flex-col gap-3 p-0">
           {tree.map(({ module }) => (
@@ -36,8 +83,29 @@ export function ModulesTab({ room, content }: ClassTabProps) {
           ))}
         </ul>
       ) : (
-        <EmptyState icon={<FolderTree />} title="No modules yet" />
+        <EmptyState
+          icon={<FolderTree />}
+          title="No modules yet"
+          description="Add a module to start posting materials, assignments, and assessments. Students see a module once it has something in it."
+          action={addButton}
+        />
       )}
+
+      <Dialog open={adding} onOpenChange={setAdding}>
+        <DialogContent title="Add a module" description="Modules group a class's materials, assignments, and assessments.">
+          <form onSubmit={save} noValidate className="flex flex-col gap-4">
+            <Field label="Module title" required error={titleError}>
+              <Input value={title} maxLength={250} onChange={(event) => setTitle(event.target.value)} />
+            </Field>
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <DialogClose asChild>
+                <Button variant="secondary">Cancel</Button>
+              </DialogClose>
+              <Button type="submit" loading={saving} loadingLabel="Saving…">Add module</Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

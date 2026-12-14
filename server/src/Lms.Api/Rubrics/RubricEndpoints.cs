@@ -38,7 +38,7 @@ public static class RubricEndpoints
 
     public static IEndpointRouteBuilder MapRubricEndpoints(this IEndpointRouteBuilder app)
     {
-        var group = app.MapGroup("/api/classes/{classId}/rubrics").RequireDemoUser();
+        var group = app.MapGroup("/api/classes/{classId}/rubrics").RequireUser();
 
         group.MapGet("", async Task<IResult> (string classId, HttpContext http, ClassAccess access, LmsDbContext db, CancellationToken ct) =>
         {
@@ -148,7 +148,7 @@ public static class RubricEndpoints
         }).WithName("DeleteRubric");
 
         // The rubric of one assignment: for its instructor, and for students who can see the assignment.
-        app.MapGroup("/api/classes/{classId}/coursework/{courseworkId:long}").RequireDemoUser().MapGet("/rubric", async Task<IResult> (string classId, long courseworkId, HttpContext http, ClassAccess access, LmsDbContext db, TimeProvider time, CancellationToken ct) =>
+        app.MapGroup("/api/classes/{classId}/coursework/{courseworkId:long}").RequireUser().MapGet("/rubric", async Task<IResult> (string classId, long courseworkId, HttpContext http, ClassAccess access, LmsDbContext db, TimeProvider time, CancellationToken ct) =>
         {
             var user = http.CurrentUser();
             var (_, denied) = await access.ForReadAsync(classId, user, ct);

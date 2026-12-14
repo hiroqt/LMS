@@ -45,7 +45,7 @@ public static class ReportEndpoints
 
     public static IEndpointRouteBuilder MapReportEndpoints(this IEndpointRouteBuilder app)
     {
-        app.MapGroup("/api/classes/{classId}/report").RequireDemoUser()
+        app.MapGroup("/api/classes/{classId}/report").RequireUser()
             .MapGet("", async Task<IResult> (string classId, HttpContext http, ClassAccess access, LmsDbContext db, TimeProvider time, CancellationToken ct) =>
             {
                 var user = http.CurrentUser();
@@ -55,7 +55,7 @@ public static class ReportEndpoints
                 return TypedResults.Ok(await BuildAsync(db, room!.Id, time.GetUtcNow().UtcDateTime, ct));
             }).WithName("GetClassReport");
 
-        app.MapGroup("/api/me/class-reports").RequireDemoUser()
+        app.MapGroup("/api/me/class-reports").RequireUser()
             .MapGet("", async Task<IResult> (HttpContext http, LmsDbContext db, TimeProvider time, CancellationToken ct) =>
             {
                 var user = http.CurrentUser();

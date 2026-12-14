@@ -15,15 +15,16 @@ test.describe("Student · Today dashboard", () => {
     await nav.getByRole("button", { name: "News & Announcements" }).click();
     await expect(page.getByRole("heading", { level: 1, name: "News & Announcements" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Teacher announcements" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "School announcements" })).toBeVisible();
+    // ISMS sends no school news, so there are no school announcements (D-104).
+    await expect(page.getByRole("heading", { name: "School announcements" })).toHaveCount(0);
   });
 
-  test("C → CAL → CAL1: academic calendar opens from the top bar and browses months", async ({ page }) => {
+  test("C → CAL → CAL1: the calendar opens from the top bar and browses months", async ({ page }) => {
     await openRole(page, "student");
-    // Today also has an h2 "Academic calendar" panel, so assert the page's h1.
-    await expect(page.getByRole("heading", { level: 1, name: "Academic calendar" })).toHaveCount(0);
-    await page.getByRole("banner").getByRole("button", { name: "Academic calendar" }).click();
-    await expect(page.getByRole("heading", { level: 1, name: "Academic calendar" })).toBeVisible();
+    // Today also has an h2 "Calendar" panel, so assert the page's h1.
+    await expect(page.getByRole("heading", { level: 1, name: "Calendar" })).toHaveCount(0);
+    await page.getByRole("banner").getByRole("button", { name: "Calendar", exact: true }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Calendar" })).toBeVisible();
 
     await expect(page.getByRole("heading", { level: 2, name: "October 2026" })).toBeVisible();
     await page.getByRole("button", { name: "Next month" }).click();

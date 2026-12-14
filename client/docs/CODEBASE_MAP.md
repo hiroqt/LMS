@@ -17,4 +17,4 @@
 
 ## Seed data
 
-- `src/data.js` and `public/*-banner.jpg` hold the fictional classes, assessments, questions, materials, school calendar, and featured news. The rebuilt UIs read them through their feature `api/` modules; `features/admin/data/lmsData.js` seeds Admin's browser-local store from them.
+- `src/data.js` and `public/*-banner.jpg` hold the fictional classes, assessments, questions, materials, school calendar, and featured news. The rebuilt UIs read them through their feature `api/` modules; Admin reads the LMS API and holds no data of its own (D-105).

@@ -12,7 +12,7 @@ export function Pagination({ label, info, total, pageSize, onPage }: { label: st
   const last = Math.min(info.page * pageSize, total);
   return (
     <nav aria-label={label} className="flex flex-col gap-3 font-sans text-body text-muted sm:flex-row sm:items-center sm:justify-between">
-      <p className="m-0">{total ? `Showing ${first}–${last} of ${total}` : "No records"}</p>
+      <p className="m-0">{total ? `Showing ${first.toLocaleString()}–${last.toLocaleString()} of ${total.toLocaleString()}` : "No records"}</p>
       <div className="flex flex-wrap items-center gap-1">
         <Button variant="secondary" disabled={info.page <= 1} onClick={() => onPage(info.page - 1)}>Previous</Button>
         {info.pageNumbers.map((number) => (

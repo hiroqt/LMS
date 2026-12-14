@@ -1,7 +1,11 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { lazy, Suspense, useEffect } from "react";
+import { lazy, Suspense, useEffect, useRef, type ReactNode } from "react";
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from "react-router";
-import { sessionState, type LoginState } from "../../shared/session/session";
+import { useSchoolInfo } from "../../features/auth/hooks/useSchoolInfo";
+import type { SignIn } from "../../features/auth/types";
+import { clearAccount, currentAccount, rememberedMode, type AuthSession } from "../../shared/session/account";
+import { endSession, sessionState, subscribeSession, takeEndedHere, type LoginState } from "../../shared/session/session";
+import { authSessionKey, useAccount, useAuthSession } from "../../shared/session/useAuthSession";
 import { isLanding, isRole, matchRole, roleTitle, type Role } from "./roles";
 import { useRoleNavigation } from "./useRoleNavigation";
 
@@ -33,7 +37,7 @@ function PageLoading() {
 }
 
 /**
- * Student and Instructor open only when signed in (D-078); Admin is unchanged. Read on every
+ * Every workspace opens only when signed in (D-078; Admin too since D-105). Read on every
  * location change. The workspace's idle timer handles a sign-out while it is open.
  */
 function signedInAs(role: Role): { ok: true } | { ok: false; expired: boolean } {
@@ -50,20 +54,92 @@ function RoleWorkspaceRoute() {
   // The landing page is sign-in (D-080); /student and the other role URLs open their workspace.
   if (isLanding(location)) return <Navigate to="/login" replace />;
   if (unknownPath) return <UnknownRolePage unknownPath={unknownPath} onNavigateRole={navigateRole} />;
-  if (role === "admin") return <AdminApp />;
   const workspace = role ?? "student";
   const access = signedInAs(workspace);
   if (!access.ok) {
     const state: LoginState = { next: `${location.pathname}${location.search}${location.hash}`, ...(access.expired ? { signedOut: "idle" } : {}) };
     return <Navigate to="/login" replace state={state} />;
   }
-  if (workspace === "instructor") return <InstructorApp onNavigateRole={navigateRole} />;
-  return <StudentApp />;
+  return (
+    <AccountGate workspace={workspace}>
+      {workspace === "admin" ? <AdminApp /> : workspace === "instructor" ? <InstructorApp onNavigateRole={navigateRole} /> : <StudentApp />}
+    </AccountGate>
+  );
 }
+
+/**
+ * Where the LMS API signs people in with ISMS accounts (Phase B), a workspace opens only for the
+ * account its session cookie names, and only in that account's own workspace. Where it has no
+ * sign-in (Development and Demo mode), nothing changes (D-032). Plain markup, like PageLoading.
+ */
+function AccountGate({ workspace, children }: { workspace: Role; children: ReactNode }) {
+  const auth = useAuthSession();
+  const account = useAccount();
+  const location = useLocation();
+  // Before the API answers, a just-signed-in account is enough; when it can't answer, the mode last seen here.
+  const mode = auth.data?.mode ?? (account ? "accounts" : auth.isError ? rememberedMode() : null);
+
+  if (mode === null) return <PageLoading />;
+  if (mode !== "accounts") return children;
+  if (!account && auth.isError) {
+    return (
+      <div role="alert" className="mx-auto flex max-w-xl flex-col items-start gap-3 px-4 py-12 font-sans">
+        <h1 className="text-page-mobile font-semibold text-ink">Can’t check your sign-in</h1>
+        <p className="text-body-lg text-muted">The LMS did not answer. Check your connection, then try again.</p>
+        <button type="button" onClick={() => void auth.refetch()} className="min-h-touch rounded-control bg-primary-700 px-4 font-semibold text-white focus-visible:outline-3 focus-visible:outline-focus">
+          Try again
+        </button>
+      </div>
+    );
+  }
+  if (!account || account.role !== workspace) {
+    const state: LoginState = { signedOut: "ended", next: `${location.pathname}${location.search}${location.hash}` };
+    return <Navigate to="/login" replace state={state} />;
+  }
+  return children;
+}
+
+/**
+ * Keeps the API's session in step with the workspace session (Phase B, "accounts" mode only):
+ * signing out here, in another tab, or after 5 idle minutes ends it on the server too; a server
+ * session left from an earlier visit is ended when this device is signed out; and a different
+ * person signing in drops the last one's cached data.
+ */
+function AuthSync() {
+  const queryClient = useQueryClient();
+  const auth = useAuthSession();
+  const account = useAccount();
+  const lastAccountId = useRef<string | null>(null);
+
+  useEffect(() => {
+    const endOnServer = () => {
+      clearAccount();
+      queryClient.setQueryData<AuthSession>(authSessionKey, (previous) => previous && { ...previous, user: null });
+      void import("../../shared/session/authApi").then((api) => api.signOutOnServer());
+    };
+    if (auth.data?.user && sessionState().kind !== "active") endOnServer();
+    return subscribeSession(() => {
+      if (sessionState().kind !== "active" && currentAccount()) endOnServer();
+    });
+  }, [auth.data, queryClient]);
+
+  useEffect(() => {
+    if (!account) return;
+    if (lastAccountId.current && lastAccountId.current !== account.id) queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== "auth" });
+    lastAccountId.current = account.id;
+  }, [account, queryClient]);
+
+  return null;
+}
+
+/** Sign-in with ISMS accounts, loaded with the sign-in page rather than the entry bundle (C-009). */
+const signInWithAccount: SignIn = async (credentials) => (await import("../../features/auth/api/accountSignIn")).accountSignIn(credentials);
+const signInUnavailable: SignIn = async () => (await import("../../features/auth/api/accountSignIn")).unavailableSignIn();
 
 const NOTICES = {
   idle: "You were signed out after 5 minutes without activity. Sign in to continue.",
   manual: "You signed out.",
+  ended: "Your sign-in has ended. Sign in again to continue.",
 } as const;
 
 /**
@@ -77,9 +153,19 @@ function LoginRoute() {
   const queryClient = useQueryClient();
   const state = (useLocation().state ?? {}) as LoginState;
   const signedOut = state.signedOut;
+  const mode = useAuthSession().data?.mode ?? rememberedMode();
+  const school = useSchoolInfo();
 
   useEffect(() => {
-    if (signedOut) queryClient.clear();
+    if (!signedOut) return;
+    // Everything but how this server signs in and the school's public sign-in notice (D-105),
+    // which this page still needs and which hold nothing of the last person's.
+    queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== "auth" && query.queryKey[0] !== "lms" });
+    // The API's session ended first; now the workspace session ends too.
+    if (signedOut === "ended" && sessionState().kind === "active") {
+      endSession("ended");
+      takeEndedHere();
+    }
   }, [signedOut, queryClient]);
 
   const open = (target: string) => {
@@ -88,7 +174,8 @@ function LoginRoute() {
       document.title = roleTitle(target);
     } else navigateRole(target);
   };
-  return <LoginPage onNavigateRole={open} {...(signedOut ? { notice: NOTICES[signedOut] } : {})} />;
+  const signIn = mode === "accounts" ? signInWithAccount : mode === "none" ? signInUnavailable : undefined;
+  return <LoginPage onNavigateRole={open} demo={mode === "demo"} {...(signIn ? { signIn } : {})} {...(signedOut ? { notice: NOTICES[signedOut] } : {})} {...(school ? { school } : {})} />;
 }
 
 /**
@@ -102,6 +189,7 @@ function LoginRoute() {
 export function AppRouter() {
   return (
     <BrowserRouter>
+      <AuthSync />
       <Suspense fallback={<PageLoading />}>
         <Routes>
           <Route path="/ui-kit" element={<DesignSystemPage />} />

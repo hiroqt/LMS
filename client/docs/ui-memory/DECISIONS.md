@@ -1542,10 +1542,10 @@ color instead of white: `fillFor(index)` in `shared/lib/tones.ts`, the backgroun
 
 ### D-094 · Student My classes: cards only, each with every fact the table had
 `2026-12-03` · saheejuu2 (user request) · scope: student · confidence: high
-Supersedes the Student half of D-024's cards-or-table switch. The Instructor keeps its switch.
-- **No table view.** The Student's My classes has no "Class list view" switch and no table, and
-  `ClassList` no longer takes a `view`. `ViewToggle`, `ClassTable`, and `useClassView` stay, since
-  the Instructor's class lists still use them; once nothing does, delete them.
+Supersedes the Student half of D-024's cards-or-table switch (the Instructor's went in D-089).
+- **No table view.** My classes has no "Class list view" switch and no table. `ViewToggle`,
+  `ClassTable`, and `useClassView` (the `tmcc-classes-view` preference) are deleted; nothing else
+  used them. A value left in a browser's storage is ignored.
 - **Complete cards.** The table's columns were Code, Section, Instructor, Room, and Next class; the
   card had the code, section, and next class, and now also the instructor and room, each with a
   decorative icon and an `sr-only` label ("Instructor: ", "Room: ") so the card's accessible name
@@ -1622,3 +1622,100 @@ redesign shipped without an entry; this records it and the fixes made while merg
   - `rubrics`: from the assignment builder.
   - `submodules`: on the module page; plus "content added from a module page starts in that
     module".
+
+### D-103 · Sign-in with ISMS accounts through the LMS API (Phase B)
+`2026-12-11` · saheejuu2 (user request) · scope: auth, student, instructor · confidence: high
+Supersedes D-032's "viewing as" and D-078's demo sign-in where the LMS API signs people in; both
+stay as they are in Development and Demo mode.
+- The LMS API says how it signs in (`GET /api/auth/session`: `accounts`, `demo` or `none`). With
+  `accounts`, `/login` sends the ISMS email and password to the LMS API only (never the gateway),
+  hides Demo accounts, and opens the account's own workspace. An email with several accounts picks
+  one in "Choose an account" (`AccountDialog`). Students (ISMS userType 33) and staff (2) can sign
+  in; guardians (22) and super admins (1) are turned away with the API's reason.
+- The session is an HttpOnly cookie the API keeps (`server/README.md`): 30 minutes without a
+  request, 12 hours at most. The workspace's 5-minute idle sign-out (D-078) also ends it, a 401 to a
+  workspace call signs the workspace out ("Your sign-in has ended"), and a workspace in use pings the
+  API every 10 minutes. Demo identity headers are not sent in `accounts` mode.
+- Workspaces read the signed-in account (`fetchPeople` returns only it), so the "viewing as"
+  pickers hide themselves. No journey changed: Demo mode, which the browser tests use, has no ISMS
+  sign-in.
+
+### D-104 · Only ISMS and LMS data on screen: no made-up calendar, news, class facts, or starter module
+`2026-12-14` · saheejuu2 (user request) · scope: student, instructor, server · confidence: high
+Supersedes D-088's and D-090's school dates, D-071's school dates in the dashboard calendar, and the
+sync's starter module. Where the LMS reads ISMS through the gateway, every screen showed data that came
+from neither ISMS nor the LMS database; the user asked for all of it to go.
+- **Calendar.** ISMS sends no school calendar (`/api/terms/current` has only the school-year and
+  semester ids and names), so the school dates and featured news in `data.js` are gone, with
+  `shared/lib/term.ts`, `schoolNews.ts`, `FeaturedNewsCarousel` and its pictures. The Student and
+  Instructor calendars hold class deadlines only and are named "Calendar". Student News has teacher
+  announcements only. The Instructor Overview's calendar panel is "Upcoming deadlines"; each row opens
+  its class's Classwork.
+- **Term.** Dashboards show the ISMS term name of the classes ("2026-2027 · 1st Semester"), with no
+  week number, since ISMS sends no term dates. No "Fall 2026" fallback anywhere: no term, no label.
+- **Class facts.** Student class cards no longer take teacher, room, time, symbol or blurb from the
+  `data.js` demo classes; every fact is the ISMS one, or "To be announced".
+- **Modules.** The ISMS sync adds no module; each sync removes a starter module ("Unit 1 ·
+  Foundations") an earlier sync made that no one renamed or moved and that holds nothing. The
+  instructor adds modules on the Modules view ("Add module"); a create page for a class with no module
+  shows "Add a module first" (`NeedsModule`). Students see a module only once it holds something.
+- **No classes.** The Instructor Overview keeps its panels, each with its own empty state, under a
+  note that classes come from ISMS; the "Open Admin workspace" button is gone.
+- Demo mode keeps its fictional seed, including the starter module and its materials: it stands in
+  for ISMS and for the instructors' own content in the browser tests. Admin keeps its browser-local
+  demo data (not changed here).
+
+### D-105 · Admin on real data: signs in, reads ISMS and the LMS database, keeps nothing in the browser
+`2026-12-14` · saheejuu2 (user request) · scope: admin, server, gateway · confidence: high
+Supersedes D-038's browser-local Admin data, D-078's "Admin opens without signing in", and the Admin
+journeys of the first `admin-flow` spec. The user asked for every mock record in Admin to go and for
+the dashboard to show accurate ISMS data (plan: `docs/ADMIN_DASHBOARD_PLAN.md`).
+- **No browser-local data.** `features/admin/data`, its hooks and context, the sample-activity
+  fallback, the backup/reset cards and the editable role matrix are deleted. Every Admin screen reads
+  `/api/admin` on the LMS API (`features/admin/api`, hooks in `hooks/useAdminQueries.ts`). A section
+  that cannot load shows `LoadError` with a retry; nothing stands in for missing data.
+- **Sign-in.** `/admin` opens only when signed in, like the other workspaces, and has the 5-minute
+  idle sign-out (`IdleSignOut`). With ISMS accounts, an ISMS super admin (user type 1,
+  `Lms:Auth:AdminUserTypes`) gets the `admin` role and only the Admin workspace; `/api/admin` answers
+  403 to every other role and class pages answer 403 to an admin. In Demo mode the demo admin account
+  sends `X-Demo-Role: admin` (`DEMO_ADMIN`); no person is invented, so the profile says "Demo admin".
+- **ISMS records are read-only.** Students, staff, subjects, classes, class lists and terms come from
+  ISMS (gateway routes `summary`, `terms`, `students`, `employees`, `subjects`). The LMS never edits
+  them, so there is no add, edit, deactivate or delete, and the Enrollments page is gone (a class's
+  list is in Course management → Class list). When the gateway cannot answer, the API falls back to
+  what the LMS has synced and says so (`source: "lms"`, shown by `SourceNote`).
+- **Dashboard (TOR).** Four totals (Total students, Total faculty, Active courses, Active users), then
+  Course activity, Integration status, System activity, Student activity, Learning analytics, the
+  classes with the lowest hand-in rate, and Recent activity. Day counts are real rows in the school's
+  time zone; 30 days are added up in weeks. An empty period says so in words, with no bars.
+- **System administration (TOR).** User management (Students, Staff, Signed in to the LMS), Role
+  management (the three enforced roles with their ISMS account types; not a matrix), Course
+  management (Classes, Subjects), Audit logs (the API's `audit_log`, metadata only, server filters),
+  System reports (four CSV files written by the API; each download is audited), Academic terms
+  (read-only), and System configuration (school name, support email, sign-in notice saved in
+  `system_settings`; server settings shown for reference). "Settings" is renamed "System
+  configuration". The sign-in page shows the notice and the support email (`/api/lms/info`).
+- **Top bar.** Search opens a directory with the words already searched, so matching is the API's;
+  the bell lists integrations that are not working.
+- The `admin-flow` spec was rewritten for these journeys; `idle-sign-out` now expects `/admin` to ask
+  for sign-in. Never use a `role` query parameter in Admin URLs (D-004): the signed-in list filters
+  with a control, not the URL.
+
+### D-106 · Admin Overview panels keep their own height; an empty one is one line
+`2026-12-14` · saheejuu2 (user request) · scope: admin · confidence: high
+Amends D-105's dashboard order. Course activity shared a grid row with Integration status, and the classes
+with the lowest hand-in rate shared one with Recent activity. A grid row stretches every panel to the
+tallest, so a panel with only its empty sentence was as tall as its neighbour's list (677 px for one line).
+- **Layout (wide screens).** After the totals come two columns, each stacking its panels at their own
+  height, so neither column has a gap the other's height would leave. The wide column (8 of 12) has
+  Course activity, Classes with the lowest hand-in rate, Recent activity, then System activity and
+  Student activity side by side in equal columns. The narrow column (4 of 12) has Integration status, then
+  Learning analytics. Narrow screens stack everything in that order. This replaces D-105's row of System
+  activity, Student activity and Learning analytics: under the old rows, Learning analytics waited for the
+  whole wide column to end, far below Integration status.
+- **Empty is one line.** A panel with nothing to show is its heading and one sentence (128 px for Course
+  activity). With data it grows only by what it shows: the bars, and the three busiest classes (was
+  four; View classes opens the rest).
+- `CountBars` takes `min-h-40`, not `h-40`: the bars keep their height in a panel at its own height and
+  still fill a stretched one (L-144).
+- No journey changed: `admin-flow` selects panels by name, not by position.

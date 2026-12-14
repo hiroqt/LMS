@@ -245,6 +245,8 @@ public static class DemoServices
         services.AddSingleton<IsmsFetchLocks>();
         services.AddScoped<IIsmsCatalog, MemoryIsmsCatalog>();
         services.AddSingleton<IIsmsClient, DemoIsmsClient>();
+        // No gateway in Demo mode: the admin workspace reads the sandbox's own classes and class lists.
+        services.AddScoped<IIsmsDirectory, IsmsDirectory>();
 
         services.AddDbContext<LmsDbContext>((sp, o) => o.UseSqlite(sp.GetRequiredService<DemoDatabases>()
             .ConnectionString(DemoDatabases.SandboxOf(sp.GetRequiredService<IHttpContextAccessor>().HttpContext))));

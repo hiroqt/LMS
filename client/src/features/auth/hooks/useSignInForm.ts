@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import type { SignIn, WorkspaceRole } from "../types";
+import type { SignIn, SignInResult } from "../types";
 import { emailError, passwordError } from "../validation";
 
 type FieldName = "email" | "password";
@@ -21,8 +21,8 @@ export function useSignInForm({
   initialEmail = "",
 }: {
   signIn: SignIn;
-  /** Called with the account's workspaces and the email that signed in. */
-  onSignedIn: (roles: WorkspaceRole[], email: string) => void;
+  /** Called with what signing in gave (see SignInResult) and the email that signed in. */
+  onSignedIn: (result: SignInResult, email: string) => void;
   /** Prefills the email, e.g. one remembered on this device. */
   initialEmail?: string;
 }) {
@@ -60,9 +60,9 @@ export function useSignInForm({
     setFailure(null);
     try {
       const email = values.email.trim();
-      const { roles } = await signIn({ email, password: values.password });
+      const result = await signIn({ email, password: values.password });
       setSubmitting(false);
-      onSignedIn(roles, email);
+      onSignedIn(result, email);
     } catch (err) {
       setSubmitting(false);
       setFailure(err instanceof Error && err.message && err.message !== "offline" ? err.message : "Sign-in did not go through. Check your connection and try again.");

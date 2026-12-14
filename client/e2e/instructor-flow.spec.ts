@@ -17,12 +17,14 @@ function classTab(page: Page, name: RegExp) {
 
 test.describe("Instructor · Overview", () => {
   // D-090: one Overview with teacher announcements beside the Review queue; no News view.
-  test("HOME → OVERVIEW: teaching day dashboard with teacher and school announcements", async ({ page }) => {
+  test("HOME → OVERVIEW: teaching day dashboard with teacher announcements and class deadlines", async ({ page }) => {
     await openRole(page, "instructor");
     await expect(page.getByRole("heading", { level: 1, name: /Good morning, Angela/ })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Classes in progress" })).toBeVisible();
     await expect(page.getByRole("heading", { name: /^Teacher announcements/ })).toBeVisible();
-    await expect(page.getByRole("region", { name: "Academic calendar" }).getByRole("list", { name: "School announcements" })).toBeVisible();
+    // Class deadlines, not school dates: ISMS sends no school calendar (D-104).
+    await expect(page.getByRole("region", { name: "Upcoming deadlines" }).getByRole("list", { name: "Upcoming deadlines" })).toBeVisible();
+    await expect(page.getByRole("list", { name: "School announcements" })).toHaveCount(0);
     await expect(page.getByRole("group", { name: "Dashboard content" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "News & announcements" })).toHaveCount(0);
   });
@@ -39,21 +41,21 @@ test.describe("Instructor · Overview", () => {
     expect(await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBeLessThanOrEqual(0);
   });
 
-  test("CAL: the Overview lists upcoming school events; Calendar opens the whole month", async ({ page }) => {
+  test("CAL: the Overview lists upcoming class deadlines; Calendar opens the whole month", async ({ page }) => {
     await openRole(page, "instructor");
-    const panel = page.getByRole("region", { name: "Academic calendar" });
-    await expect(panel.getByRole("list", { name: "School announcements" })).toBeVisible();
+    const panel = page.getByRole("region", { name: "Upcoming deadlines" });
+    await expect(panel.getByRole("list", { name: "Upcoming deadlines" })).toBeVisible();
     await expect(panel.getByRole("table")).toHaveCount(0);
-    await expect(page.getByRole("heading", { level: 1, name: "Academic calendar" })).toHaveCount(0);
+    await expect(page.getByRole("heading", { level: 1, name: "Calendar" })).toHaveCount(0);
 
-    await panel.getByRole("button", { name: "Calendar" }).click();
-    await expect(page.getByRole("heading", { level: 1, name: "Academic calendar" })).toBeVisible();
-    await expect(page.getByRole("table", { name: "October 2026 academic calendar" })).toBeVisible();
+    await panel.getByRole("button", { name: "Calendar", exact: true }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Calendar" })).toBeVisible();
+    await expect(page.getByRole("table", { name: "October 2026 calendar" })).toBeVisible();
     await page.getByRole("button", { name: "Next month" }).click();
-    await expect(page.getByRole("table", { name: "November 2026 academic calendar" })).toBeVisible();
+    await expect(page.getByRole("table", { name: "November 2026 calendar" })).toBeVisible();
     await expect(page).toHaveURL(/month=2026-11/);
     await page.getByRole("button", { name: "This month" }).click();
-    await expect(page.getByRole("table", { name: "October 2026 academic calendar" })).toBeVisible();
+    await expect(page.getByRole("table", { name: "October 2026 calendar" })).toBeVisible();
 
     // A class deadline opens its class's Classwork.
     await page.getByRole("main").getByRole("button", { name: /Quiz 03/ }).click();
@@ -61,7 +63,7 @@ test.describe("Instructor · Overview", () => {
 
     // The sidebar has the Calendar too.
     await page.getByRole("navigation", { name: "instructor navigation" }).getByRole("button", { name: "Calendar" }).click();
-    await expect(page.getByRole("heading", { level: 1, name: "Academic calendar" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Calendar" })).toBeVisible();
   });
 
   test("CHOOSE: switching the demo instructor changes the assigned classes", async ({ page }) => {

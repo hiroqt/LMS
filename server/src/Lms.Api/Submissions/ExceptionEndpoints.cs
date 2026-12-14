@@ -15,7 +15,7 @@ public static class ExceptionEndpoints
 {
     public static IEndpointRouteBuilder MapExceptionEndpoints(this IEndpointRouteBuilder app)
     {
-        var student = app.MapGroup("/api/classes/{classId}/coursework/{courseworkId:long}/students/{studentId}").RequireDemoUser();
+        var student = app.MapGroup("/api/classes/{classId}/coursework/{courseworkId:long}/students/{studentId}").RequireUser();
 
         student.MapPut("/extension", async Task<IResult> (string classId, long courseworkId, string studentId, ExtensionInput input, HttpContext http, ClassAccess access, LmsDbContext db, CancellationToken ct) =>
         {

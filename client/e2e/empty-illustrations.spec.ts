@@ -74,8 +74,10 @@ test.describe("Empty-state illustrations (D-057)", () => {
 
       // EMPTY: a dashboard never has a picture (D-057).
       await page.goto("/instructor");
-      await expect(page.getByRole("main").getByText("No classrooms assigned yet")).toBeVisible();
-      await expect(page.getByRole("button", { name: "Open Admin workspace" })).toBeVisible();
+      // No classes: the Overview keeps its panels under a note on where classes come from (D-104).
+      await expect(page.getByRole("main").getByText("No classes are assigned to you this term")).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Classes in progress" })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Open Admin workspace" })).toHaveCount(0);
       await expect(page.getByRole("main").locator("img")).toHaveCount(0);
     });
   });

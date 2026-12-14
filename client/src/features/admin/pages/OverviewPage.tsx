@@ -1,7 +1,8 @@
-import { Activity, BookOpen, CalendarDays, GraduationCap, ListChecks, Plus, School, UserPlus, UserRound, UsersRound } from "lucide-react";
-import { useMemo, useState, type ReactNode } from "react";
+import { Activity, BookOpen, CalendarDays, ChartNoAxesColumn, ClipboardCheck, FileText, GraduationCap, ListChecks, PlugZap, School, Search, UserRound, UsersRound, Zap } from "lucide-react";
+import { useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 import { FocusTile } from "../../../shared/components/FocusTile";
+import { IconTile, ListRow, RowList } from "../../../shared/components/ListRow";
 import { Panel } from "../../../shared/components/Panel";
 import { PanelLink } from "../../../shared/components/PanelLink";
 import { SummaryStrip } from "../../../shared/components/SummaryStrip";
@@ -10,49 +11,29 @@ import { cn } from "../../../shared/lib/cn";
 import { formatFullDate } from "../../../shared/lib/format";
 import { greeting } from "../../../shared/lib/greeting";
 import { classTones, onFillFocus } from "../../../shared/lib/tones";
+import { Badge } from "../../../shared/ui/Badge";
 import { Field, Select } from "../../../shared/ui/Field";
-import { EventList, type DashboardEvent } from "../components/EventList";
-import { WeeklyBars, type Week } from "../components/WeeklyBars";
-import { buildAdminDashboard } from "../data/adminDashboardData.js";
-import { useAdmin } from "../hooks/useAdmin";
-import { ADMIN_ACTOR } from "../hooks/useAdminData";
+import type { AdminDay, IntegrationStatus } from "../api/types";
+import { CountBars } from "../components/CountBars";
+import { LoadError, Loading } from "../components/LoadState";
+import { SourceNote } from "../components/SourceNote";
+import { useAdminIdentity } from "../hooks/useAdminIdentity";
+import { useAdminActivity, useAdminAnalytics, useAdminIntegrations, useAdminSummary } from "../hooks/useAdminQueries";
+import { barsOf, totalOf } from "../lib/bars";
+import { categoryName, percent, plural, roleName, when } from "../lib/format";
 import { adminPaths } from "../paths";
 
-interface DashboardModel {
-  metrics: { totalStudents: number; totalFaculty: number; activeCourses: number; activeUsers: number; totalSubjects: number };
-  events: { course: DashboardEvent[]; students: DashboardEvent[]; system: DashboardEvent[] };
-  weeklyActivity: { course: Week[]; students: Week[]; system: Week[] };
-  recentActivity: { records: DashboardEvent[]; isSample: boolean };
-}
-
 const ranges = [
-  ["term", "Current term"],
-  ["7d", "Last 7 days"],
-  ["30d", "Last 30 days"],
-  ["90d", "Last 90 days"],
-  ["all", "All time"],
+  [7, "Last 7 days"],
+  [30, "Last 30 days"],
 ] as const;
 
-/** Student completions recorded by the classic Student UI, read for the completion counts. */
-function legacyCompletions(): string[] {
-  try {
-    return JSON.parse(localStorage.getItem("gclass-student-workspace-v1") || "{}").completed || [];
-  } catch {
-    return [];
-  }
-}
-
-/** A labelled count with a proportional bar; the number is the information, the bar only shows scale. */
-function CountRow({ label, count, total }: { label: string; count: number; total: number }) {
-  return (
-    <li className="flex flex-col gap-1 font-sans text-body">
-      <span className="flex justify-between gap-2"><span>{label}</span><strong className="font-semibold tabular-nums">{count}</strong></span>
-      <span aria-hidden className="h-2 overflow-hidden rounded-full bg-canvas">
-        <span className="block h-full rounded-full bg-primary-500" style={{ width: `${total ? (count / total) * 100 : 0}%` }} />
-      </span>
-    </li>
-  );
-}
+const statusBadge: Record<IntegrationStatus, { tone: "success" | "warning" | "danger" | "neutral"; label: string }> = {
+  ok: { tone: "success", label: "Working" },
+  warning: { tone: "warning", label: "Check" },
+  down: { tone: "danger", label: "Not working" },
+  off: { tone: "neutral", label: "Off" },
+};
 
 /** A quick action on the green tile: icon over label, the first one filled white (D-066). */
 function ActionTile({ icon, primary = false, onClick, children }: { icon: ReactNode; primary?: boolean; onClick: () => void; children: ReactNode }) {
@@ -72,107 +53,235 @@ function ActionTile({ icon, primary = false, onClick, children }: { icon: ReactN
   );
 }
 
-/** The Admin dashboard (D-038, D-066): heading with the scope filters, quick actions and totals, then activity. */
-export default function OverviewPage() {
-  const { data } = useAdmin();
-  const navigate = useNavigate();
-  const [now] = useState(Date.now);
-  const terms = [...new Set(data.classrooms.map((room) => room.term).filter(Boolean))];
-  const [term, setTerm] = useState(() => data.classrooms.find((room) => room.status === "active")?.term ?? "all");
-  const [range, setRange] = useState("term");
-  const scope = term !== "all" && !terms.includes(term) ? (terms[0] ?? "all") : term;
-  const model = useMemo(() => buildAdminDashboard(data, { term: scope, range, legacyCompleted: legacyCompletions() }) as DashboardModel, [data, scope, range]);
+/** One learning figure: the number, what it is, and the count behind it. */
+function Figure({ value, label, note }: { value: string; label: string; note: string }) {
+  return (
+    <li className="flex flex-col gap-0.5 rounded-control bg-canvas p-3 font-sans">
+      <strong className="text-section font-semibold tabular-nums text-ink">{value}</strong>
+      <span className="text-body font-medium text-ink">{label}</span>
+      <span className="text-body text-muted">{note}</span>
+    </li>
+  );
+}
 
-  const students = data.users.filter((user) => user.role === "student");
-  const activeStudents = students.filter((user) => user.status === "active").length;
-  const faculty = data.users.filter((user) => user.role === "instructor");
-  const activeFaculty = faculty.filter((user) => user.status === "active").length;
-  const rooms = data.classrooms.filter((room) => scope === "all" || room.term === scope);
-  const roomStatuses = [...new Set(["active", "inactive", ...rooms.map((room) => room.status)])];
+const posted = (day: AdminDay) => day.materials + day.coursework + day.announcements;
+const system = (day: AdminDay) => day.signIns + day.changes;
+
+/**
+ * The Admin dashboard (D-066, D-105): the four totals, then course, student and system activity,
+ * learning analytics and integration status. Every number is read from the LMS API; a section
+ * that cannot load says so instead of showing a stand-in.
+ */
+export default function OverviewPage() {
+  const navigate = useNavigate();
+  const { firstName } = useAdminIdentity();
+  const [now] = useState(Date.now);
+  const [days, setDays] = useState<number>(7);
+  const summary = useAdminSummary();
+  const activity = useAdminActivity(days);
+  const analytics = useAdminAnalytics();
+  const integrations = useAdminIntegrations();
+
+  const totals = summary.data?.totals;
+  const users = summary.data?.activeUsers;
+  const whole = summary.data?.source === "isms";
+  const series = activity.data?.series ?? [];
+  const period = days === 7 ? "the last 7 days" : "the last 30 days";
+  const value = (count: number | undefined) => (count === undefined ? "—" : count.toLocaleString());
 
   return (
     <>
       <DashboardHeader
-        meta={`${formatFullDate(now)} · ${scope === "all" ? "All academic terms" : scope}`}
-        title={`${greeting(now)}, ${ADMIN_ACTOR.actorName.split(" ")[0] ?? ADMIN_ACTOR.actorName}`}
+        meta={`${formatFullDate(now)} · ${summary.data ? (summary.data.term ?? "No open term in ISMS") : "Loading the term"}`}
+        title={`${greeting(now)}, ${firstName}`}
         controls={
-          <div role="group" aria-label="Activity scope filters" className="grid grid-cols-1 gap-3 @xl:grid-cols-2 @3xl:w-[28rem]">
-            <Field label="Academic term">
-              <Select value={scope} onChange={(event) => setTerm(event.target.value)}>
-                <option value="all">All terms</option>
-                {terms.map((item) => <option key={item} value={item}>{item}</option>)}
-              </Select>
-            </Field>
-            <Field label="Date range">
-              <Select value={range} onChange={(event) => setRange(event.target.value)}>
-                {ranges.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-              </Select>
-            </Field>
-          </div>
+          <Field label="Activity period" className="@3xl:w-56">
+            <Select value={days} onChange={(event) => setDays(Number(event.target.value))}>
+              {ranges.map(([count, label]) => <option key={count} value={count}>{label}</option>)}
+            </Select>
+          </Field>
         }
       />
+      <SourceNote data={summary.data} />
 
       <div className="grid grid-cols-1 gap-3 sm:gap-4 @4xl:grid-cols-12">
-        <FocusTile id="quick-actions" icon={<Plus />} title="Quick actions" className="@4xl:col-span-5">
+        <FocusTile id="quick-actions" icon={<Zap />} title="Quick actions" className="@4xl:col-span-5">
           <div role="group" aria-label="Administrative actions" className="grid flex-1 auto-rows-fr grid-cols-2 gap-2">
-            <ActionTile primary icon={<UserPlus aria-hidden />} onClick={() => navigate(adminPaths.users(undefined, true))}>Add person</ActionTile>
-            <ActionTile icon={<BookOpen aria-hidden />} onClick={() => navigate(adminPaths.courses("subjects", true))}>Create subject</ActionTile>
-            <ActionTile icon={<School aria-hidden />} onClick={() => navigate(adminPaths.courses("classrooms", true))}>Create classroom</ActionTile>
-            <ActionTile icon={<ListChecks aria-hidden />} onClick={() => navigate(adminPaths.enrollments(true))}>Enroll student</ActionTile>
+            <ActionTile primary icon={<Search aria-hidden />} onClick={() => navigate(adminPaths.users())}>Find a person</ActionTile>
+            <ActionTile icon={<School aria-hidden />} onClick={() => navigate(adminPaths.courses())}>Open classes</ActionTile>
+            <ActionTile icon={<ClipboardCheck aria-hidden />} onClick={() => navigate(adminPaths.audit)}>Read the audit log</ActionTile>
+            <ActionTile icon={<FileText aria-hidden />} onClick={() => navigate(adminPaths.reports)}>Download a report</ActionTile>
           </div>
         </FocusTile>
-        <SummaryStrip
-          className="@4xl:col-span-7"
-          label="Totals"
-          items={[
-            { icon: <UsersRound />, tone: classTones[0], value: students.length, label: "Total students", note: `${activeStudents} active · ${students.length - activeStudents} inactive`, name: `${students.length} Total students. View students`, onOpen: () => navigate(adminPaths.users("student")) },
-            { icon: <GraduationCap />, tone: classTones[1], value: faculty.length, label: "Total faculty", note: `${activeFaculty} active · ${faculty.length - activeFaculty} inactive`, name: `${faculty.length} Total faculty. View faculty`, onOpen: () => navigate(adminPaths.users("instructor")) },
-            { icon: <School />, tone: classTones[2], value: model.metrics.activeCourses, label: "Active courses", note: `Class sections across ${model.metrics.totalSubjects} subjects`, name: `${model.metrics.activeCourses} Active courses. View classrooms`, onOpen: () => navigate(adminPaths.courses("classrooms")) },
-            { icon: <UserRound />, tone: classTones[3], value: model.metrics.activeUsers, label: "Active users", note: `of ${data.users.length} user accounts`, name: `${model.metrics.activeUsers} Active users. Manage users`, onOpen: () => navigate(adminPaths.users()) },
-          ]}
-        />
+        {summary.isError ? (
+          <div className="@4xl:col-span-7"><LoadError error={summary.error} what="The totals" onRetry={() => void summary.refetch()} /></div>
+        ) : (
+          <SummaryStrip
+            className="@4xl:col-span-7"
+            label="Totals"
+            items={[
+              {
+                icon: <UsersRound />, tone: classTones[0] ?? "", value: value(totals?.students), label: "Total students",
+                note: totals ? (whole ? `${totals.studentsEnrolledThisTerm.toLocaleString()} enrolled this term` : "On LMS class lists this term") : "From ISMS",
+                name: `${value(totals?.students)} Total students. View students`, onOpen: () => navigate(adminPaths.users("students")),
+              },
+              {
+                icon: <GraduationCap />, tone: classTones[1] ?? "", value: value(totals?.faculty), label: "Total faculty",
+                note: totals ? (whole ? `${totals.teachingThisTerm.toLocaleString()} teaching this term` : "Teaching an LMS class this term") : "From ISMS",
+                name: `${value(totals?.faculty)} Total faculty. View staff`, onOpen: () => navigate(adminPaths.users("staff")),
+              },
+              {
+                icon: <School />, tone: classTones[2] ?? "", value: value(totals?.activeCourses), label: "Active courses",
+                note: totals ? `${totals.lmsClasses.toLocaleString()} synced to the LMS` : "Classes this term",
+                name: `${value(totals?.activeCourses)} Active courses. View classes`, onOpen: () => navigate(adminPaths.courses()),
+              },
+              {
+                icon: <UserRound />, tone: classTones[3] ?? "", value: value(users?.month), label: "Active users",
+                note: users ? `In 30 days · ${users.now.toLocaleString()} signed in now` : "Signed in within 30 days",
+                name: `${value(users?.month)} Active users. View people who signed in`, onOpen: () => navigate(adminPaths.users("signed-in")),
+              },
+            ]}
+          />
+        )}
 
-        {/* Course activity 8 | classroom status 4; then system, student activity, and students in equal thirds. */}
-        <Panel id="course-activity" icon={<BookOpen />} title="Course activity" count={model.events.course.length} className="@4xl:col-span-8" action={<PanelLink onClick={() => navigate(adminPaths.courses("classrooms"))}>View classrooms</PanelLink>}>
-          <WeeklyBars label="Course activity" weeks={model.weeklyActivity.course} sample={[3, 5, 4, 7, 5, 8, 6, 9]} unit="events" />
-        </Panel>
-        <Panel id="classroom-status" icon={<School />} title="Classroom status" count={rooms.length} className="@4xl:col-span-4">
-          <ul className="m-0 flex flex-1 list-none flex-col gap-3 p-0">
-            {roomStatuses.map((status) => (
-              <CountRow key={status} label={status.charAt(0).toUpperCase() + status.slice(1)} count={rooms.filter((room) => room.status === status).length} total={rooms.length} />
-            ))}
-          </ul>
-          <p className="m-0 text-body text-muted">Classroom sections in the selected term, from the current records.</p>
-        </Panel>
-        <Panel id="system-activity" icon={<Activity />} title="System activity" count={model.events.system.length} className="@4xl:col-span-4">
-          <WeeklyBars label="System activity" weeks={model.weeklyActivity.system} sample={[4, 3, 6, 5, 7, 4, 8, 6]} unit="changes" />
-          <EventList label="Latest system changes" events={model.events.system.slice(0, 3)} />
-        </Panel>
-        <Panel id="student-activity" icon={<ListChecks />} title="Student activity" count={model.events.students.length} className="@4xl:col-span-4">
-          <WeeklyBars label="Student activity" weeks={model.weeklyActivity.students} sample={[2, 4, 3, 6, 5, 7, 6, 10]} unit="student actions" />
-          <EventList label="Latest student activity" events={model.events.students.slice(0, 3)} />
-        </Panel>
-        <Panel id="student-accounts" icon={<UsersRound />} title="Students" count={students.length} className="@4xl:col-span-4" action={<PanelLink onClick={() => navigate(adminPaths.users("student"))}>View students</PanelLink>}>
-          <ul className="m-0 flex flex-1 list-none flex-col gap-3 p-0">
-            <CountRow label="Active" count={activeStudents} total={students.length} />
-            <CountRow label="Inactive" count={students.length - activeStudents} total={students.length} />
-          </ul>
-        </Panel>
+        {/* Two columns that each stack at their own height (D-106): the wide one has course activity,
+            the classes with the lowest hand-in rate, recent activity, then system and student activity;
+            the narrow one has integration status and learning analytics. A panel with nothing to show is
+            one line, never stretched to its neighbour. */}
+        <div className="flex min-w-0 flex-col gap-3 sm:gap-4 @4xl:col-span-8 @4xl:self-start">
+          <Panel
+            id="course-activity"
+            icon={<BookOpen />}
+            title="Course activity"
+            count={activity.data ? totalOf(series, posted) : undefined}
+            description={`Materials, coursework and announcements posted in ${period}.`}
+            action={<PanelLink onClick={() => navigate(adminPaths.courses())}>View classes</PanelLink>}
+          >
+            {activity.isError ? <LoadError error={activity.error} what="Course activity" onRetry={() => void activity.refetch()} /> : !activity.data ? <Loading label="Loading course activity" /> : (
+              <>
+                <CountBars label={`Items posted, ${period}`} bars={barsOf(series, posted)} unit="items posted" empty={`Nothing was posted in ${period}.`} />
+                {activity.data.classes.length > 0 && (
+                  <RowList label="Busiest classes">
+                    {activity.data.classes.slice(0, 3).map((room) => (
+                      <ListRow
+                        key={room.classId}
+                        lead={<IconTile><BookOpen /></IconTile>}
+                        title={room.name}
+                        meta={[room.section, room.instructor].filter(Boolean).join(" · ")}
+                        trail={<span className="shrink-0 text-right text-body text-muted">{plural(room.newContent, "item")} posted<br />{plural(room.submissions, "submission")}</span>}
+                      />
+                    ))}
+                  </RowList>
+                )}
+              </>
+            )}
+          </Panel>
 
-        <Panel
-          id="recent-heading"
-          icon={<CalendarDays />}
-          title="Recent workspace activity"
-          className="@4xl:col-span-12"
-          description={model.recentActivity.isSample ? "Sample preview: this scope has no dated records yet." : "Latest records in the selected scope. For the full history, open Audit logs."}
-          action={<PanelLink onClick={() => navigate(adminPaths.audit)}>Audit logs</PanelLink>}
-        >
-          {model.recentActivity.records.length ? (
-            <EventList label="Recent workspace activity" events={model.recentActivity.records} withYear />
-          ) : (
-            <p className="m-0 text-body text-muted">No dated activity in this scope. Choose another range.</p>
-          )}
-        </Panel>
+          <Panel
+            id="attention-heading"
+            icon={<School />}
+            title="Classes with the lowest hand-in rate"
+            description="Classes with published coursework, lowest first."
+          >
+            {analytics.isError ? <LoadError error={analytics.error} what="The class figures" onRetry={() => void analytics.refetch()} /> : !analytics.data ? <Loading label="Loading class figures" /> : analytics.data.byClass.length === 0 ? (
+              <p className="m-0 text-body text-muted">No class has published coursework yet.</p>
+            ) : (
+              <RowList label="Classes with the lowest hand-in rate">
+                {analytics.data.byClass.slice(0, 5).map((room) => (
+                  <ListRow
+                    key={room.classId}
+                    lead={<IconTile><School /></IconTile>}
+                    title={room.name}
+                    meta={`${[room.section, room.instructor].filter(Boolean).join(" · ")} · ${plural(room.students, "student")}`}
+                    trail={<span className="shrink-0 text-right text-body"><strong className="font-semibold tabular-nums">{percent(room.submissionRate)}</strong> handed in<br /><span className="text-muted">{room.awaitingGrading.toLocaleString()} to grade</span></span>}
+                  />
+                ))}
+              </RowList>
+            )}
+          </Panel>
+
+          <Panel
+            id="recent-heading"
+            icon={<CalendarDays />}
+            title="Recent activity"
+            description="The latest audit records. Who and what, never the content."
+            action={<PanelLink onClick={() => navigate(adminPaths.audit)}>Audit logs</PanelLink>}
+          >
+            {activity.isError ? <LoadError error={activity.error} what="Recent activity" onRetry={() => void activity.refetch()} /> : !activity.data ? <Loading label="Loading recent activity" /> : activity.data.recent.length === 0 ? (
+              <p className="m-0 text-body text-muted">Nothing has been recorded yet. Sign-ins and changes appear here as they happen.</p>
+            ) : (
+              <RowList label="Recent activity">
+                {activity.data.recent.slice(0, 5).map((event) => (
+                  <ListRow
+                    key={event.id}
+                    title={event.summary}
+                    meta={`${event.actorName} (${roleName(event.actorRole)}) · ${categoryName(event.category)} · ${when(event.at)}`}
+                  />
+                ))}
+              </RowList>
+            )}
+          </Panel>
+
+          {/* System activity and student activity share equal columns; they stack on narrow screens. */}
+          <div className="grid grid-cols-1 gap-3 sm:gap-4 @4xl:grid-cols-2">
+            <Panel id="system-activity" icon={<Activity />} title="System activity" count={activity.data ? totalOf(series, system) : undefined} description={`Sign-ins and recorded changes in ${period}.`}>
+              {activity.isError ? <LoadError error={activity.error} what="System activity" onRetry={() => void activity.refetch()} /> : !activity.data ? <Loading label="Loading system activity" /> : (
+                <>
+                  <CountBars label={`Sign-ins and changes, ${period}`} bars={barsOf(series, system)} unit="sign-ins and changes" empty={`No sign-ins or changes were recorded in ${period}.`} />
+                  <p className="m-0 text-body text-muted">{plural(totalOf(series, (day) => day.signIns), "sign-in")} · {plural(totalOf(series, (day) => day.changes), "change")}</p>
+                </>
+              )}
+            </Panel>
+
+            <Panel id="student-activity" icon={<ListChecks />} title="Student activity" count={activity.data ? totalOf(series, (day) => day.submissions) : undefined} description={`Work handed in during ${period}.`}>
+              {activity.isError ? <LoadError error={activity.error} what="Student activity" onRetry={() => void activity.refetch()} /> : !activity.data ? <Loading label="Loading student activity" /> : (
+                <>
+                  <CountBars label={`Work handed in, ${period}`} bars={barsOf(series, (day) => day.submissions)} unit="submissions" empty={`No work was handed in during ${period}.`} />
+                  <p className="m-0 text-body text-muted">{plural(totalOf(series, (day) => day.comments), "student comment")} · busiest day: {plural(Math.max(0, ...series.map((day) => day.studentsSubmitting)), "student")} handing in</p>
+                </>
+              )}
+            </Panel>
+          </div>
+        </div>
+
+        {/* Integration status and learning analytics stack in the narrow column, so the column has no
+            gap that the wide column's height would leave (D-106). */}
+        <div className="flex min-w-0 flex-col gap-3 sm:gap-4 @4xl:col-span-4 @4xl:self-start">
+          <Panel id="integration-status" icon={<PlugZap />} title="Integration status" description={integrations.data ? `Checked ${when(integrations.data.checkedAt)}.` : undefined}>
+            {integrations.isError ? <LoadError error={integrations.error} what="Integration status" onRetry={() => void integrations.refetch()} /> : !integrations.data ? <Loading label="Checking integrations" lines={5} /> : (
+              <ul className="m-0 flex flex-1 list-none flex-col divide-y divide-line p-0">
+                {integrations.data.items.map((item) => (
+                  <li key={item.key} className="flex flex-col gap-1 py-2.5 first:pt-0 last:pb-0">
+                    <span className="flex items-center justify-between gap-2">
+                      <strong className="text-body font-semibold">{item.name}</strong>
+                      <Badge tone={statusBadge[item.status].tone}>{statusBadge[item.status].label}</Badge>
+                    </span>
+                    <span className="text-body text-muted">{item.detail}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Panel>
+
+          <Panel
+            id="learning-analytics"
+            icon={<ChartNoAxesColumn />}
+            title="Learning analytics"
+            description="Published coursework in this term's classes."
+            action={<PanelLink onClick={() => navigate(adminPaths.reports)}>Reports</PanelLink>}
+          >
+            {analytics.isError ? <LoadError error={analytics.error} what="Learning analytics" onRetry={() => void analytics.refetch()} /> : !analytics.data ? <Loading label="Loading learning analytics" lines={4} /> : analytics.data.publishedCoursework === 0 ? (
+              <p className="m-0 flex-1 text-body text-muted">No coursework has been published in this term's classes yet, so there is nothing to measure.</p>
+            ) : (
+              <ul aria-label="Learning figures" className="m-0 grid flex-1 list-none grid-cols-2 gap-2 p-0">
+                <Figure value={percent(analytics.data.submissionRate)} label="Handed in" note={`${analytics.data.handedIn.toLocaleString()} of ${analytics.data.expected.toLocaleString()} expected`} />
+                <Figure value={percent(analytics.data.onTimeRate)} label="On time" note="Of work with a due date" />
+                <Figure value={percent(analytics.data.averageScore)} label="Average score" note={`${analytics.data.graded.toLocaleString()} graded`} />
+                <Figure value={analytics.data.awaitingGrading.toLocaleString()} label="Waiting for a grade" note={`Across ${plural(analytics.data.classesWithCoursework, "class", "classes")}`} />
+              </ul>
+            )}
+          </Panel>
+        </div>
       </div>
     </>
   );

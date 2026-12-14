@@ -51,8 +51,13 @@ export function CourseHeader({ code, section, term, title, subject, facts, bread
             <li aria-current="page" className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <CourseCode code={code} />
               <span>{section}</span>
-              <span aria-hidden>·</span>
-              <span>{term}</span>
+              {/* ISMS may send no term name; then there is no "·" and no placeholder. */}
+              {term && (
+                <>
+                  <span aria-hidden>·</span>
+                  <span>{term}</span>
+                </>
+              )}
             </li>
           </ol>
         </nav>
@@ -91,8 +96,12 @@ export function CourseHeader({ code, section, term, title, subject, facts, bread
             {/* On a class color the green code chip would vanish into a green fill. */}
             <CourseCode code={code} tone={fill ? "onColor" : "neutral"} />
             <span>{section}</span>
-            <span aria-hidden>·</span>
-            <span>{term}</span>
+            {term && (
+              <>
+                <span aria-hidden>·</span>
+                <span>{term}</span>
+              </>
+            )}
           </p>
           <h1 tabIndex={-1} className="m-0 text-page-mobile font-semibold tracking-tight outline-none sm:text-page">{title}</h1>
           {subject && <p className="m-0 text-body text-muted">{subject}</p>}

@@ -1,9 +1,8 @@
 import { expectNoAxeViolations, expectReadableText } from "./a11y";
 import { expect, openRole, signInAgain, test } from "./fixtures";
 
-// Display preferences from D-024: cards or table for the Instructor's class lists (the Student's
-// are cards only, D-094), and a sidebar that narrows to icons. Neither changes a journey; both
-// must stay operable by name.
+// Class lists are cards only (D-089 instructor, D-094 student), and the sidebar narrows to
+// icons (D-024). Neither changes a journey; both must stay operable by name.
 
 test.describe("Class list view", () => {
   // D-094: no cards-or-table switch; each card has what the table listed, and opens its class.
@@ -18,12 +17,14 @@ test.describe("Class list view", () => {
     await expect(page.getByRole("table")).toHaveCount(0);
 
     const card = page.getByRole("main").getByRole("button", { name: /^Introduction to Programming/ });
-    await expect(card).toHaveAccessibleName(/Instructor: Prof\. Angela Reyes/);
-    await expect(card).toHaveAccessibleName(/Room: Computer Lab 1/);
-    await expect(card).toHaveAccessibleName(/IT101 · Next class 10:30 AM/);
+    // Every fact is the ISMS one (D-104): the demo classes have no meetings yet, so no room or time.
+    await expect(card).toHaveAccessibleName(/Instructor: Angela Reyes/);
+    await expect(card).toHaveAccessibleName(/Room: To be announced/);
+    await expect(card).toHaveAccessibleName(/IT101 · Next class Schedule to be announced/);
     await expect(card).toHaveAccessibleName(/Section A/);
-    await expect(card).toContainText("Prof. Angela Reyes");
-    await expect(card).toContainText("Computer Lab 1");
+    await expect(card).toContainText("Angela Reyes");
+    await expect(card).not.toContainText("Prof.");
+    await expect(card).not.toContainText("Computer Lab 1");
     await expectNoAxeViolations(page);
     await expectReadableText(page);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
@@ -101,16 +102,16 @@ test.describe("Adaptive layout (D-025)", () => {
 
     // Wide: tasks and calendar start level; the classes sit under the tasks, beside the
     // calendar (D-092).
-    const heading = async (name: string) => (await page.getByRole("heading", { name }).boundingBox()) ?? { x: 0, y: 0 };
+    const heading = async (name: string) => (await page.getByRole("heading", { name, exact: true }).boundingBox()) ?? { x: 0, y: 0 };
     const top = async (name: string) => (await heading(name)).y;
-    expect(Math.abs((await top("Tasks & Assessments")) - (await top("Academic Calendar")))).toBeLessThan(60);
+    expect(Math.abs((await top("Tasks & Assessments")) - (await top("Calendar")))).toBeLessThan(60);
     expect((await top("My Classes")) - (await top("Tasks & Assessments"))).toBeGreaterThan(150);
     expect(Math.abs((await heading("My Classes")).x - (await heading("Tasks & Assessments")).x)).toBeLessThan(2);
-    expect((await heading("Academic Calendar")).x).toBeGreaterThan((await heading("My Classes")).x + 300);
+    expect((await heading("Calendar")).x).toBeGreaterThan((await heading("My Classes")).x + 300);
 
     // Narrow window: the same panels stack instead of squeezing.
     await page.setViewportSize({ width: 1024, height: 768 });
-    expect((await top("Academic Calendar")) - (await top("Tasks & Assessments"))).toBeGreaterThan(200);
+    expect((await top("Calendar")) - (await top("Tasks & Assessments"))).toBeGreaterThan(200);
     await expectNoAxeViolations(page);
   });
 });
@@ -131,7 +132,7 @@ test.describe("Student dashboard (D-071)", () => {
     const next = await box(region("Next due"));
     const announcements = await box(region("Announcements"));
     const tasks = await box(region("Tasks & Assessments"));
-    const calendar = await box(region("Academic Calendar"));
+    const calendar = await box(region("Calendar"));
     const classes = await box(region("My Classes"));
 
     // Top row: Next due, then announcements beside it, ending on one line.
@@ -157,7 +158,7 @@ test.describe("Student dashboard (D-071)", () => {
     // One column on a phone: next due, announcements, tasks, calendar, classes.
     await page.setViewportSize({ width: 390, height: 844 });
     const order = [];
-    for (const name of ["Next due", "Announcements", "Tasks & Assessments", "Academic Calendar", "My Classes"]) order.push((await box(region(name))).y);
+    for (const name of ["Next due", "Announcements", "Tasks & Assessments", "Calendar", "My Classes"]) order.push((await box(region(name))).y);
     expect(order).toEqual([...order].sort((a, b) => a - b));
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
   });
@@ -201,12 +202,18 @@ test.describe("Student dashboard (D-071)", () => {
     expect((await spansTheTile()).height).toBeLessThan(60);
     expect(Math.abs((await height("Tasks & Assessments")) - (await height("My Classes")))).toBeLessThan(2);
 
-    // A month on, nothing is due but the calendar still lists dates. Away that long, the student
-    // signs in again (D-078).
+    // A month on, nothing is due, and the calendar has no school dates to fill in (D-104). Away
+    // that long, the student signs in again (D-078).
     await page.clock.setFixedTime(new Date("2026-11-26T09:00:00+08:00"));
     await signInAgain(page, "/student");
     await expect(tasks.getByText("Nothing is due.")).toBeVisible();
-    await expect(main.getByRole("region", { name: "Academic Calendar", exact: true }).getByRole("listitem")).toHaveCount(4);
+    const calendar = main.getByRole("region", { name: "Calendar", exact: true });
+    await expect(calendar.getByRole("listitem")).toHaveCount(0);
+    await expect(calendar.getByText("No deadlines ahead", { exact: true })).toBeVisible();
+    // The empty state sits in the middle of the tile, not under its heading over blank space.
+    const tile = await box(calendar);
+    const message = await box(calendar.getByText("No deadlines ahead", { exact: true }));
+    expect(Math.abs(message.y + message.height / 2 - (tile.y + tile.height / 2))).toBeLessThan(60);
     // The tile keeps its half, and the buttons take the height the list left.
     expect(Math.abs((await height("Tasks & Assessments")) - (await height("My Classes")))).toBeLessThan(2);
     expect((await spansTheTile()).height).toBeGreaterThan(80);
@@ -220,7 +227,7 @@ test.describe("Student dashboard (D-071)", () => {
     const titles = async (name: string, item: string) =>
       (await main.getByRole("region", { name, exact: true }).locator(item).allInnerTexts()).map((text) => text.trim());
     const tasks = await titles("Tasks & Assessments", "li strong");
-    const calendar = await titles("Academic Calendar", "li strong");
+    const calendar = await titles("Calendar", "li strong");
     expect(tasks).toHaveLength(4);
     expect(calendar.length).toBeGreaterThan(0);
     expect(calendar.filter((title) => tasks.includes(title))).toEqual([]);

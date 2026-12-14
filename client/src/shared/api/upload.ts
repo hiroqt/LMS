@@ -1,4 +1,5 @@
 import { ApiError, apiUrl, kindForStatus } from "./http";
+import { sessionLost } from "../session/account";
 import { identityHeaders, type Viewer } from "./viewer";
 
 export interface UploadOptions {
@@ -19,6 +20,8 @@ export function sendForm<T>(method: "POST" | "PUT", path: string, form: FormData
   return new Promise<T>((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open(method, url);
+    // The API's session cookie (Phase B), as `fetch` sends with `credentials: "include"`.
+    xhr.withCredentials = true;
     xhr.responseType = "text";
     xhr.setRequestHeader("Accept", "application/json");
     for (const [name, value] of Object.entries(identityHeaders(viewer))) xhr.setRequestHeader(name, value);
@@ -29,6 +32,7 @@ export function sendForm<T>(method: "POST" | "PUT", path: string, form: FormData
     const done = () => options.signal?.removeEventListener("abort", cancel);
     xhr.onload = () => {
       done();
+      if (xhr.status === 401) sessionLost();
       let body: unknown;
       try {
         body = xhr.responseText ? JSON.parse(xhr.responseText) : undefined;

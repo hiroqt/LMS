@@ -49,6 +49,9 @@ public sealed class LmsDbContext(DbContextOptions<LmsDbContext> options, TimePro
     public DbSet<OnlineMeeting> Meetings => Set<OnlineMeeting>();
     public DbSet<MeetingAttendance> MeetingAttendance => Set<MeetingAttendance>();
     public DbSet<MeetingChatMessage> MeetingChatMessages => Set<MeetingChatMessage>();
+    public DbSet<UserSession> UserSessions => Set<UserSession>();
+    public DbSet<UserActivity> UserActivity => Set<UserActivity>();
+    public DbSet<SystemSetting> SystemSettings => Set<SystemSetting>();
 
     private const int IdLength = 64;       // ISMS reference ids (students, employees, schedules)
     private const int ClassIdLength = 200;  // LMS class ids
@@ -363,6 +366,8 @@ public sealed class LmsDbContext(DbContextOptions<LmsDbContext> options, TimePro
             e.Property(x => x.TargetId).HasMaxLength(ClassIdLength);
             e.Property(x => x.Summary).HasMaxLength(300).IsRequired();
             e.HasIndex(x => x.CreatedAt);
+            // The admin audit page filters by category and date.
+            e.HasIndex(x => new { x.Category, x.CreatedAt });
         });
 
         b.Entity<OnlineMeeting>(e =>
@@ -398,6 +403,37 @@ public sealed class LmsDbContext(DbContextOptions<LmsDbContext> options, TimePro
             e.Property(x => x.Text).HasMaxLength(global::Lms.Api.Meetings.MeetingLimits.ChatLength).IsRequired();
             e.HasOne<OnlineMeeting>().WithMany().HasForeignKey(x => x.MeetingId).OnDelete(DeleteBehavior.Cascade);
             e.HasIndex(x => x.MeetingId);
+        });
+
+        b.Entity<UserSession>(e =>
+        {
+            e.ToTable("sessions");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.TokenHash).HasMaxLength(64).IsRequired();
+            e.Property(x => x.UserId).HasMaxLength(IdLength);
+            e.Property(x => x.Role).HasMaxLength(20);
+            e.Property(x => x.Name).HasMaxLength(200);
+            e.HasIndex(x => x.TokenHash).IsUnique();
+            e.HasIndex(x => x.ExpiresAt);
+        });
+
+        b.Entity<UserActivity>(e =>
+        {
+            e.ToTable("user_activity");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.UserId).HasMaxLength(IdLength).IsRequired();
+            e.Property(x => x.Role).HasMaxLength(20).IsRequired();
+            e.Property(x => x.Name).HasMaxLength(200);
+            e.HasIndex(x => new { x.UserId, x.Role }).IsUnique();
+            e.HasIndex(x => x.LastSeenAt);
+        });
+
+        b.Entity<SystemSetting>(e =>
+        {
+            e.ToTable("system_settings");
+            e.HasKey(x => x.Key);
+            e.Property(x => x.Key).HasMaxLength(80);
+            e.Property(x => x.Value).HasMaxLength(2000).IsRequired();
         });
 
         var utc = new ValueConverter<DateTime, DateTime>(value => value,

@@ -1,7 +1,6 @@
-import { ArrowRight, BookOpen, CalendarDays, ClipboardCheck, Inbox, Layers, Megaphone } from "lucide-react";
+import { ArrowRight, BookOpen, CalendarDays, ClipboardCheck, Inbox, Info, Layers, Megaphone } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router";
-import { academicEvents } from "../../../data.js";
 import { DateTile } from "../../../shared/components/DateTile";
 import { FocusTile } from "../../../shared/components/FocusTile";
 import { InitialsAvatar, ListRow, RowList } from "../../../shared/components/ListRow";
@@ -10,14 +9,12 @@ import { PanelLink } from "../../../shared/components/PanelLink";
 import { SummaryStrip } from "../../../shared/components/SummaryStrip";
 import { DashboardHeader } from "../../../shared/layout/DashboardHeader";
 import { cn } from "../../../shared/lib/cn";
-import { formatDay, formatFullDate } from "../../../shared/lib/format";
+import { formatDay, formatFullDate, formatTime } from "../../../shared/lib/format";
 import { greeting } from "../../../shared/lib/greeting";
-import { upcomingSchoolEvents, type SchoolEvent } from "../../../shared/lib/schoolNews";
-import { termStatus } from "../../../shared/lib/term";
 import { classTones, onFillFocus } from "../../../shared/lib/tones";
 import { Button } from "../../../shared/ui/Button";
 import { EmptyState } from "../../../shared/ui/EmptyState";
-import { subjectOf, yearLevels, yearOf } from "../api/selectors";
+import { calendarEntries, subjectOf, yearLevels, yearOf } from "../api/selectors";
 import { InstructorClassList } from "../components/InstructorClassList";
 import { YearFilter } from "../components/YearFilter";
 import { useInstructorSession } from "../hooks/useInstructorSession";
@@ -25,10 +22,8 @@ import { useInstructorWorkspace } from "../hooks/useInstructorWorkspace";
 import { instructorPaths } from "../paths";
 import { MyMeetingsPanel } from "../../meet";
 
-const events = academicEvents as SchoolEvent[];
-
-/** How many upcoming school events the Overview lists; the Calendar page has the rest (D-088, D-090). */
-const UPCOMING_DATES = 6;
+/** How many coming deadlines the Overview lists; the Calendar page has the rest (D-088, D-090, D-104). */
+const UPCOMING_DEADLINES = 6;
 /** How many of the latest teacher announcements the Overview lists (D-090). */
 const ANNOUNCEMENTS = 5;
 
@@ -59,7 +54,10 @@ function Overview() {
   const announcements = (store.announcements ?? []).filter((item) => roomIds.has(item.classroomId) && item.status !== "inactive").sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 
   const next = queue[0];
-  const upcoming = upcomingSchoolEvents(events, now).slice(0, UPCOMING_DATES);
+  // Class deadlines from today on. ISMS sends no school calendar, so there are no school dates (D-104).
+  const today = new Date(now);
+  const startOfToday = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime();
+  const upcoming = calendarEntries(store, rooms).filter((item) => item.date.getTime() >= startOfToday).slice(0, UPCOMING_DEADLINES);
 
   return (
     // A bento grid (D-026, D-066). On wide screens it is capped to the screen's height so the whole
@@ -83,7 +81,8 @@ function Overview() {
               <p className="m-0 text-card-title font-semibold">Your review queue is clear.</p>
             )}
           </div>
-          <Button variant="secondary" className={onFillFocus} onClick={() => openReview()}>Review student work<ArrowRight aria-hidden className="size-4" /></Button>
+          {/* Opens a class's Submissions, so it needs a class to open. */}
+          {rooms.length > 0 && <Button variant="secondary" className={onFillFocus} onClick={() => openReview()}>Review student work<ArrowRight aria-hidden className="size-4" /></Button>}
         </div>
       </FocusTile>
       {/*
@@ -128,11 +127,17 @@ function Overview() {
       {/* Three equal columns under the focus row: classes | meetings and review | calendar. */}
       {/* No "All classrooms" link (D-090): My classes is reached from a class page's breadcrumb. */}
       <Panel id="classes-in-progress" className="min-h-0 @4xl:col-span-4" icon={<Layers />} title="Classes in progress">
-        <YearFilter levels={yearLevels(rooms)} selected={year} onSelect={setYear} />
-        {/* The cards are buttons, so Tab reaches and scrolls to each one; the wrapper needs no focus. */}
-        <div className={cn(panelScroll, "flex flex-col py-1")}>
-          <InstructorClassList tile store={store} rooms={visible} onOpen={(room) => navigate(instructorPaths.classPage(room.id))} />
-        </div>
+        {rooms.length ? (
+          <>
+            <YearFilter levels={yearLevels(rooms)} selected={year} onSelect={setYear} />
+            {/* The cards are buttons, so Tab reaches and scrolls to each one; the wrapper needs no focus. */}
+            <div className={cn(panelScroll, "flex flex-col py-1")}>
+              <InstructorClassList tile store={store} rooms={visible} onOpen={(room) => navigate(instructorPaths.classPage(room.id))} />
+            </div>
+          </>
+        ) : (
+          <EmptyState className="flex-1 justify-center" icon={<BookOpen />} title="No classes yet" description="Your classes for this term appear here." />
+        )}
       </Panel>
       <div className="flex min-h-0 min-w-0 flex-col gap-3 sm:gap-4 @4xl:col-span-4">
         <MyMeetingsPanel
@@ -169,39 +174,48 @@ function Overview() {
         </Panel>
       </div>
       <Panel
-        id="month-review"
+        id="upcoming-deadlines"
         className="min-h-0 @4xl:col-span-4"
         icon={<CalendarDays />}
-        title="Academic calendar"
-        description="School announcements"
+        title="Upcoming deadlines"
+        description="Published work in your classes"
         action={<PanelLink onClick={() => navigate(instructorPaths.calendar())}>Calendar</PanelLink>}
       >
         {upcoming.length ? (
-          // The school's coming events (D-090). Read-only, so the list itself takes focus to scroll (C-015).
-          <RowList label="School announcements" tabIndex={0} className={panelScroll}>
+          // Each deadline opens its class's Classwork (D-104).
+          <RowList label="Upcoming deadlines" className={panelScroll}>
             {upcoming.map((item) => (
-              <ListRow key={item.id} lead={<DateTile date={new Date(`${item.date}T00:00:00`)} />} title={item.title} meta={item.category} />
+              <ListRow
+                key={item.id}
+                lead={<DateTile date={item.date} />}
+                title={item.title}
+                meta={`${classLabel(item.classroomId)} · ${item.category} · due ${formatTime(item.date)}`}
+                onOpen={() => item.classroomId && navigate(instructorPaths.classPage(item.classroomId, "Classwork"))}
+              />
             ))}
           </RowList>
         ) : (
-          <p className="m-0 rounded-card border border-dashed border-line-strong p-4 text-body text-muted">No school events are coming up. The Calendar has the whole term.</p>
+          <p className="m-0 rounded-card border border-dashed border-line-strong p-4 text-body text-muted">No deadlines are coming up. Work you publish with a due date appears here.</p>
         )}
       </Panel>
     </div>
   );
 }
 
-/** The Instructor dashboard: one Overview, with no News view (D-090). */
-export default function OverviewPage({ onNavigateRole }: { onNavigateRole: (role: string) => void }) {
+/**
+ * The Instructor dashboard: one Overview, with no News view (D-090). With no classes it keeps its
+ * panels, each with its own empty state, under a note on where classes come from (D-104).
+ */
+export default function OverviewPage() {
   const [now] = useState(Date.now);
-  const term = termStatus(events, now);
-  const { instructors, instructor, rooms } = useInstructorWorkspace();
+  // The ISMS term name of the instructor's classes; no week number, since ISMS sends no term dates (D-104).
+  const { instructors, instructor, rooms, term } = useInstructorWorkspace();
   const { setInstructorId } = useInstructorSession();
 
   return (
     <>
       <DashboardHeader
-        meta={<>{formatFullDate(now)}{term?.phase === "in" && <> · {term.name}, Week {term.week}</>}</>}
+        meta={<>{formatFullDate(now)}{term && <> · {term}</>}</>}
         title={`${greeting(now)}, ${instructor.firstName}`}
         controls={
           instructors.length > 1 && (
@@ -219,18 +233,16 @@ export default function OverviewPage({ onNavigateRole }: { onNavigateRole: (role
           )
         }
       />
-      {!rooms.length ? (
-        <EmptyState
-          icon={<BookOpen />}
-          title="No classrooms assigned yet"
-          description="Classes are assigned in ISMS. Once the registrar schedules a class for this instructor, it appears here."
-          action={
-            <Button variant="secondary" onClick={() => onNavigateRole("admin")}>Open Admin workspace</Button>
-          }
-        />
-      ) : (
-        <Overview />
+      {!rooms.length && (
+        <p role="status" className="m-0 mb-3 flex items-start gap-3 rounded-card border border-line-strong bg-surface p-4 font-sans text-body text-ink sm:mb-4">
+          <Info aria-hidden className="mt-0.5 size-5 shrink-0 text-primary-700" />
+          <span className="flex flex-col gap-0.5">
+            <strong className="font-semibold">No classes are assigned to you this term</strong>
+            <span className="text-muted">Classes come from ISMS. Once the registrar schedules a class for you, it appears here within about 15 minutes.</span>
+          </span>
+        </p>
       )}
+      <Overview />
     </>
   );
 }

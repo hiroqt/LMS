@@ -11,11 +11,8 @@ flowchart TD
     B --> C{Choose a workspace action}
     C -->|News and announcements| N[Switch dashboard to News & announcements]
     N --> N1[Read teacher announcements]
-    N --> N2[Read school announcements]
-    N --> N3[Browse featured school announcement]
-    N3 -->|View calendar| CAL
 
-    C -->|Academic calendar icon| CAL[Academic calendar]
+    C -->|Calendar icon| CAL[Calendar: class deadlines]
     C -->|Tasks| T[Tasks list]
     C -->|My classes| CL[Choose a class]
     C -->|Search| S[Search classes, assessments, and materials]
@@ -88,7 +85,7 @@ flowchart TD
 ## How to read this flow
 
 - **Today** is the starting point and the workspace breadcrumb returns to it. The dashboard can switch between Overview and News & announcements; its due, completed, activity, class, assessment, and material shortcuts open the corresponding workspace path.
-- The **academic calendar** is opened from the top bar or the dashboard. Assessment entries lead to assessment details; school events are informational entries.
+- The **calendar** is opened from the top bar or the dashboard. It lists the due dates of the student's classwork only, and each leads to its assessment details. ISMS sends no school calendar, so there are no school dates or school news (D-104).
 - **Tasks** groups assessments by due status. Selecting an assessment opens the same details view as calendar, notifications, search, and classwork.
 - A **class** opens on Stream. Its tabs provide Stream, Classwork, Modules, Materials, People, Attendance, and Meetings. Modules (D-033) shows each module with its submodules nested under it and the materials and assessments placed in each. Attendance lists the student's own months, newest first: days present, school days, and attendance % (days present ÷ school days × 100), or "Not recorded" when the instructor has not entered their days. It is not counted in grades yet (D-035). Assessment and material detail back buttons return to their matching class tab, or to the module page when opened from one (D-077).
 - **Class meetings** (D-072): while the instructor has a meeting on, a **Live now** banner above the class tabs has **Join meeting** (it replaces the Discord link). The meeting page opens in the same tab on a pre-join screen: the camera preview, Microphone (off to start, and not available when the instructor hasn't let students speak) and Camera, then **Join now**. A meeting that hasn't started shows **Waiting for the instructor** and joins by itself when it starts. In the meeting: **Raise hand** (shown first in People, to everyone), **Reactions** (six, on your tile for a few seconds), **Chat** (with an unread count; everyone sees when the instructor saves it; links open), **People**, **Share screen** on a computer when the instructor allows it, and **More** for **Data saver** (stops other people's video, keeps sound and shared screens) and Grid or Speaker layout; anyone can be pinned. A shared screen fills the meeting with everyone in a strip. On a phone, Chat and People open as a sheet. When the instructor asks you to unmute, a prompt offers **Turn on mic** or **Not now**; changes to what students may do, the lock, and chat saving are said above the meeting. The Today dashboard lists live and coming meetings when there are any; a live one joins from its row. A past meeting in the Meetings tab opens its page with the saved chat, when the instructor saved it. On a computer, **Blur background** is on the pre-join screen and in More; it is remembered. **Leave** ends with **Join again** and **Back to class**. The **Meetings** tab lists upcoming and past meetings, read-only.
@@ -97,7 +94,7 @@ flowchart TD
 
 ## Prototype boundaries
 
-There is no real account yet: `/login` takes the demo accounts (D-078, D-080), and the student is a demo identity chosen on Today, which the LMS API accepts only in Development and Demo mode. Work, attempts, grades and uploaded assignment files are saved by the LMS API (D-055, D-060). The academic calendar is sample data, not an official TMCC schedule.
+There is no real account yet: `/login` takes the demo accounts (D-078, D-080), and the student is a demo identity chosen on Today, which the LMS API accepts only in Development and Demo mode. Work, attempts, grades and uploaded assignment files are saved by the LMS API (D-055, D-060).
 
 ## Since the rebuild (2026-11-17)
 

@@ -193,7 +193,7 @@ function Workspace() {
                 <DialogContent title="Search">{searchField(true)}</DialogContent>
               </Dialog>
               {/* Phones reach the calendar from the bottom bar; this keeps the top bar within 320px. */}
-              <IconButton label="Academic calendar" className="hidden md:inline-flex" onClick={() => navigate(studentPaths.calendar())}><CalendarDays /></IconButton>
+              <IconButton label="Calendar" className="hidden md:inline-flex" onClick={() => navigate(studentPaths.calendar())}><CalendarDays /></IconButton>
               <NotificationsPopover
                 heading="Coming up"
                 emptyText="You’re all caught up."

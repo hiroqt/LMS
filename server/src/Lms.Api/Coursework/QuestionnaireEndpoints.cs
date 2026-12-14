@@ -14,7 +14,7 @@ public static class QuestionnaireEndpoints
 {
     public static IEndpointRouteBuilder MapQuestionnaireEndpoints(this IEndpointRouteBuilder app)
     {
-        var group = app.MapGroup("/api/questionnaires").RequireDemoUser();
+        var group = app.MapGroup("/api/questionnaires").RequireUser();
 
         group.MapGet("", async Task<IResult> (HttpContext http, LmsDbContext db, CancellationToken ct) =>
         {
