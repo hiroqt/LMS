@@ -36,7 +36,8 @@ export function classMark(subject: Subject | undefined): string {
 
 export function currentTermName(store: RoleStore): string {
   const admin = store.systemAdministration;
-  return admin?.terms.find((term) => term.id === admin.settings.currentTermId)?.name || "Fall 2026";
+  // No made-up fallback (D-104): without a term the screens show none.
+  return admin?.terms.find((term) => term.id === admin.settings.currentTermId)?.name || "";
 }
 
 const moduleIdsOf = (store: RoleStore, roomId: string) => new Set(store.modules.filter((item) => item.classroomId === roomId).map((item) => item.id));
@@ -250,23 +251,23 @@ export function searchInstructor(store: RoleStore, rooms: Classroom[], query: st
     .slice(0, 6);
 }
 
-/** A date on the instructor's calendar: a school date, or a deadline in one of their classes. */
+/** A deadline on the instructor's calendar, in one of their classes. */
 export interface InstructorCalendarEntry extends CalendarMark {
-  /** "Assessment" or "Assignment" for a deadline; the school's category for a school date. */
+  /** "Assessment" or "Assignment". */
   category: string;
-  /** The class a deadline belongs to; none for a school date. */
+  /** The class the deadline belongs to. */
   classroomId?: string;
 }
 
 /**
- * School dates plus the published, dated coursework of these classes, earliest first. The
- * Overview lists the next few; the Calendar page shows a whole month (D-088).
+ * The published, dated coursework of these classes, earliest first. The Overview lists the next
+ * few; the Calendar page shows a whole month (D-088). No school dates: ISMS sends no school
+ * calendar, so the LMS shows none (D-104).
  */
-export function calendarEntries(store: RoleStore, rooms: Classroom[], events: Array<{ id: string; title: string; date: string; category: string }>): InstructorCalendarEntry[] {
+export function calendarEntries(store: RoleStore, rooms: Classroom[]): InstructorCalendarEntry[] {
   const roomIds = new Set(rooms.map((room) => room.id));
   const moduleRoom = new Map(store.modules.map((module) => [module.id, module.classroomId]));
   const entries: InstructorCalendarEntry[] = [
-    ...events.map((item) => ({ id: item.id, title: item.title, date: new Date(`${item.date}T12:00:00`), kind: "event" as const, category: item.category })),
     ...store.exams
       .filter((item) => item.dueAt && !item.draft && item.status !== "inactive" && roomIds.has(item.classroomId))
       .map((item) => ({ id: item.id, title: item.title, date: new Date(item.dueAt ?? ""), kind: "deadline" as const, category: "Assessment", classroomId: item.classroomId })),

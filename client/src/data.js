@@ -154,28 +154,6 @@ export const assessments = templates.flatMap(
     })),
 );
 
-export const academicEvents = [
-  { id: "term-start", title: "Fall term begins", date: "2026-08-17", category: "Term date" },
-  { id: "advising-week", title: "Academic advising week begins", date: "2026-10-05", category: "Academic event" },
-  { id: "add-drop-deadline", title: "Last day to add or drop classes", date: "2026-10-09", category: "Deadline" },
-  { id: "midterms-begin", title: "Midterm exam week begins", date: "2026-11-02", category: "Exam period" },
-  { id: "midterms-end", title: "Midterm exam week ends", date: "2026-11-06", category: "Exam period" },
-  { id: "campus-holiday", title: "Campus holiday · no classes", date: "2026-11-11", category: "No classes" },
-  { id: "student-showcase", title: "Student showcase assembly", date: "2026-11-13", category: "School event" },
-  { id: "fall-break-begins", title: "Fall break begins", date: "2026-11-23", category: "No classes" },
-  { id: "fall-break-ends", title: "Fall break ends", date: "2026-11-27", category: "No classes" },
-  { id: "finals-begin", title: "Final exam week begins", date: "2026-12-07", category: "Exam period" },
-  { id: "classes-end", title: "Last day of classes", date: "2026-12-11", category: "Term date" },
-  { id: "grades-due", title: "Final grades due", date: "2026-12-14", category: "Deadline" },
-  { id: "term-end", title: "Fall term ends", date: "2026-12-18", category: "Term date" },
-];
-
-export const featuredAnnouncements = [
-  { eventId: "midterms-begin", summary: "Midterm week runs November 2–6. Check your class pages for teacher-specific exam details.", image: "/midterm-exams-banner.jpg" },
-  { eventId: "student-showcase", summary: "Join the school community to celebrate student projects and performances in the auditorium.", image: "/campus-event-banner.jpg" },
-  { eventId: "fall-break-begins", summary: "Fall break begins November 23. Review the academic calendar for the full break schedule.", image: "/campus-break-banner.jpg" },
-];
-
 const materialsByCourse = {
   biology: [
     [

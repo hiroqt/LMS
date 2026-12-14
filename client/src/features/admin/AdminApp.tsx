@@ -1,27 +1,26 @@
-import { BookOpen, CalendarDays, ClipboardCheck, FileText, LayoutDashboard, ListChecks, Search, Settings, ShieldCheck, UsersRound } from "lucide-react";
-import { lazy, Suspense, useMemo, useState } from "react";
+import { BookOpen, CalendarDays, ClipboardCheck, FileText, LayoutDashboard, Search, Settings, ShieldCheck, UsersRound } from "lucide-react";
+import { lazy, Suspense, useState } from "react";
 import { Route, Routes, useLocation, useNavigate } from "react-router";
 import { HelpSupport } from "../../shared/components/HelpSupport";
+import { IdleSignOut } from "../../shared/components/IdleSignOut";
 import { LogoutButton } from "../../shared/components/LogoutButton";
 import { NotificationsPopover, type NotificationItem } from "../../shared/components/NotificationsPopover";
 import { ProfileSummary } from "../../shared/components/ProfileSummary";
-import { endSession, type LoginState } from "../../shared/session/session";
 import { TopbarSearch, type TopbarSearchResult } from "../../shared/components/TopbarSearch";
 import { AppShell, type NavItem } from "../../shared/layout/AppShell";
+import { endSession } from "../../shared/session/session";
 import { Dialog, DialogContent, DialogTrigger } from "../../shared/ui/Dialog";
 import { IconButton } from "../../shared/ui/IconButton";
 import { Skeleton, SkeletonGroup } from "../../shared/ui/Skeleton";
 import { Toaster } from "../../shared/ui/toast/Toaster";
-import { AdminContext } from "./adminContext";
-import type { AdminData } from "./data/types";
-import { useAdminData } from "./hooks/useAdminData";
-import { classroomName, fullName } from "./lib/records";
+import type { AdminIntegrations } from "./api/types";
+import { useAdminIdentity } from "./hooks/useAdminIdentity";
+import { useAdminIntegrations } from "./hooks/useAdminQueries";
 import { adminPaths } from "./paths";
 import OverviewPage from "./pages/OverviewPage";
 
 const UsersPage = lazy(() => import("./pages/UsersPage"));
 const CoursesPage = lazy(() => import("./pages/CoursesPage"));
-const EnrollmentsPage = lazy(() => import("./pages/EnrollmentsPage"));
 const RolesPage = lazy(() => import("./pages/RolesPage"));
 const AuditPage = lazy(() => import("./pages/AuditPage"));
 const ReportsPage = lazy(() => import("./pages/ReportsPage"));
@@ -33,13 +32,12 @@ const SettingsPage = lazy(() => import("./pages/SettingsPage"));
 const nav: (NavItem & { path: string })[] = [
   { id: "overview", label: "Overview", icon: <LayoutDashboard />, path: adminPaths.overview },
   { id: "courses", label: "Course management", icon: <BookOpen />, group: "Courses", path: adminPaths.courses() },
-  { id: "enrollments", label: "Enrollments", icon: <ListChecks />, group: "Courses", path: adminPaths.enrollments() },
   { id: "users", label: "User management", icon: <UsersRound />, group: "People and access", path: adminPaths.users() },
   { id: "roles", label: "Role management", icon: <ShieldCheck />, group: "People and access", path: adminPaths.roles },
   { id: "audit", label: "Audit logs", icon: <ClipboardCheck />, group: "Oversight", path: adminPaths.audit },
   { id: "reports", label: "System reports", icon: <FileText />, group: "Oversight", path: adminPaths.reports },
   { id: "terms", label: "Academic terms", icon: <CalendarDays />, group: "System", path: adminPaths.terms },
-  { id: "settings", label: "Settings", icon: <Settings />, group: "System", path: adminPaths.settings },
+  { id: "settings", label: "System configuration", icon: <Settings />, group: "System", path: adminPaths.settings },
 ];
 
 function sectionOf(pathname: string): string {
@@ -51,29 +49,29 @@ interface SearchResult extends TopbarSearchResult {
   path: string;
 }
 
-function searchAdmin(data: AdminData, query: string): SearchResult[] {
-  const term = query.trim().toLowerCase();
-  if (!term) return [];
-  const results: SearchResult[] = [
-    ...data.users.map((user) => ({ id: user.id, kind: "Person", title: `${fullName(user)} (${user.role})`, path: adminPaths.users() })),
-    ...data.subjects.map((subject) => ({ id: subject.id, kind: "Subject", title: `${subject.code} · ${subject.title}`, path: adminPaths.courses("subjects") })),
-    ...data.classrooms.map((room) => ({ id: room.id, kind: "Classroom", title: classroomName(data, room.id), path: adminPaths.courses("classrooms") })),
+/**
+ * The top-bar search opens a directory with the words already searched, so the matches are the
+ * API's own (D-105): nothing is searched in the browser, where the school's records never are.
+ * A page name also matches, e.g. "audit".
+ */
+function searchAdmin(query: string): SearchResult[] {
+  const text = query.trim();
+  if (!text) return [];
+  const term = text.toLowerCase();
+  return [
+    { id: "students", kind: "Students", title: `matching “${text}”`, path: adminPaths.users("students", text) },
+    { id: "staff", kind: "Staff", title: `matching “${text}”`, path: adminPaths.users("staff", text) },
+    { id: "classes", kind: "Classes", title: `matching “${text}”`, path: adminPaths.courses("classes", text) },
+    { id: "subjects", kind: "Subjects", title: `matching “${text}”`, path: adminPaths.courses("subjects", text) },
+    ...nav.filter((item) => item.label.toLowerCase().includes(term)).map((item) => ({ id: item.id, kind: "Page", title: item.label, path: item.path })),
   ];
-  return results.filter((item) => `${item.kind} ${item.title}`.toLowerCase().includes(term)).slice(0, 6);
 }
 
-/** Setup issues and recent changes, as chosen under Settings → In-app alerts. */
-function notificationsFor(data: AdminData): (NotificationItem & { path: string })[] {
-  const alerts = data.systemAdministration.settings.notifications;
-  const logs = data.systemAdministration.auditLogs;
-  const unmatched = data.classrooms.filter((room) => room.status === "active" && !data.enrollments.some((item) => item.classroomId === room.id && item.status === "active")).length;
-  const recent = (category: string, path: string) =>
-    logs.filter((event) => event.category === category).slice(0, 2).map((event) => ({ id: event.id, title: `${event.action} · ${event.target}`, meta: `${event.actorName} · ${new Date(event.timestamp).toLocaleString()}`, path }));
-  return [
-    ...(unmatched && alerts.setupIssues ? [{ id: "unmatched-classes", title: `${unmatched} classroom${unmatched === 1 ? "" : "s"} need student enrollment`, meta: "Open Enrollments to add students", path: adminPaths.enrollments() }] : []),
-    ...(alerts.userChanges ? recent("users", adminPaths.users()) : []),
-    ...(alerts.courseworkActivity ? recent("activity", adminPaths.audit) : []),
-  ];
+/** What needs an admin's attention: every integration that is not working, as the API reported it. */
+function alertsFrom(integrations: AdminIntegrations | undefined): NotificationItem[] {
+  return (integrations?.items ?? [])
+    .filter((item) => item.status === "down" || item.status === "warning")
+    .map((item) => ({ id: item.key, title: `${item.name}: ${item.status === "down" ? "not working" : "needs a check"}`, meta: item.detail }));
 }
 
 function ScreenLoading() {
@@ -87,25 +85,21 @@ function ScreenLoading() {
 
 function Workspace() {
   const navigate = useNavigate();
-  // Admin opens without signing in (D-078), but Log out still ends the shared session, so the
-  // other workspaces sign out too (D-080).
-  const handleLogout = () => {
-    endSession("manual");
-    navigate("/login", { state: { signedOut: "manual" } satisfies LoginState });
-  };
   const location = useLocation();
-  const [data, update] = useAdminData();
-  const session = useMemo(() => ({ data, update }), [data, update]);
+  const identity = useAdminIdentity();
+  const integrations = useAdminIntegrations();
   const [mobileSearch, setMobileSearch] = useState(false);
   const section = sectionOf(location.pathname);
-  const notifications = notificationsFor(data);
+  const alerts = alertsFrom(integrations.data);
+  // Log out ends the session in every tab; IdleSignOut then opens /login (D-078, D-080).
+  const handleLogout = () => endSession("manual");
 
   const searchField = (autoFocus = false) => (
     <TopbarSearch
       label="Search admin workspace"
-      placeholder="Search people, subjects, classrooms"
+      placeholder="Search people, classes, subjects"
       autoFocus={autoFocus}
-      search={(query) => searchAdmin(data, query)}
+      search={searchAdmin}
       onSelect={(result) => {
         setMobileSearch(false);
         navigate(result.path);
@@ -114,7 +108,7 @@ function Workspace() {
   );
 
   return (
-    <AdminContext.Provider value={session}>
+    <>
       <AppShell
         roleLabel="Admin"
         navLabel="admin navigation"
@@ -147,13 +141,8 @@ function Workspace() {
               </DialogTrigger>
               <DialogContent title="Search">{searchField(true)}</DialogContent>
             </Dialog>
-            <NotificationsPopover
-              heading="Setup updates"
-              emptyText="You’re all caught up."
-              items={notifications}
-              onSelect={(item) => navigate(notifications.find((entry) => entry.id === item.id)?.path ?? adminPaths.overview)}
-            />
-            <ProfileSummary name="Taylor Morgan" subtitle="Administrator · Demo" />
+            <NotificationsPopover heading="System alerts" emptyText="Every integration is working." items={alerts} onSelect={() => navigate(adminPaths.overview)} />
+            <ProfileSummary name={identity.name} subtitle={identity.subtitle} />
           </>
         }
       >
@@ -161,7 +150,6 @@ function Workspace() {
           <Routes>
             <Route path="admin/users" element={<UsersPage />} />
             <Route path="admin/courses" element={<CoursesPage />} />
-            <Route path="admin/enrollments" element={<EnrollmentsPage />} />
             <Route path="admin/roles" element={<RolesPage />} />
             <Route path="admin/audit" element={<AuditPage />} />
             <Route path="admin/reports" element={<ReportsPage />} />
@@ -172,11 +160,13 @@ function Workspace() {
           </Routes>
         </Suspense>
       </AppShell>
-    </AdminContext.Provider>
+      {/* Admin signs in like every workspace and signs out after 5 minutes without activity (D-105). */}
+      <IdleSignOut />
+    </>
   );
 }
 
-/** Root of the Admin UI. Its data is fictional and browser-local (AGENTS.md). */
+/** Root of the Admin UI. Everything it shows is read from the LMS API (D-105); nothing is kept in the browser. */
 export default function AdminApp() {
   return (
     <Toaster>

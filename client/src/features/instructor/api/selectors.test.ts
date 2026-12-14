@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { createInitialData } from "../../admin/data/lmsData.js";
+import { createRoleStore } from "./testing/roleStore.js";
 import { activeInstructors, calendarEntries, classMark, classroomsOf, classWork, contentByModule, gradebookAverages, gradedLabel, notHandedInGrades, publishedWork, reviewQueue, searchInstructor, studentsWithoutWork, subjectOf, yearLevels, yearOf } from "./selectors";
 import type { User } from "./types";
 import type { RoleStore } from "./types";
 
-const seed = () => createInitialData() as RoleStore;
+// The fixture is plain JavaScript; it holds the parts of the store these selectors read.
+const seed = () => createRoleStore() as unknown as RoleStore;
 
 describe("instructor selectors", () => {
   it("lists active instructors and their active classrooms", () => {
@@ -135,11 +136,7 @@ describe("instructor selectors", () => {
   });
 });
 
-describe("calendarEntries (D-088)", () => {
-  const events = [
-    { id: "e1", title: "Fall term ends", date: "2026-12-18", category: "Term date" },
-    { id: "e0", title: "Advising week", date: "2026-10-05", category: "Academic event" },
-  ];
+describe("calendarEntries (D-088, D-104)", () => {
   const store = {
     ...seed(),
     modules: [{ id: "m1", classroomId: "c1", title: "Unit 1", order: 1 }, { id: "m2", classroomId: "other", title: "Unit 1", order: 1 }],
@@ -157,16 +154,14 @@ describe("calendarEntries (D-088)", () => {
   } as unknown as RoleStore;
   const rooms = [{ id: "c1", subjectId: "", instructorId: "", section: "A", status: "active" }];
 
-  it("lists school dates and the published, dated work of these classes, earliest first", () => {
-    const entries = calendarEntries(store, rooms, events);
-    expect(entries.map((item) => item.id)).toEqual(["e0", "a1", "x1", "e1"]);
-    expect(entries[1]).toMatchObject({ kind: "deadline", category: "Assignment", classroomId: "c1" });
-    expect(entries[2]).toMatchObject({ kind: "deadline", category: "Assessment", classroomId: "c1" });
-    expect(entries[3]).toMatchObject({ kind: "event", category: "Term date" });
-    expect(entries[3]?.classroomId).toBeUndefined();
+  it("lists only the published, dated work of these classes, earliest first", () => {
+    const entries = calendarEntries(store, rooms);
+    expect(entries.map((item) => item.id)).toEqual(["a1", "x1"]);
+    expect(entries[0]).toMatchObject({ kind: "deadline", category: "Assignment", classroomId: "c1" });
+    expect(entries[1]).toMatchObject({ kind: "deadline", category: "Assessment", classroomId: "c1" });
   });
 
-  it("has no deadlines without classes", () => {
-    expect(calendarEntries(store, [], events).map((item) => item.kind)).toEqual(["event", "event"]);
+  it("is empty without classes: there are no school dates to show", () => {
+    expect(calendarEntries(store, [])).toEqual([]);
   });
 });

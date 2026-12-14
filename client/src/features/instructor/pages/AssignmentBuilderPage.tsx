@@ -37,6 +37,7 @@ import {
 } from "../api/assignments";
 import { useRubrics } from "../api/rubrics";
 import { classContent, subjectOf } from "../api/selectors";
+import { NeedsModule } from "../components/NeedsModule";
 import type { Activity, Classroom } from "../api/types";
 import { focusTarget } from "../components/questionEditor/focus";
 import { useEditRevision } from "../hooks/useEditRevision";
@@ -64,12 +65,19 @@ interface BuilderStart {
 /** The assignment builder (D-058, D-059): …/assignments/new, or …/assignments/{id}/edit for a draft or a published one. */
 export default function AssignmentBuilderPage() {
   const { classId = "", assignmentId } = useParams();
-  const { rooms } = useInstructorWorkspace();
+  const { store, rooms } = useInstructorWorkspace();
   // The first save moves the URL from …/new to …/{id}/edit; that is still this builder.
   const [created, setCreated] = useState<string | null>(null);
   const room = rooms.find((item) => item.id === classId);
   if (!room) return <Navigate to={instructorPaths.classes()} replace />;
   if (assignmentId && assignmentId !== created) return <EditLoader key={assignmentId} room={room} id={Number(assignmentId)} />;
+  if (!created && !classContent(store, room.id).modules.length) {
+    return (
+      <Frame room={room} title="New assignment">
+        <NeedsModule classId={room.id} what="assignment" />
+      </Frame>
+    );
+  }
   return <Builder room={room} onCreated={setCreated} />;
 }
 

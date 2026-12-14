@@ -146,6 +146,10 @@ export function useInstructorActions() {
           }),
         ),
 
+      /** A top-level module, placed after the class's other modules. A class has none until its instructor adds one. */
+      createModule: (classroomId: string, title: string) =>
+        run(() => send("POST", `${classPath(classroomId)}/modules`, { title })),
+
       /** A submodule sits one level under a module; the server refuses deeper nesting. */
       createSubmodule: (classroomId: string, parentId: string, title: string) =>
         run(() => send("POST", `${classPath(classroomId)}/modules`, { title, parentModuleId: Number(parentId) })),

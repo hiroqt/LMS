@@ -1,7 +1,6 @@
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import { useState } from "react";
 import { useSearchParams } from "react-router";
-import { academicEvents } from "../../../data.js";
 import { DateTile } from "../../../shared/components/DateTile";
 import { ListRow, RowList } from "../../../shared/components/ListRow";
 import { MonthGrid } from "../../../shared/components/MonthGrid";
@@ -9,7 +8,6 @@ import { SectionHeading } from "../../../shared/components/SectionHeading";
 import { PageHeader } from "../../../shared/layout/PageHeader";
 import { inMonth } from "../../../shared/lib/calendar";
 import { formatMonth, formatTime } from "../../../shared/lib/format";
-import type { SchoolEvent } from "../../../shared/lib/schoolNews";
 import { Button } from "../../../shared/ui/Button";
 import { Card } from "../../../shared/ui/Card";
 import { IconButton } from "../../../shared/ui/IconButton";
@@ -17,8 +15,6 @@ import { calendarEntries, subjectOf } from "../api/selectors";
 import { useGuardedNavigate } from "../hooks/useGuardedNavigate";
 import { useInstructorWorkspace } from "../hooks/useInstructorWorkspace";
 import { instructorPaths, monthParam } from "../paths";
-
-const events = academicEvents as SchoolEvent[];
 
 /** The month in `?month=YYYY-MM`, or the current month when it is missing or not a month. */
 function monthFrom(value: string | null, now: number): Date {
@@ -30,8 +26,9 @@ function monthFrom(value: string | null, now: number): Date {
 }
 
 /**
- * The instructor's academic calendar (D-088): a whole month of school dates and the deadlines in
- * their classes, beside that month's list. The Overview shows only the next few dates and links here.
+ * The instructor's calendar (D-088): a whole month of the deadlines in their classes, beside that
+ * month's list. The Overview shows only the next few and links here. No school dates: ISMS sends
+ * no school calendar (D-104).
  */
 export default function CalendarPage() {
   const navigate = useGuardedNavigate();
@@ -41,8 +38,7 @@ export default function CalendarPage() {
   const month = monthFrom(params.get("month"), now);
   const current = monthFrom(null, now);
   const isCurrent = month.getTime() === current.getTime();
-  const entries = inMonth(calendarEntries(store, rooms, events), month);
-  const deadlines = entries.filter((item) => item.kind === "deadline").length;
+  const entries = inMonth(calendarEntries(store, rooms), month);
 
   const showMonth = (next: Date) => {
     const query = new URLSearchParams(params);
@@ -58,8 +54,8 @@ export default function CalendarPage() {
   return (
     <>
       <PageHeader
-        title="Academic calendar"
-        description="School dates and the deadlines in your classes, a month at a time."
+        title="Calendar"
+        description="The deadlines in your classes, a month at a time."
         actions={
           <>
             {!isCurrent && <Button variant="secondary" onClick={() => showMonth(current)}>This month</Button>}
@@ -73,34 +69,30 @@ export default function CalendarPage() {
       />
       <div className="grid grid-cols-1 gap-4 @4xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] sm:gap-6">
         <Card className="p-3 sm:p-4">
-          <MonthGrid month={month} entries={entries} now={now} label={`${formatMonth(month)} academic calendar`} size="full" />
+          <MonthGrid month={month} entries={entries} now={now} label={`${formatMonth(month)} calendar`} size="full" />
         </Card>
         <section aria-labelledby="calendar-agenda" className="flex min-w-0 flex-col gap-3 rounded-card border border-line bg-surface p-4 font-sans text-ink sm:p-5">
           <SectionHeading
             id="calendar-agenda"
             icon={<CalendarDays />}
             title={formatMonth(month)}
-            description={`${entries.length - deadlines} academic ${entries.length - deadlines === 1 ? "date" : "dates"} · ${deadlines} class ${deadlines === 1 ? "deadline" : "deadlines"}`}
+            description={`${entries.length} class ${entries.length === 1 ? "deadline" : "deadlines"}`}
           />
           {entries.length ? (
-            // Deadlines open their class's Classwork; school dates are read-only (C-015).
+            // Each deadline opens its class's Classwork.
             <RowList>
-              {entries.map((item) =>
-                item.kind === "deadline" ? (
-                  <ListRow
-                    key={item.id}
-                    lead={<DateTile date={item.date} />}
-                    title={item.title}
-                    meta={`${classLabel(item.classroomId)} · ${item.category} · due ${formatTime(item.date)}`}
-                    onOpen={() => item.classroomId && navigate(instructorPaths.classPage(item.classroomId, "Classwork"))}
-                  />
-                ) : (
-                  <ListRow key={item.id} lead={<DateTile date={item.date} />} title={item.title} meta={`${item.category} · Academic date`} />
-                ),
-              )}
+              {entries.map((item) => (
+                <ListRow
+                  key={item.id}
+                  lead={<DateTile date={item.date} />}
+                  title={item.title}
+                  meta={`${classLabel(item.classroomId)} · ${item.category} · due ${formatTime(item.date)}`}
+                  onOpen={() => item.classroomId && navigate(instructorPaths.classPage(item.classroomId, "Classwork"))}
+                />
+              ))}
             </RowList>
           ) : (
-            <p className="m-0 rounded-card border border-dashed border-line-strong p-4 text-body text-muted">Nothing is scheduled in {formatMonth(month)}.</p>
+            <p className="m-0 rounded-card border border-dashed border-line-strong p-4 text-body text-muted">Nothing is due in {formatMonth(month)}.</p>
           )}
         </section>
       </div>

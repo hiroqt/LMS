@@ -8,7 +8,6 @@ import { PanelLink } from "../../../shared/components/PanelLink";
 import { DashboardHeader } from "../../../shared/layout/DashboardHeader";
 import { cn } from "../../../shared/lib/cn";
 import { formatDue, formatFullDate } from "../../../shared/lib/format";
-import { termStatus } from "../../../shared/lib/term";
 import { classTones, onFillFocus } from "../../../shared/lib/tones";
 import { Button } from "../../../shared/ui/Button";
 import { EmptyState } from "../../../shared/ui/EmptyState";
@@ -67,9 +66,9 @@ function NextDueTile({ catalog, item, className }: { catalog: StudentCatalog; it
 
 /**
  * Tasks, My Classes and the calendar share a fixed height on wide screens (D-092), so they use
- * a compact padding, and a list that doesn't fit scrolls inside its tile. The list takes focus so
- * the keyboard can scroll it; `relative` keeps the rows' `sr-only` text inside the scroll box,
- * where it would otherwise stretch the page.
+ * the compact padding of the Instructor Overview's top row (D-090), and a list that doesn't fit
+ * scrolls inside its tile. The list takes focus so the keyboard can scroll it; `relative` keeps
+ * the rows' `sr-only` text inside the scroll box (L-125).
  */
 const COMPACT_TILE = "gap-2 p-4 sm:p-4";
 const INSIDE_SCROLL = "relative -mx-1 min-h-0 flex-1 overflow-y-auto rounded-control px-1 focus-visible:outline-3 focus-visible:outline-focus";
@@ -159,29 +158,37 @@ function CalendarPanel({ catalog, completed, shown, now, className }: { catalog:
   const today = new Date(now);
   const startOfToday = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime();
   // The next deadlines are in the tiles beside it, so the calendar shows what comes after
-  // them and the school's own dates, instead of the same work twice (D-071).
+  // them instead of the same work twice (D-071). Class deadlines only: ISMS sends no school
+  // calendar (D-104).
   const listed = new Set(shown.map((item) => item.id));
-  const entries = calendarEntries(catalog.assessments, catalog.academicEvents)
-    .filter((entry) => entry.date.getTime() >= startOfToday && !(entry.assessment && (!needsWork(entry.assessment, completed) || listed.has(entry.assessment.id))))
+  const entries = calendarEntries(catalog.assessments)
+    .filter((entry) => entry.date.getTime() >= startOfToday && needsWork(entry.assessment, completed) && !listed.has(entry.assessment.id))
     .slice(0, 4);
   return (
     // A fixed 25rem on wide screens, shared in halves by Tasks and My Classes beside it, so the
     // dashboard fits a 1440×900 screen whatever the rows hold (D-092).
-    <Panel id="calendar-panel" className={cn(COMPACT_TILE, "@4xl:h-100", className)} icon={<CalendarDays />} title="Academic Calendar" action={<PanelLink onClick={() => navigate(studentPaths.calendar())}>View calendar</PanelLink>}>
+    <Panel id="calendar-panel" className={cn(COMPACT_TILE, "@4xl:h-100", className)} icon={<CalendarDays />} title="Calendar" action={<PanelLink onClick={() => navigate(studentPaths.calendar())}>View calendar</PanelLink>}>
       {entries.length ? (
         // Read-only timeline: deadlines open from Tasks, so each has one control (C-015).
-        <RowList label="Upcoming dates" tabIndex={0} className={INSIDE_SCROLL}>
+        <RowList label="Later deadlines" tabIndex={0} className={INSIDE_SCROLL}>
           {entries.map((entry) => (
             <ListRow
               key={entry.id}
               lead={<DateTile date={entry.date} />}
               title={entry.title}
-              meta={entry.assessment ? `${courseName(catalog, entry.assessment.courseId)} · Deadline` : `${entry.category} · School calendar`}
+              meta={`${courseName(catalog, entry.assessment.courseId)} · Deadline`}
             />
           ))}
         </RowList>
       ) : (
-        <p className="m-0 text-body text-muted">No dates ahead this term.</p>
+        // Centered in the tile, like My Classes' empty state, so a fixed-height tile with no dates
+        // is not a heading over blank space.
+        <EmptyState
+          className="flex-1 justify-center"
+          icon={<CalendarDays />}
+          title={shown.length ? "No later deadlines" : "No deadlines ahead"}
+          description={shown.length ? "What is due next is beside this." : "New deadlines appear here when your teachers post work."}
+        />
       )}
     </Panel>
   );
@@ -189,8 +196,7 @@ function CalendarPanel({ catalog, completed, shown, now, className }: { catalog:
 
 function AnnouncementsPanel({ catalog, className }: { catalog: StudentCatalog; className?: string }) {
   const navigate = useNavigate();
-  // Teacher posts only (D-091): school dates are in the Academic Calendar tile, and all school news
-  // stays on News & Announcements.
+  // Teacher posts only (D-091); the LMS has no school news (D-104).
   const items = catalog.announcements.slice(0, 3).map((item) => ({ id: item.id, title: item.title, meta: `${item.author} · ${courseName(catalog, item.classroomId)} · ${formatDue(item.createdAt)}` }));
   return (
     <Panel id="announcements-panel" className={cn("@4xl:h-0 @4xl:min-h-full", className)} icon={<Megaphone />} title="Announcements" action={<PanelLink onClick={() => navigate(studentPaths.news)}>View all</PanelLink>}>
@@ -246,8 +252,9 @@ export default function TodayPage() {
   const navigate = useNavigate();
   const { catalog, completed, now } = useWorkspace();
   const { studentId } = useStudentSession();
-  const term = termStatus(catalog.academicEvents, now);
   const { courses, assessments } = catalog;
+  // The ISMS term of the student's classes (D-104); no week number, since ISMS sends no term dates.
+  const term = courses.find((course) => course.term)?.term;
 
   const soon = dueSoon(assessments, completed, now, 5);
   const [next, ...later] = soon;
@@ -255,7 +262,7 @@ export default function TodayPage() {
   return (
     <>
       <DashboardHeader
-        meta={<>{formatFullDate(now)}{term?.phase === "in" && <> · {term.name}, Week {term.week}</>}</>}
+        meta={<>{formatFullDate(now)}{term && <> · {term}</>}</>}
         title={`${greeting(now)}, ${catalog.me.firstName}`}
         controls={<ViewingAs />}
       />

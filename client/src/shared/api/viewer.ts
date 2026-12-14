@@ -1,9 +1,11 @@
+import { authMode } from "../session/account";
+
 /**
- * Who the client is "viewing as" (D-032). DEMO ONLY, NOT AUTHENTICATION: until
- * sign-in exists (Phase 4) the LMS API trusts these headers, and only in
- * Development and Demo mode. Real sign-in replaces this module.
+ * Who the client is "viewing as" (D-032). DEMO ONLY, NOT AUTHENTICATION: where the LMS API has no
+ * sign-in (Development and Demo mode) it trusts these headers. Where it signs people in with ISMS
+ * accounts (Phase B), the session cookie says who they are and these headers are not sent.
  */
-export type ViewerRole = "instructor" | "student";
+export type ViewerRole = "instructor" | "student" | "admin";
 
 export interface Viewer {
   id: string;
@@ -31,12 +33,12 @@ function sandbox(): string | null {
   }
 }
 
-/** Headers for workspace calls: the viewer, plus the test sandbox when one is set. */
+/** Headers for workspace calls: the viewer (demo only), plus the test sandbox when one is set. */
 export function identityHeaders(viewer: Viewer | null = current): Record<string, string> {
   const headers: Record<string, string> = {};
   const box = sandbox();
   if (box) headers["X-Demo-Sandbox"] = box;
-  if (viewer) {
+  if (viewer && authMode() !== "accounts") {
     headers["X-Demo-User-Id"] = viewer.id;
     headers["X-Demo-Role"] = viewer.role;
   }

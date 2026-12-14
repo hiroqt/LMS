@@ -17,6 +17,7 @@ const course: Course = {
   room: "Lab 204",
   next: "Mon 9:00 AM",
   count: 30,
+  term: "2026-2027 · 1st Semester",
   about: "Foundations of programming.",
 };
 
@@ -28,7 +29,6 @@ const catalog: StudentCatalog = {
   ],
   assessments: [],
   questions: {},
-  featured: [],
   activitySubmissions: {},
   examGrades: {},
   attempts: {},
@@ -58,7 +58,6 @@ const catalog: StudentCatalog = {
   ],
   announcements: [],
   attendance: [],
-  academicEvents: [],
   classmates: [],
   completed: [],
 };

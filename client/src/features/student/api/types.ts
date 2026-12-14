@@ -14,6 +14,8 @@ export interface Course {
   room: string;
   teacher: string;
   count: number;
+  /** The ISMS term, e.g. "2026-2027 · 1st Semester"; empty when ISMS sends none. */
+  term: string;
   next: string;
   symbol: string;
   about: string;
@@ -94,20 +96,6 @@ export interface Question {
   points: number;
 }
 
-export interface AcademicEvent {
-  id: string;
-  title: string;
-  /** YYYY-MM-DD */
-  date: string;
-  category: string;
-}
-
-export interface FeaturedAnnouncement {
-  eventId: string;
-  summary: string;
-  image: string;
-}
-
 export interface ClassAnnouncement {
   id: string;
   classroomId: string;
@@ -162,8 +150,6 @@ export interface StudentCatalog {
   assessments: Assessment[];
   materials: Material[];
   questions: Record<string, Question[]>;
-  academicEvents: AcademicEvent[];
-  featured: FeaturedAnnouncement[];
   classmates: Classmate[];
   announcements: ClassAnnouncement[];
   /** The demo student's (s0) assignment submissions, by activity id. */

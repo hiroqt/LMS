@@ -1,37 +1,28 @@
-import { Plus } from "lucide-react";
 import { PageHeader } from "../../../shared/layout/PageHeader";
-import { Button } from "../../../shared/ui/Button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../../../shared/ui/Tabs";
 import { useSearchParam } from "../hooks/useSearchParam";
 import type { CourseTab } from "../paths";
-import { ClassroomsTab } from "./courses/ClassroomsTab";
+import { ClassesTab } from "./courses/ClassesTab";
 import { SubjectsTab } from "./courses/SubjectsTab";
 
+/** Course management (D-105): classes and subjects as ISMS has them. Read-only: ISMS owns subjects, sections, schedules and enrollment. */
 export default function CoursesPage() {
   const [tabParam, setTab] = useSearchParam("tab");
-  const [createParam, setCreate] = useSearchParam("create");
-  const tab: CourseTab = tabParam === "classrooms" ? "classrooms" : "subjects";
-  const creating = createParam === "1";
-  const setCreating = (open: boolean) => setCreate(open ? "1" : undefined);
+  const tab: CourseTab = tabParam === "subjects" ? "subjects" : "classes";
 
   return (
     <>
       <PageHeader
         title="Course management"
-        description="Subjects and the classroom sections that offer them."
-        actions={<Button icon={<Plus aria-hidden className="size-4" />} onClick={() => setCreating(true)}>{tab === "subjects" ? "Add subject" : "Add classroom"}</Button>}
+        description="Classes, their instructors and class lists come from ISMS, which is where subjects, sections and enrollment are changed. The LMS shows what each class holds here."
       />
-      <Tabs value={tab} onValueChange={(value) => setTab(value === "classrooms" ? "classrooms" : undefined)}>
+      <Tabs value={tab} onValueChange={(value) => setTab(value === "subjects" ? "subjects" : undefined)}>
         <TabsList aria-label="Course management sections">
+          <TabsTrigger value="classes">Classes</TabsTrigger>
           <TabsTrigger value="subjects">Subjects</TabsTrigger>
-          <TabsTrigger value="classrooms">Classrooms</TabsTrigger>
         </TabsList>
-        <TabsContent value="subjects">
-          <SubjectsTab creating={creating && tab === "subjects"} onCreatingChange={setCreating} />
-        </TabsContent>
-        <TabsContent value="classrooms">
-          <ClassroomsTab creating={creating && tab === "classrooms"} onCreatingChange={setCreating} />
-        </TabsContent>
+        <TabsContent value="classes">{tab === "classes" && <ClassesTab />}</TabsContent>
+        <TabsContent value="subjects">{tab === "subjects" && <SubjectsTab />}</TabsContent>
       </Tabs>
     </>
   );

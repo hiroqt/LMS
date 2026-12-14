@@ -3,6 +3,7 @@ import { BackLink } from "../../../shared/components/BackLink";
 import { PageHeader } from "../../../shared/layout/PageHeader";
 import { classContent, subjectOf } from "../api/selectors";
 import { MaterialForm } from "../components/MaterialForm";
+import { NeedsModule } from "../components/NeedsModule";
 import { useModuleOrigin } from "../hooks/useModuleOrigin";
 import { useInstructorWorkspace } from "../hooks/useInstructorWorkspace";
 import { instructorPaths } from "../paths";
@@ -32,7 +33,11 @@ export default function MaterialCreatePage() {
     <div className="flex flex-col gap-4">
       <BackLink label={backLabel} onBack={() => navigate(backPath)} />
       <PageHeader title="New material" description={`${subject?.title ?? "Classroom"} · ${room.section}`} />
-      <MaterialForm room={room} content={content} defaultModuleId={moduleId} onDone={() => navigate(backPath)} />
+      {content.modules.length ? (
+        <MaterialForm room={room} content={content} defaultModuleId={moduleId} onDone={() => navigate(backPath)} />
+      ) : (
+        <NeedsModule classId={room.id} what="material" />
+      )}
     </div>
   );
 }

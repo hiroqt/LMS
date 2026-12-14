@@ -172,16 +172,16 @@ test.describe("Rebuilt Student behavior", () => {
 
 // D-091: the dashboard's Announcements card lists teacher posts only; school news stays on News.
 test.describe("Student · Announcements card", () => {
-  test("shows teacher posts only, and News keeps the school dates @all", async ({ page, sandbox }) => {
+  test("shows teacher posts only, and News has no made-up school dates @all", async ({ page, sandbox }) => {
     await useNewStudentUi(page);
     const panel = page.getByRole("region", { name: "Announcements", exact: true });
     await expect(panel.getByText("No teacher announcements yet.")).toBeVisible();
     await expect(panel).not.toContainText("School announcement");
 
-    // News still lists the school dates, and no sample post under Teacher announcements.
+    // News has no school dates (ISMS sends none, D-104) and no sample post under Teacher announcements.
     await page.goto("/student/news");
-    await expect(page.getByRole("heading", { name: "School announcements" })).toBeVisible();
-    await expect(page.getByText("Academic calendar", { exact: false }).first()).toBeVisible();
+    await expect(page.getByRole("heading", { name: "School announcements" })).toHaveCount(0);
+    await expect(page.getByText("Academic calendar", { exact: false })).toHaveCount(0);
     await expect(page.getByText(/^No teacher announcements yet\./)).toBeVisible();
     await expect(page.getByText("Welcome to another week of learning!")).toHaveCount(0);
 

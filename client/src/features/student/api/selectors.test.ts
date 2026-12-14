@@ -57,8 +57,10 @@ describe("student selectors", () => {
     const october = new Date(2026, 9, 1);
     expect(monthGrid(october).slice(0, 5)).toEqual([null, null, null, null, 1]);
     expect(monthGrid(october, 42)).toHaveLength(42);
-    const entries = calendarEntries(all, [{ id: "e", title: "Holiday", date: "2026-11-11", category: "No classes" }]);
-    expect(inMonth(entries, new Date(2026, 10, 1)).map((e) => e.id)).toEqual(["nov", "e"]);
+    // Deadlines only: the LMS has no school dates (D-104).
+    const entries = calendarEntries(all);
+    expect(entries.every((entry) => entry.kind === "deadline" && entry.assessment)).toBe(true);
+    expect(inMonth(entries, new Date(2026, 10, 1)).map((e) => e.id)).toEqual(["nov"]);
   });
 
   it("scores attempts and greets by time of day", () => {

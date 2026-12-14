@@ -83,6 +83,9 @@ export default function MeetingRoomPage({ viewer, viewerName, classId, meetingId
   );
 }
 
+/** A meeting has hosts (the instructor) and students; nobody else opens one. */
+const meetingRole = (viewer: Viewer) => (viewer.role === "instructor" ? "instructor" : "student");
+
 function Body({ phase, meet, viewer, viewerName, onExit }: { phase: MeetingPhase; meet: ReturnType<typeof useMeetingRoom>; viewer: Viewer; viewerName: string; onExit: () => void }) {
   switch (phase.kind) {
     case "loading":
@@ -91,7 +94,7 @@ function Body({ phase, meet, viewer, viewerName, onExit }: { phase: MeetingPhase
     case "joining":
       return (
         <main className="flex flex-1 items-center">
-          <PreJoin meeting={phase.meeting} role={viewer.role} name={viewerName} busy={phase.kind === "joining"} onJoin={(tracks, options) => void meet.join(tracks, options)} />
+          <PreJoin meeting={phase.meeting} role={meetingRole(viewer)} name={viewerName} busy={phase.kind === "joining"} onJoin={(tracks, options) => void meet.join(tracks, options)} />
         </main>
       );
     case "waiting":
@@ -164,7 +167,7 @@ function InMeeting({ meet, viewer, classId, meetingId }: { meet: ReturnType<type
   const isHostHere = viewer.role === "instructor";
   const ask = useAskUnmute(room);
   const [ending, setEnding] = useState(false);
-  useRightsNotices(room, info, viewer.role, version, say);
+  useRightsNotices(room, info, meetingRole(viewer), version, say);
 
   // Background blur follows the person's choice whenever their camera is on (it was set on the pre-join screen).
   const [blurAvailable] = useState(canBlur);

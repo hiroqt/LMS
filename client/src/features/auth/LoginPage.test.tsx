@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { endSession, readSession, SESSION_KEY, takeEndedHere } from "../../shared/session/session";
 import { axeViolations } from "../../test/axe";
-import LoginPage from "./LoginPage";
+import LoginPage, { type ChooseAccount } from "./LoginPage";
 import type { SignIn, WorkspaceRole } from "./types";
 import { emailError } from "./validation";
 
@@ -214,6 +214,66 @@ describe("LoginPage", () => {
     const result = await screen.findByRole("status", {}, { timeout: 2000 });
     expect(result).toHaveTextContent("no email was sent to alex@example.com");
     expect(await axeViolations()).toEqual([]);
+  });
+});
+
+describe("LoginPage with ISMS accounts (Phase B)", () => {
+  const ANA = { id: "STU-1", role: "student", name: "Ana" } as const;
+  const BEN = { id: "EMP-7", role: "instructor", name: "Ben" } as const;
+  const CHOICES = [
+    { key: "0", role: "student", name: "Ana", userName: "ana.reyes" },
+    { key: "1", role: "instructor", name: "Ana", userName: "areyes" },
+  ] as const;
+
+  function setupAccounts(signInResult: Awaited<ReturnType<SignIn>>, chooseAccount: ChooseAccount = () => Promise.resolve(BEN)) {
+    const onNavigateRole = vi.fn();
+    render(<LoginPage onNavigateRole={onNavigateRole} signIn={() => Promise.resolve(signInResult)} chooseAccount={chooseAccount} demo={false} />);
+    return { onNavigateRole, user: userEvent.setup() };
+  }
+
+  it("offers no demo accounts", () => {
+    setupAccounts({ account: ANA });
+    expect(screen.queryByRole("button", { name: /Demo accounts/ })).not.toBeInTheDocument();
+  });
+
+  it("opens the account's own workspace, and only that one", async () => {
+    const { user, onNavigateRole } = setupAccounts({ account: BEN });
+    await fillIn(user);
+    await user.click(signIn());
+    await vi.waitFor(() => expect(onNavigateRole).toHaveBeenCalledExactlyOnceWith("instructor"));
+    expect(readSession()?.roles).toEqual(["instructor"]);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("asks which account to open when the email has several, and opens the chosen one", async () => {
+    const choose = vi.fn<ChooseAccount>(() => Promise.resolve(BEN));
+    const { user, onNavigateRole } = setupAccounts({ choices: [...CHOICES] }, choose);
+    await fillIn(user);
+    await user.click(signIn());
+
+    const dialog = await screen.findByRole("dialog", { name: "Choose an account" });
+    expect(within(dialog).getAllByRole("listitem")).toHaveLength(2);
+    expect(readSession()).toBeNull();
+    expect(await axeViolations()).toEqual([]);
+
+    await user.click(within(dialog).getByRole("button", { name: /Instructor account/ }));
+
+    expect(choose).toHaveBeenCalledExactlyOnceWith(CHOICES[1]);
+    await vi.waitFor(() => expect(onNavigateRole).toHaveBeenCalledExactlyOnceWith("instructor"));
+    expect(readSession()?.roles).toEqual(["instructor"]);
+  });
+
+  it("says why when choosing fails, and stays open", async () => {
+    const { user, onNavigateRole } = setupAccounts({ choices: [...CHOICES] }, () => Promise.reject(new Error("Your sign-in timed out.")));
+    await fillIn(user);
+    await user.click(signIn());
+    const dialog = await screen.findByRole("dialog", { name: "Choose an account" });
+
+    await user.click(within(dialog).getByRole("button", { name: /Student account/ }));
+
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("Your sign-in timed out.");
+    expect(onNavigateRole).not.toHaveBeenCalled();
+    expect(readSession()).toBeNull();
   });
 });
 

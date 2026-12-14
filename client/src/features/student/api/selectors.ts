@@ -1,9 +1,8 @@
 import { inMonth, monthGrid, type CalendarMark } from "../../../shared/lib/calendar";
 import { moduleTree } from "../../../shared/lib/moduleTree";
-import type { AcademicEvent, Assessment, CourseModule, Material, StudentCatalog, StudentProgress } from "./types";
+import type { Assessment, CourseModule, Material, StudentCatalog, StudentProgress } from "./types";
 
 export { inMonth, monthGrid };
-export { upcomingSchoolEvents } from "../../../shared/lib/schoolNews";
 
 /*
  * Pure rules shared by the rebuilt Student screens. Each mirrors the classic
@@ -67,25 +66,19 @@ export function isTaskStatus(value: unknown): value is TaskStatus {
   return TASK_STATUSES.includes(value as TaskStatus);
 }
 
-const eventDate = (item: AcademicEvent) => new Date(`${item.date}T00:00:00`);
-
-export function schoolEventsThisWeek(events: AcademicEvent[], now: number): AcademicEvent[] {
-  const { start, end } = weekBounds(now);
-  return events.filter((item) => eventDate(item) >= start && eventDate(item) < end).sort((a, b) => eventDate(a).getTime() - eventDate(b).getTime());
-}
-
 export interface CalendarEntry extends CalendarMark {
-  /** Present for assessment deadlines; absent for school events. */
-  assessment?: Assessment;
-  category?: string;
+  assessment: Assessment;
 }
 
-/** Assessment deadlines (at their due time) and school events (at noon, all day). */
-export function calendarEntries(assessments: Assessment[], events: AcademicEvent[]): CalendarEntry[] {
-  return [
-    ...assessments.filter((item) => item.dueAt).map((item) => ({ id: item.id, title: item.title, date: new Date(item.dueAt), kind: "deadline" as const, assessment: item })),
-    ...events.map((item) => ({ id: item.id, title: item.title, date: new Date(`${item.date}T12:00:00`), kind: "event" as const, category: item.category })),
-  ].sort((a, b) => a.date.getTime() - b.date.getTime());
+/**
+ * The deadlines of the student's classes, at their due time, earliest first. Only LMS work:
+ * ISMS sends no school calendar, so the LMS shows no school dates (D-104).
+ */
+export function calendarEntries(assessments: Assessment[]): CalendarEntry[] {
+  return assessments
+    .filter((item) => item.dueAt)
+    .map((item) => ({ id: item.id, title: item.title, date: new Date(item.dueAt), kind: "deadline" as const, assessment: item }))
+    .sort((a, b) => a.date.getTime() - b.date.getTime());
 }
 
 export interface SearchResult {
