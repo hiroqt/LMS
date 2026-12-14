@@ -128,8 +128,8 @@ add `!important` by hand.
   `tmcc-…` key, defaults to the previous behavior, and never hides a control's
   accessible name: collapse the label with `sr-only` and add `title`.
 - An alternative view of a list is a real `<table>` with a caption, `scope` on headers,
-  the item name as the row header, and a focusable scroll frame (`ClassTable`). The
-  Student's My classes has no table view (D-094): a class card shows every fact a table would.
+  the item name as the row header, and a focusable scroll frame. Class lists have no table
+  view (D-089, D-094): a class card shows every fact a table would.
 - Copy states facts. No taglines, no encouragement, no eyebrow that repeats the heading,
   no decorative illustration. If a line could sit on any product's page, delete it.
   One exception (D-057): `EmptyState`'s `illustration`, only where nothing exists yet.

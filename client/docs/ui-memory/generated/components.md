@@ -44,11 +44,9 @@
 | --- | --- |
 | `src/shared/components/BackLink.tsx` | `BackLink` |
 | `src/shared/components/CardRow.tsx` | `CardRow`, `CardRowItem` |
-| `src/shared/components/ClassTable.tsx` | `ClassTable` |
 | `src/shared/components/CourseCode.tsx` | `CourseCode` |
 | `src/shared/components/CourseHeader.tsx` | `CourseHeader` |
 | `src/shared/components/DateTile.tsx` | `DateTile` |
-| `src/shared/components/FeaturedNewsCarousel.tsx` | `FeaturedNewsCarousel` |
 | `src/shared/components/FocusTile.tsx` | `FocusTile` |
 | `src/shared/components/HelpSupport.tsx` | `HelpSupport` |
 | `src/shared/components/IdleSignOut.tsx` | `IdleSignOut` |
@@ -63,7 +61,6 @@
 | `src/shared/components/SubjectIcon.tsx` | `SubjectIcon` |
 | `src/shared/components/SummaryStrip.tsx` | `SummaryStrip` |
 | `src/shared/components/TopbarSearch.tsx` | `TopbarSearch` |
-| `src/shared/components/ViewToggle.tsx` | `ViewToggle` |
 | `src/shared/components/assignment/AssignmentBrief.tsx` | `AssignmentBrief` |
 | `src/shared/components/assignment/RubricView.tsx` | `RubricView` |
 | `src/shared/components/discussion/Comments.tsx` | `ClassDiscussion`, `PrivateComments`, `InstructorPrivateThreads`, `PrivateThreadsPanel`, `InstructorClassThread` |
@@ -93,26 +90,25 @@
 | File | Exports |
 | --- | --- |
 | `src/features/admin/AdminApp.tsx` | `AdminApp` |
-| `src/features/admin/components/ConfirmDialog.tsx` | `ConfirmDialog` |
+| `src/features/admin/components/CountBars.tsx` | `CountBars` |
 | `src/features/admin/components/DataTable.tsx` | `DataTable`, `EmptyRow` |
-| `src/features/admin/components/EventList.tsx` | `EventList` |
-| `src/features/admin/components/FormDialog.tsx` | `FormDialog` |
+| `src/features/admin/components/LoadState.tsx` | `Loading`, `LoadError` |
 | `src/features/admin/components/Pagination.tsx` | `Pagination` |
+| `src/features/admin/components/SourceNote.tsx` | `SourceNote` |
 | `src/features/admin/components/StatusBadge.tsx` | `StatusBadge` |
 | `src/features/admin/components/Toolbar.tsx` | `Toolbar` |
-| `src/features/admin/components/WeeklyBars.tsx` | `WeeklyBars` |
 | `src/features/admin/pages/AuditPage.tsx` | `AuditPage` |
 | `src/features/admin/pages/CoursesPage.tsx` | `CoursesPage` |
-| `src/features/admin/pages/EnrollmentsPage.tsx` | `EnrollmentsPage` |
 | `src/features/admin/pages/OverviewPage.tsx` | `OverviewPage` |
 | `src/features/admin/pages/ReportsPage.tsx` | `ReportsPage` |
 | `src/features/admin/pages/RolesPage.tsx` | `RolesPage` |
 | `src/features/admin/pages/SettingsPage.tsx` | `SettingsPage` |
 | `src/features/admin/pages/TermsPage.tsx` | `TermsPage` |
 | `src/features/admin/pages/UsersPage.tsx` | `UsersPage` |
-| `src/features/admin/pages/courses/ClassroomsTab.tsx` | `ClassroomsTab` |
+| `src/features/admin/pages/courses/ClassesTab.tsx` | `ClassesTab` |
 | `src/features/admin/pages/courses/SubjectsTab.tsx` | `SubjectsTab` |
 | `src/features/auth/LoginPage.tsx` | `LoginPage` |
+| `src/features/auth/components/AccountDialog.tsx` | `AccountDialog` |
 | `src/features/auth/components/AuthInput.tsx` | `AuthInput` |
 | `src/features/auth/components/BrandMark.tsx` | `BrandMark` |
 | `src/features/auth/components/FieldError.tsx` | `FieldError` |
@@ -132,6 +128,7 @@
 | `src/features/instructor/components/IsmsSourceNote.tsx` | `IsmsSourceNote` |
 | `src/features/instructor/components/MatchNoteLabel.tsx` | `MatchNoteLabel` |
 | `src/features/instructor/components/MaterialForm.tsx` | `MaterialForm` |
+| `src/features/instructor/components/NeedsModule.tsx` | `NeedsModule` |
 | `src/features/instructor/components/QuestionSetEditor.tsx` | `QuestionSetEditor`, `QuestionSetView` |
 | `src/features/instructor/components/QuestionSetPicker.tsx` | `QuestionSetPicker` |
 | `src/features/instructor/components/QuestionSetUses.tsx` | `QuestionSetUses` |

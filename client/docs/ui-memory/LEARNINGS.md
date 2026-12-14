@@ -1053,3 +1053,41 @@ the material and its `<Navigate>` fallback fires first. The `navigate(backPath)`
 never wins. The fallback went to the class's Modules list while Back pointed at the module the
 material was opened from. When a page can delete what it shows, its missing-item redirect must go
 where its Back goes.
+
+### L-140 · A faked API answer with `Access-Control-Allow-Origin: *` fails once cookies are sent
+`2026-12-11` · saheejuu2 (D-103) · scope: api, tests · confidence: high
+Sending the session cookie on every call (`credentials: "include"`) made `isms-link` fail with "The
+LMS API is not running": its `page.route` answers say `Access-Control-Allow-Origin: *`, which
+browsers refuse for a request with credentials. `shared/api/http.ts` now sends the cookie only with
+workspace calls, or every call where the API signs people in. A spec that fakes a credentialed call
+must echo the page's origin and send `Access-Control-Allow-Credentials: true`.
+
+### L-141 · The starter module was the only way to get a top-level module
+`2026-12-14` · saheejuu2 (D-104) · scope: instructor, api · confidence: high
+The instructor UI could add only submodules under an existing module; every top-level module came
+from the sync's starter. Removing the starter without an "Add module" control would have left a new
+class unable to hold any material or coursework. Before taking away seeded content, check that the
+UI can create what the seed provided.
+
+### L-142 · Clearing the query cache on the sign-in page also removes what that page just asked for
+`2026-12-14` · saheejuu2 (D-105) · scope: router, api · confidence: high
+`LoginRoute` removes every cached query but `auth` when someone arrives signed out. The sign-in
+notice (`["lms", "info"]`) is fetched by the same page, so it was removed mid-flight and never
+shown: `removeQueries` does not make a mounted observer refetch. Public reads the sign-in page needs
+are now exempt by key. A read made without a viewer must still pass `identity: true, viewer: null`
+so the browser tests' sandbox header is sent and a test reads its own database.
+
+### L-143 · Two counts from one query window must share both ends of the window
+`2026-12-14` · saheejuu2 (D-105) · scope: api, admin · confidence: high
+The activity endpoint bucketed day counts inside the period but counted "busiest classes" with only
+a start (`>= since`). In Demo mode, where the clock is pinned earlier than the seed's timestamps, the
+dashboard said "Nothing was posted" above classes with "5 items posted". Every query of a period now
+has the same start and end. A dialog body that scrolls with nothing focusable inside also fails axe
+(`scrollable-region-focusable`): wrap a long read-only list in a focusable, named region (C-013).
+
+### L-144 · `flex-1` with a fixed height collapses once the parent stops stretching
+`2026-12-14` · saheejuu2 (D-106) · scope: admin, ui · confidence: high
+`CountBars` was `h-40 flex-1`. In a grid-stretched panel the flex item had room to grow; once the panel
+took its own height, `flex: 1 1 0%` let the column shrink the chart to its labels and the bars vanished.
+Give a chart that must stay readable a minimum (`min-h-40 flex-1`), so it fills spare height without
+ever going below its own.
