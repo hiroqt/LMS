@@ -23,8 +23,15 @@ public sealed class FileOptions
 
     /// <summary>The folder file bytes are kept in. Required outside Development and Demo.</summary>
     public string? Root { get; set; }
-    /// <summary><c>clamav</c> or <c>none</c>. Required outside Development and Demo, where <c>none</c> is refused.</summary>
+    /// <summary><c>clamav</c> or <c>none</c>. Required outside Development and Demo, where <c>none</c> is refused unless <see cref="AllowUnscannedUploads"/>.</summary>
     public string? Scanner { get; set; }
+    /// <summary>
+    /// TEST DEPLOYMENTS ONLY. With <c>true</c>, <see cref="Scanner"/> = <c>none</c> is accepted outside
+    /// Development and Demo, so uploads work on a host with no clamd (such as shared hosting). Files are
+    /// still type-checked and recorded as <c>not_scanned</c> (<c>Data.ScanStatus.NotScanned</c>), and a warning is logged
+    /// at every start-up. Remove it before real use.
+    /// </summary>
+    public bool AllowUnscannedUploads { get; set; }
     public ClamAvOptions ClamAv { get; set; } = new();
     /// <summary>
     /// <c>libreoffice</c> or <c>none</c>: what makes the PDF previews of Office materials (D-067).
@@ -41,7 +48,8 @@ public static class FileServices
     /// <summary>
     /// Registers the file store, the scanner and the upload rate limit. Like a missing connection
     /// string, a missing storage folder or scanner stops the API from starting (D-055): outside
-    /// Development and Demo, files are never accepted unscanned.
+    /// Development and Demo, files are never accepted unscanned, except on a test deployment that sets
+    /// <c>Lms:Files:AllowUnscannedUploads</c> along with <c>Scanner = none</c>.
     /// </summary>
     public static void AddLmsFiles(this IServiceCollection services, IConfiguration configuration, IHostEnvironment environment, DemoOptions demo)
     {
@@ -59,8 +67,13 @@ public static class FileServices
             case FileOptions.None when relaxed:
                 services.AddSingleton<IFileScanner, NoScanner>();
                 break;
+            case FileOptions.None when options.AllowUnscannedUploads:
+                // An explicit opt-in for a test deployment with no clamd: said loudly at every start.
+                services.AddSingleton<IFileScanner, NoScanner>();
+                services.AddHostedService<UnscannedUploadsWarning>();
+                break;
             case FileOptions.None:
-                throw new InvalidOperationException("Lms:Files:Scanner is \"none\", which is allowed only in Development and Demo mode. Set Lms__Files__Scanner=clamav and point Lms:Files:ClamAv:Host and Port at clamd.");
+                throw new InvalidOperationException("Lms:Files:Scanner is \"none\", which is allowed only in Development and Demo mode. Set Lms__Files__Scanner=clamav and point Lms:Files:ClamAv:Host and Port at clamd. (For a test deployment only, Lms:Files:AllowUnscannedUploads=true accepts it.)");
             case null:
                 throw new InvalidOperationException("Lms:Files:Scanner is not set. Set Lms__Files__Scanner=clamav and point Lms:Files:ClamAv:Host and Port at clamd; student files are never accepted unscanned.");
             default:
@@ -118,7 +131,7 @@ public static class FileServices
             // One window per person (and per sandbox in Demo mode); without an identity, per address.
             limiter.AddPolicy(FileOptions.UploadPolicy, http =>
             {
-                var who = http.Request.Headers[DemoIdentity.UserHeader].ToString() is { Length: > 0 and <= 64 } id ? id : http.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+                var who = http.FindUser()?.Id ?? http.Connection.RemoteIpAddress?.ToString() ?? "unknown";
                 var perMinute = Math.Max(1, http.RequestServices.GetRequiredService<IOptions<FileOptions>>().Value.UploadsPerMinute);
                 return RateLimitPartition.GetFixedWindowLimiter($"{DemoDatabases.SandboxOf(http)}|{who}", _ => new FixedWindowRateLimiterOptions
                 {
@@ -140,6 +153,20 @@ internal sealed class ConverterNoticeLogger(ConverterNotice notice, ILogger<Conv
     public Task StartAsync(CancellationToken cancellationToken)
     {
         logger.LogInformation("{Notice}", notice.Message);
+        return Task.CompletedTask;
+    }
+
+    public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+}
+
+/// <summary>Logs, at every start-up, that uploads are accepted without a virus scan (<c>Lms:Files:AllowUnscannedUploads</c>).</summary>
+internal sealed class UnscannedUploadsWarning(ILogger<UnscannedUploadsWarning> logger) : IHostedService
+{
+    public const string Message = "Uploads are NOT virus-scanned: Lms:Files:Scanner is \"none\" and Lms:Files:AllowUnscannedUploads is on. This is for a test deployment only; set up clamd and remove both before real use.";
+
+    public Task StartAsync(CancellationToken cancellationToken)
+    {
+        logger.LogWarning("{Warning}", Message);
         return Task.CompletedTask;
     }
 

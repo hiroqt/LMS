@@ -20,7 +20,7 @@ public static class DownloadEndpoints
 
     public static IEndpointRouteBuilder MapDownloadEndpoints(this IEndpointRouteBuilder app)
     {
-        app.MapGroup("/api/classes/{classId}/coursework/{courseworkId:long}").RequireDemoUser().MapGet("/submissions.zip", async Task<IResult> (string classId, long courseworkId, HttpContext http, ClassAccess access, LmsDbContext db, IFileStore store, CancellationToken ct) =>
+        app.MapGroup("/api/classes/{classId}/coursework/{courseworkId:long}").RequireUser().MapGet("/submissions.zip", async Task<IResult> (string classId, long courseworkId, HttpContext http, ClassAccess access, LmsDbContext db, IFileStore store, CancellationToken ct) =>
         {
             var user = http.CurrentUser();
             var (_, denied) = await access.ForGradingAsync(classId, user, ct);

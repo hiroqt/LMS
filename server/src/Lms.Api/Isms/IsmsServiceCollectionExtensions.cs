@@ -20,6 +20,8 @@ public static class IsmsServiceCollectionExtensions
         services.AddMemoryCache(o => o.SizeLimit = 512);
         services.AddSingleton<IsmsFetchLocks>();
         services.AddScoped<IIsmsCatalog, MemoryIsmsCatalog>();
+        // The admin workspace's school-wide reads (head counts, term lists, directories).
+        services.AddScoped<IIsmsDirectory, IsmsDirectory>();
 
         services.AddTransient<IsmsRetryHandler>();
 
@@ -37,6 +39,18 @@ public static class IsmsServiceCollectionExtensions
             services.AddHttpClient<IIsmsClient, GatewayIsmsClient>(ConfigureHttp)
                 .AddHttpMessageHandler<IsmsRetryHandler>()
                 .AddHttpMessageHandler<IsmsThrottleHandler>();
+            // The admin routes: only the gateway has them.
+            services.AddHttpClient<IIsmsDirectoryClient, GatewayDirectoryClient>(ConfigureHttp)
+                .AddHttpMessageHandler<IsmsRetryHandler>()
+                .AddHttpMessageHandler<IsmsThrottleHandler>();
+            // Sign-in (Phase B): only the gateway has it. Sent once, never retried; it paces itself
+            // with the same throttle (see GatewayAuthClient).
+            services.AddHttpClient<IIsmsAuthClient, GatewayAuthClient>((sp, http) =>
+            {
+                ConfigureHttp(sp, http);
+                var o = sp.GetRequiredService<IOptions<IsmsOptions>>().Value;
+                http.Timeout = TimeSpan.FromSeconds(o.TimeoutSeconds + 5);
+            });
         }
         else
         {

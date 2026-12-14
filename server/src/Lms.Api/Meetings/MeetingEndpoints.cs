@@ -22,7 +22,7 @@ public static class MeetingEndpoints
     public static IEndpointRouteBuilder MapMeetingEndpoints(this IEndpointRouteBuilder app)
     {
         // The viewer's live meetings and the next two weeks', across their classes: for the dashboards, polled.
-        app.MapGroup("/api/me").RequireDemoUser().MapGet("/meetings", async (HttpContext http, LmsDbContext db, TimeProvider time, CancellationToken ct) =>
+        app.MapGroup("/api/me").RequireUser().MapGet("/meetings", async (HttpContext http, LmsDbContext db, TimeProvider time, CancellationToken ct) =>
         {
             var user = http.CurrentUser();
             var classes = await (user.IsInstructor
@@ -42,7 +42,7 @@ public static class MeetingEndpoints
                 .Select(m => new MyMeetingDto(MeetingMapper.ToDto(m, 0), names.GetValueOrDefault(m.ClassId, ""))).ToList());
         }).WithName("ListMyMeetings");
 
-        var group = app.MapGroup("/api/classes/{classId}/meetings").RequireDemoUser();
+        var group = app.MapGroup("/api/classes/{classId}/meetings").RequireUser();
 
         group.MapGet("", async Task<IResult> (string classId, HttpContext http, ClassAccess access, LmsDbContext db, CancellationToken ct) =>
         {

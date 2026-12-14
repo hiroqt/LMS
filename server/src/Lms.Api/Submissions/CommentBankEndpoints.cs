@@ -19,7 +19,7 @@ public static class CommentBankEndpoints
 
     public static IEndpointRouteBuilder MapCommentBankEndpoints(this IEndpointRouteBuilder app)
     {
-        var group = app.MapGroup("/api/comment-bank").RequireDemoUser();
+        var group = app.MapGroup("/api/comment-bank").RequireUser();
 
         group.MapGet("", async Task<IResult> (HttpContext http, LmsDbContext db, CancellationToken ct) =>
         {

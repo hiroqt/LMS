@@ -1,5 +1,6 @@
 using Lms.Api.Classes;
 using Lms.Api.Data;
+using Lms.Api.Identity;
 using Lms.Api.Isms;
 using Lms.Api.Sync;
 using Microsoft.EntityFrameworkCore;
@@ -62,6 +63,7 @@ public static class LmsEndpoints
                 return TypedResults.Ok(new ClassListResponse(classes, "isms", schedules.SyncedAt, current));
             })
             .WithName("ListClasses")
+            .RequireInstructorUnlessDemo()
             .WithSummary("Classes (section + subject + instructor offerings) from ISMS schedules.")
             .ProducesProblem(StatusCodes.Status502BadGateway)
             .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
@@ -91,6 +93,7 @@ public static class LmsEndpoints
                 return TypedResults.Ok(IsmsListResponse<IsmsStudent>.From(students));
             })
             .WithName("ListClassStudents")
+            .RequireInstructorUnlessDemo()
             .WithSummary("Students enrolled in a class, from ISMS.")
             .Produces<IsmsListResponse<IsmsStudent>>()
             .ProducesProblem(StatusCodes.Status404NotFound)
@@ -100,6 +103,7 @@ public static class LmsEndpoints
         api.MapGet("/subjects", async (IIsmsCatalog catalog, CancellationToken ct) =>
                 TypedResults.Ok(IsmsListResponse<IsmsSubject>.From(await catalog.GetSubjectsAsync(ct))))
             .WithName("ListSubjects")
+            .RequireInstructorUnlessDemo()
             .WithSummary("Subjects from ISMS.")
             .ProducesProblem(StatusCodes.Status502BadGateway)
             .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
@@ -107,6 +111,7 @@ public static class LmsEndpoints
         api.MapGet("/instructors", async (IIsmsCatalog catalog, CancellationToken ct) =>
                 TypedResults.Ok(IsmsListResponse<IsmsInstructor>.From(await catalog.GetInstructorsAsync(ct))))
             .WithName("ListInstructors")
+            .RequireInstructorUnlessDemo()
             .WithSummary("Instructors from ISMS.")
             .ProducesProblem(StatusCodes.Status502BadGateway)
             .ProducesProblem(StatusCodes.Status503ServiceUnavailable);

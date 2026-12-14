@@ -54,7 +54,7 @@ public static class CourseworkEndpoints
 
     public static IEndpointRouteBuilder MapCourseworkEndpoints(this IEndpointRouteBuilder app)
     {
-        var group = app.MapGroup("/api/classes/{classId}/coursework").RequireDemoUser();
+        var group = app.MapGroup("/api/classes/{classId}/coursework").RequireUser();
 
         group.MapGet("", async Task<IResult> (string classId, string? type, int? page, int? pageSize, HttpContext http, ClassAccess access, LmsDbContext db, TimeProvider time, CancellationToken ct) =>
         {

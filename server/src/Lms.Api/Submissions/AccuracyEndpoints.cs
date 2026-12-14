@@ -24,7 +24,7 @@ public static class AccuracyEndpoints
 {
     public static IEndpointRouteBuilder MapAccuracyEndpoints(this IEndpointRouteBuilder app)
     {
-        var exam = app.MapGroup("/api/classes/{classId}/coursework/{courseworkId:long}").RequireDemoUser();
+        var exam = app.MapGroup("/api/classes/{classId}/coursework/{courseworkId:long}").RequireUser();
 
         exam.MapGet("/spelling-review", async Task<IResult> (string classId, long courseworkId, HttpContext http, ClassAccess access, LmsDbContext db, CancellationToken ct) =>
         {

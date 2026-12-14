@@ -99,3 +99,29 @@ X-Demo-Role: student
 Content-Type: application/json
 
 {}
+
+### ---------------------------------------------------------------- Sign-in (Phase B, Isms:Api = gateway)
+### How this server signs in, and who is signed in
+GET {{lms}}/api/auth/session
+Accept: application/json
+
+@testEmail = replace-with-a-test-account-email
+@testPassword = replace-locally-never-commit
+
+### Sign in with an ISMS email and password (use a TEST account; never commit real ones)
+POST {{lms}}/api/auth/login
+Origin: http://localhost:5173
+Content-Type: application/json
+
+{ "email": "{{testEmail}}", "password": "{{testPassword}}" }
+
+### When the answer is "chooseAccount": pick one by its key
+POST {{lms}}/api/auth/choose
+Origin: http://localhost:5173
+Content-Type: application/json
+
+{ "key": "0" }
+
+### Sign out
+POST {{lms}}/api/auth/logout
+Origin: http://localhost:5173

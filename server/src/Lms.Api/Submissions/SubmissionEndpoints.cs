@@ -26,7 +26,7 @@ public static class SubmissionEndpoints
 
     public static IEndpointRouteBuilder MapSubmissionEndpoints(this IEndpointRouteBuilder app)
     {
-        var work = app.MapGroup("/api/classes/{classId}/coursework/{courseworkId:long}").RequireDemoUser();
+        var work = app.MapGroup("/api/classes/{classId}/coursework/{courseworkId:long}").RequireUser();
 
         // ------------------------------------------------------------- student: exams
         work.MapPost("/attempts", async Task<IResult> (string classId, long courseworkId, HttpContext http, ClassAccess access, LmsDbContext db, TimeProvider time, CancellationToken ct) =>

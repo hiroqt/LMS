@@ -2,6 +2,7 @@ using Lms.Api.Content;
 using Lms.Api.Data;
 using Lms.Api.Identity;
 using Microsoft.EntityFrameworkCore;
+using CourseworkRow = Lms.Api.Data.Coursework;
 
 namespace Lms.Api.Submissions;
 
@@ -15,7 +16,7 @@ public static class GradebookEndpoints
 {
     public static IEndpointRouteBuilder MapGradebookEndpoints(this IEndpointRouteBuilder app)
     {
-        var group = app.MapGroup("/api/classes/{classId}/gradebook").RequireDemoUser();
+        var group = app.MapGroup("/api/classes/{classId}/gradebook").RequireUser();
 
         group.MapGet("", async Task<IResult> (string classId, HttpContext http, ClassAccess access, LmsDbContext db, CancellationToken ct) =>
         {
@@ -67,13 +68,17 @@ public static class GradebookEndpoints
     /// left out (D-062). The class report (D-078) uses the same scores, so the two always agree.
     /// </summary>
     /// <param name="forStudent">The student's own view: a grade held until it is returned is not counted, so the average can't give it away (D-054).</param>
-    internal static async Task<List<CountedScore>> CountedScoresAsync(LmsDbContext db, string classId, bool forStudent, CancellationToken ct)
+    internal static Task<List<CountedScore>> CountedScoresAsync(LmsDbContext db, string classId, bool forStudent, CancellationToken ct) =>
+        CountedScoresAsync(db, db.Coursework.Where(c => c.ClassId == classId), forStudent, ct);
+
+    /// <summary>The same scores for any set of coursework (the admin's school-wide figures use every class ISMS still offers).</summary>
+    internal static async Task<List<CountedScore>> CountedScoresAsync(LmsDbContext db, IQueryable<CourseworkRow> scope, bool forStudent, CancellationToken ct)
     {
         var rows = await (
             from s in db.Submissions
-            join c in db.Coursework on s.CourseworkId equals c.Id
+            join c in scope on s.CourseworkId equals c.Id
             join g in db.Grades on s.Id equals g.SubmissionId
-            where c.ClassId == classId && c.Status != CourseworkStatus.Archived && (s.Status == SubmissionStatus.Graded || s.Status == SubmissionStatus.Returned)
+            where c.Status != CourseworkStatus.Archived && (s.Status == SubmissionStatus.Graded || s.Status == SubmissionStatus.Returned)
                 && (!forStudent || c.Type != CourseworkType.Assignment || c.GradeRelease != GradeRelease.Returned || s.Status == SubmissionStatus.Returned)
             select new { s.StudentId, s.CourseworkId, s.AttemptNumber, s.SubmittedAt, g.Points, g.PenaltyWaived }).ToListAsync(ct);
         var courseworkIds = rows.Select(r => r.CourseworkId).Distinct().ToList();
