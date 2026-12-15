@@ -1091,3 +1091,17 @@ has the same start and end. A dialog body that scrolls with nothing focusable in
 took its own height, `flex: 1 1 0%` let the column shrink the chart to its labels and the bars vanished.
 Give a chart that must stay readable a minimum (`min-h-40 flex-1`), so it fills spare height without
 ever going below its own.
+
+### L-145 · A full bounded cache keeps nothing new: give small hot data a cache of its own
+`2026-12-15` · saheejuu2 (D-107) · scope: api, server · confidence: high
+The ISMS cache holds 512 entries and a term's class lists can be more than that. `MemoryCache` with a
+`SizeLimit` drops a new entry when it is full, without an error, so the school's announcements would have
+been read again for every student, against the gateway's request limit; each reader's branch would have
+pushed class lists out. School news has its own two caches (`SchoolNewsCache`). Before adding something to
+a bounded cache, count its entries and everyone else's against the limit.
+
+### L-146 · A date with no time must not go through `new Date(text)`
+`2026-12-15` · saheejuu2 (D-107) · scope: ui, time · confidence: high
+`new Date("2026-10-23")` is midnight UTC, so a reader west of UTC sees October 22. Build the day from its
+parts (`dayOf` in `shared/api/schoolNews.ts`). A cached "this week" also needs the week in its key, or a
+copy from Sunday is served as this week's on Monday.

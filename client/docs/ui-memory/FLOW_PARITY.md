@@ -13,9 +13,10 @@ Spec: ✔ covered · ✖ not yet covered (add before rebuilding)
 | Node | Journey | Spec | Status |
 | --- | --- | --- | --- |
 | B | Today dashboard loads (D-066 layout; Tasks over My Classes beside the calendar, one screen at 1440×900, D-092) | ✔ `student-flow` Today, `class-view` Student dashboard | ✅ |
-| N | Dashboard → News & Announcements page: teacher announcements only (D-023, D-104) | ✔ `student-flow` B → N | ✅ |
+| N | Dashboard → News & Announcements page: school announcements, then teacher announcements (D-023, D-107) | ✔ `student-flow` B → N | ✅ |
 | N1 | Read teacher announcements; the dashboard card lists teacher posts only (D-091) | ✔ `student-new` Announcements card | ✅ |
-| N2, N3 | School announcements, featured carousel | ✖ | ✅ |
+| N2 | School announcements from ISMS: All and Students Only, own branch or every branch; no birthdays (D-107) | ✔ `school-news`, server `SchoolNewsTests` | ✅ |
+| N3 | Featured carousel | ✖ | ✅ |
 | CAL | Calendar (class deadlines only, D-104) from the top bar | ✔ `student-flow` C → CAL → CAL1 | ✅ |
 | CAL1 | Browse months | ✔ `student-flow` C → CAL → CAL1 | ✅ |
 | CAL2 | Select a date entry → AD | ✖ | ✅ |
@@ -75,6 +76,7 @@ Student: every ✔ row passed unchanged on the rebuilt UI before cutover (Phase 
 | CHOOSE | Switch demo instructor | ✔ `instructor-flow` CHOOSE | ✅ |
 | EMPTY | No classrooms → Overview keeps its panels under an ISMS note, no Admin link (D-104); My classes shows its picture (D-085) | ✔ `empty-illustrations` Instructor My classes | ✅ |
 | DASH → B1 | Select a teacher announcement on the Overview → class Announcements (D-090) | ✔ `instructor-more` | ✅ |
+| NEWS | Sidebar → Announcements: school announcements (All and Personnel Only) and this week's employee birthdays, own branch (D-107) | ✔ `school-news`, server `SchoolNewsTests` | ✅ |
 | TOOLS | Search → class, notifications (empty state), breadcrumb → Overview | ✔ `shell` TOOLS | ✅ |
 | TOOLS | Notification → the submission on its grading page (D-096) | ✔ `instructor-more` | ✅ |
 | F | "Review student work" → review queue | ✔ `instructor-more` | ✅ |
