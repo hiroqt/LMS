@@ -3,7 +3,7 @@ import { HelpSupport } from "../../shared/components/HelpSupport";
 import { IdleSignOut } from "../../shared/components/IdleSignOut";
 import { LogoutButton } from "../../shared/components/LogoutButton";
 import { endSession } from "../../shared/session/session";
-import { lazy, Suspense, useMemo, useState } from "react";
+import { Suspense, useMemo, useState } from "react";
 import { matchPath, Navigate, Route, Routes, useLocation, useNavigate, useParams } from "react-router";
 import { NotificationsPopover } from "../../shared/components/NotificationsPopover";
 import { ProfileSummary } from "../../shared/components/ProfileSummary";
@@ -26,20 +26,23 @@ import { useWorkspace } from "./hooks/useWorkspace";
 import TodayPage from "./pages/TodayPage";
 import { studentPaths } from "./paths";
 import { StudentSessionContext, type StudentSession } from "./studentContext";
+import { LeaveGuardProvider } from "./components/LeaveGuardProvider";
+import { useLeaveGuardedNavigate } from "./hooks/useLeaveGuardedNavigate";
 import { MeetingDetailsPage, MeetingRoomPage } from "../meet";
 import { useStudentSession } from "./hooks/useStudentSession";
+import { lazyScreen } from "../../shared/lib/lazyScreen";
 
 // Today loads with the app; other screens load on first visit (smaller first download).
-const TasksPage = lazy(() => import("./pages/TasksPage"));
-const CalendarPage = lazy(() => import("./pages/CalendarPage"));
-const ClassesPage = lazy(() => import("./pages/ClassesPage"));
-const ClassPage = lazy(() => import("./pages/ClassPage"));
-const ModulePage = lazy(() => import("./pages/ModulePage"));
-const AssessmentPage = lazy(() => import("./pages/AssessmentPage"));
-const QuizPage = lazy(() => import("./pages/QuizPage"));
-const ResultPage = lazy(() => import("./pages/ResultPage"));
-const MaterialPage = lazy(() => import("./pages/MaterialPage"));
-const NewsPage = lazy(() => import("./pages/NewsPage"));
+const TasksPage = lazyScreen(() => import("./pages/TasksPage"));
+const CalendarPage = lazyScreen(() => import("./pages/CalendarPage"));
+const ClassesPage = lazyScreen(() => import("./pages/ClassesPage"));
+const ClassPage = lazyScreen(() => import("./pages/ClassPage"));
+const ModulePage = lazyScreen(() => import("./pages/ModulePage"));
+const AssessmentPage = lazyScreen(() => import("./pages/AssessmentPage"));
+const QuizPage = lazyScreen(() => import("./pages/QuizPage"));
+const ResultPage = lazyScreen(() => import("./pages/ResultPage"));
+const MaterialPage = lazyScreen(() => import("./pages/MaterialPage"));
+const NewsPage = lazyScreen(() => import("./pages/NewsPage"));
 
 // "Main navigation" and "My classes" keep the classic landmark names (D-013).
 const nav: NavItem[] = [
@@ -89,13 +92,17 @@ function MeetingDetailsRoute() {
 }
 
 function Workspace() {
-  const navigate = useNavigate();
+  const routerNavigate = useNavigate();
+  // Shell links ask first while an assessment attempt is in progress (LeaveGuardProvider).
+  const navigate = useLeaveGuardedNavigate();
   // Log out ends the session in every tab; IdleSignOut then opens /login (D-078, D-080).
-  const handleLogout = () => endSession("manual");
+  const handleLogout = () => navigate(() => endSession("manual"));
   const location = useLocation();
   const { catalog, completed, now } = useWorkspace();
 
   const active = sectionOf(location.pathname);
+  // An assessment attempt and its result show alone, without the shell's navigation (D-098, D-099).
+  const focusMode = ["/student/assessments/:assessmentId/quiz", "/student/assessments/:assessmentId/result"].some((pattern) => matchPath(pattern, location.pathname));
   const go = (id: string) =>
     navigate(id === "today" ? studentPaths.today : id === "tasks" ? studentPaths.tasks() : id === "classes" ? studentPaths.classes : id === "news" ? studentPaths.news : studentPaths.calendar());
   const currentClass = location.pathname.startsWith("/student/classes/") ? decodeURIComponent(location.pathname.split("/")[3] ?? "") : "";
@@ -115,7 +122,7 @@ function Workspace() {
           classId={classId}
           meetingId={Number(meeting.params.meetingId)}
           className={catalog.courses.find((course) => course.id === classId)?.name ?? "Class"}
-          onExit={() => navigate(studentPaths.classPage(classId, "Meetings"))}
+          onExit={() => routerNavigate(studentPaths.classPage(classId, "Meetings"))}
         />
       </Suspense>
     );
@@ -176,6 +183,7 @@ function Workspace() {
           onNavigate={go}
           mobileNav="bottom"
           pageKey={location.pathname}
+          focusMode={focusMode}
           sidebarExtra={myClasses}
           sidebarFooter={(collapsed) => (
             <>
@@ -301,7 +309,9 @@ function StudentWorkspace() {
   return (
     <Toaster>
       <StudentSessionContext.Provider value={session}>
-        <Workspace />
+        <LeaveGuardProvider>
+          <Workspace />
+        </LeaveGuardProvider>
       </StudentSessionContext.Provider>
     </Toaster>
   );

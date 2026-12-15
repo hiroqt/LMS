@@ -1,5 +1,5 @@
 import { BookOpen, CalendarDays, ClipboardCheck, FileText, LayoutDashboard, Search, Settings, ShieldCheck, UsersRound } from "lucide-react";
-import { lazy, Suspense, useState } from "react";
+import { Suspense, useState } from "react";
 import { Route, Routes, useLocation, useNavigate } from "react-router";
 import { HelpSupport } from "../../shared/components/HelpSupport";
 import { IdleSignOut } from "../../shared/components/IdleSignOut";
@@ -18,14 +18,15 @@ import { useAdminIdentity } from "./hooks/useAdminIdentity";
 import { useAdminIntegrations } from "./hooks/useAdminQueries";
 import { adminPaths } from "./paths";
 import OverviewPage from "./pages/OverviewPage";
+import { lazyScreen } from "../../shared/lib/lazyScreen";
 
-const UsersPage = lazy(() => import("./pages/UsersPage"));
-const CoursesPage = lazy(() => import("./pages/CoursesPage"));
-const RolesPage = lazy(() => import("./pages/RolesPage"));
-const AuditPage = lazy(() => import("./pages/AuditPage"));
-const ReportsPage = lazy(() => import("./pages/ReportsPage"));
-const TermsPage = lazy(() => import("./pages/TermsPage"));
-const SettingsPage = lazy(() => import("./pages/SettingsPage"));
+const UsersPage = lazyScreen(() => import("./pages/UsersPage"));
+const CoursesPage = lazyScreen(() => import("./pages/CoursesPage"));
+const RolesPage = lazyScreen(() => import("./pages/RolesPage"));
+const AuditPage = lazyScreen(() => import("./pages/AuditPage"));
+const ReportsPage = lazyScreen(() => import("./pages/ReportsPage"));
+const TermsPage = lazyScreen(() => import("./pages/TermsPage"));
+const SettingsPage = lazyScreen(() => import("./pages/SettingsPage"));
 
 // Every destination is one click away under a plain section label (D-038).
 // "admin navigation" keeps the classic landmark name (D-013).

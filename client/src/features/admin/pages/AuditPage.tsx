@@ -5,7 +5,7 @@ import { Badge } from "../../../shared/ui/Badge";
 import { Button } from "../../../shared/ui/Button";
 import { Field, Input, Select } from "../../../shared/ui/Field";
 import { DataTable, EmptyRow } from "../components/DataTable";
-import { LoadError } from "../components/LoadState";
+import { LoadError } from "../../../shared/components/LoadState";
 import { Pagination } from "../components/Pagination";
 import { Toolbar } from "../components/Toolbar";
 import { useAdminAudit } from "../hooks/useAdminQueries";

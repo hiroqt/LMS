@@ -42,7 +42,7 @@ test.describe("Rebuilt Instructor screens: zero axe violations, text ≥14px", (
     // Teacher announcements are on the Overview (D-090).
     await expect(page.getByRole("heading", { name: /^Teacher announcements/ })).toBeVisible();
     await check(page);
-    for (const path of ["/instructor/calendar", "/instructor/classes", "/instructor/gradebook"]) {
+    for (const path of ["/instructor/calendar", "/instructor/announcements", "/instructor/classes", "/instructor/gradebook"]) {
       await page.goto(path);
       await check(page);
     }

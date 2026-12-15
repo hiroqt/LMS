@@ -62,3 +62,20 @@ internal sealed record GatewayEmployee(
     string? Position, string? DepartmentName, int? Status, bool Faculty, bool TeachingThisTerm);
 
 internal sealed record GatewaySubject(int Id, string? Code, string? Name, decimal? Units, int? Status);
+
+// ---- School announcements and birthdays (GatewaySchoolNewsClient)
+
+/// <summary>GET api/students/{refId} or api/employees/{refId}: only the branch is read.</summary>
+internal sealed record GatewayPersonBranch(int? BranchId);
+
+/// <summary>Audience is 1 everyone, 2 personnel, 3 students; BranchId 0 is every branch. PostedAt carries its offset.</summary>
+internal sealed record GatewayAnnouncement(
+    string? RefId, string? Subject, string? Details, int? Audience, int? BranchId, DateTimeOffset? PostedAt, string? PostedBy, bool HasAttachments);
+
+internal sealed record GatewayAnnouncementList(IReadOnlyList<GatewayAnnouncement>? Items);
+
+/// <summary>Date is this week's date of the birthday; ISMS does not send the year of birth.</summary>
+internal sealed record GatewayBirthday(
+    string? FirstName, string? MiddleName, string? LastName, string? Suffix, string? Position, string? DepartmentName, DateOnly? Date);
+
+internal sealed record GatewayBirthdayWeek(DateOnly? WeekStart, DateOnly? WeekEnd, IReadOnlyList<GatewayBirthday>? Items);

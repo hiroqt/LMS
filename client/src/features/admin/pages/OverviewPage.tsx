@@ -15,7 +15,7 @@ import { Badge } from "../../../shared/ui/Badge";
 import { Field, Select } from "../../../shared/ui/Field";
 import type { AdminDay, IntegrationStatus } from "../api/types";
 import { CountBars } from "../components/CountBars";
-import { LoadError, Loading } from "../components/LoadState";
+import { LoadError, Loading } from "../../../shared/components/LoadState";
 import { SourceNote } from "../components/SourceNote";
 import { useAdminIdentity } from "../hooks/useAdminIdentity";
 import { useAdminActivity, useAdminAnalytics, useAdminIntegrations, useAdminSummary } from "../hooks/useAdminQueries";

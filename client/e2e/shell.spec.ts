@@ -61,6 +61,8 @@ test.describe("Student · shell", () => {
   test("P: the profile names the student being viewed, and Today switches student", async ({ page }) => {
     await openRole(page, "student");
     await submitQuiz(page);
+    // The result shows alone (D-099): leave it by its own button before using the navigation.
+    await page.getByRole("button", { name: "Back to classwork" }).click();
     await page.getByRole("navigation", { name: "Main navigation" }).getByRole("button", { name: "Dashboard" }).click();
     await expect(page.getByRole("button", { name: /^1 Done$/ })).toBeVisible();
     await expect(page.getByRole("banner")).toContainText("Alex Rivera");

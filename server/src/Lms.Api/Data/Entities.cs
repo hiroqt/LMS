@@ -202,6 +202,8 @@ public sealed class Material : Audited
     public long? PreviewFileId { get; set; }
     /// <summary>Office files only: see <see cref="Data.PreviewStatus"/>. Null for files that are their own preview.</summary>
     public string? PreviewStatus { get; set; }
+    /// <summary>One YouTube video, stored as https://www.youtube.com/watch?v=<id> (D-101). Null when there is none.</summary>
+    public string? VideoUrl { get; set; }
 }
 
 /// <summary>How an Office file's preview turned out (D-067).</summary>

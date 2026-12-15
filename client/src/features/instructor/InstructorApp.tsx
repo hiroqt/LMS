@@ -1,5 +1,5 @@
-import { BookOpen, CalendarDays, CloudOff, GraduationCap, LayoutDashboard, ListChecks, Search } from "lucide-react";
-import { lazy, Suspense, useCallback, useMemo, useRef, useState, type ReactNode } from "react";
+import { BookOpen, CalendarDays, CloudOff, GraduationCap, LayoutDashboard, ListChecks, Megaphone, Search } from "lucide-react";
+import { Suspense, useCallback, useMemo, useRef, useState, type ReactNode } from "react";
 import { matchPath, Navigate, Route, Routes, useLocation, useNavigate, useParams } from "react-router";
 import { HelpSupport } from "../../shared/components/HelpSupport";
 import { IdleSignOut } from "../../shared/components/IdleSignOut";
@@ -28,24 +28,26 @@ import OverviewPage from "./pages/OverviewPage";
 import { MeetingDetailsPage, MeetingRoomPage } from "../meet";
 import { useGuardedNavigate } from "./hooks/useGuardedNavigate";
 import { useInstructorSession } from "./hooks/useInstructorSession";
+import { lazyScreen } from "../../shared/lib/lazyScreen";
 
-const ClassesPage = lazy(() => import("./pages/ClassesPage"));
-const ClassPage = lazy(() => import("./pages/ClassPage"));
-const GradebookPage = lazy(() => import("./pages/GradebookPage"));
-const CalendarPage = lazy(() => import("./pages/CalendarPage"));
-const QuestionSetsPage = lazy(() => import("./pages/QuestionSetsPage"));
-const QuestionSetPage = lazy(() => import("./pages/QuestionSetPage"));
-const ExamGradingPage = lazy(() => import("./pages/ExamGradingPage"));
-const AssessmentPreviewPage = lazy(() => import("./pages/AssessmentPreviewPage"));
-const AssessmentBuilderPage = lazy(() => import("./pages/AssessmentBuilderPage"));
-const AssignmentBuilderPage = lazy(() => import("./pages/AssignmentBuilderPage"));
-const AssignmentGradingPage = lazy(() => import("./pages/AssignmentGradingPage"));
-const AssignmentPreviewPage = lazy(() => import("./pages/AssignmentPreviewPage"));
-const RubricsPage = lazy(() => import("./pages/RubricsPage"));
-const RubricPage = lazy(() => import("./pages/RubricPage"));
-const MaterialCreatePage = lazy(() => import("./pages/MaterialCreatePage"));
-const MaterialPage = lazy(() => import("./pages/MaterialPage"));
-const ModulePage = lazy(() => import("./pages/ModulePage"));
+const ClassesPage = lazyScreen(() => import("./pages/ClassesPage"));
+const ClassPage = lazyScreen(() => import("./pages/ClassPage"));
+const GradebookPage = lazyScreen(() => import("./pages/GradebookPage"));
+const CalendarPage = lazyScreen(() => import("./pages/CalendarPage"));
+const AnnouncementsPage = lazyScreen(() => import("./pages/AnnouncementsPage"));
+const QuestionSetsPage = lazyScreen(() => import("./pages/QuestionSetsPage"));
+const QuestionSetPage = lazyScreen(() => import("./pages/QuestionSetPage"));
+const ExamGradingPage = lazyScreen(() => import("./pages/ExamGradingPage"));
+const AssessmentPreviewPage = lazyScreen(() => import("./pages/AssessmentPreviewPage"));
+const AssessmentBuilderPage = lazyScreen(() => import("./pages/AssessmentBuilderPage"));
+const AssignmentBuilderPage = lazyScreen(() => import("./pages/AssignmentBuilderPage"));
+const AssignmentGradingPage = lazyScreen(() => import("./pages/AssignmentGradingPage"));
+const AssignmentPreviewPage = lazyScreen(() => import("./pages/AssignmentPreviewPage"));
+const RubricsPage = lazyScreen(() => import("./pages/RubricsPage"));
+const RubricPage = lazyScreen(() => import("./pages/RubricPage"));
+const MaterialCreatePage = lazyScreen(() => import("./pages/MaterialCreatePage"));
+const MaterialPage = lazyScreen(() => import("./pages/MaterialPage"));
+const ModulePage = lazyScreen(() => import("./pages/ModulePage"));
 
 export interface RoleAppProps {
   onNavigateRole: (role: string) => void;
@@ -55,18 +57,19 @@ export interface RoleAppProps {
 const nav: NavItem[] = [
   { id: "overview", label: "Overview", icon: <LayoutDashboard /> },
   { id: "calendar", label: "Calendar", icon: <CalendarDays /> },
+  { id: "announcements", label: "Announcements", icon: <Megaphone /> },
   { id: "gradebook", label: "Gradebook", icon: <GraduationCap /> },
   { id: "question-sets", label: "Question sets", icon: <ListChecks /> },
 ];
 
-const pageNames: Record<string, string> = { overview: "Overview", calendar: "Calendar", classes: "Classes", gradebook: "Gradebook", "question-sets": "Question sets" };
+const pageNames: Record<string, string> = { overview: "Overview", calendar: "Calendar", announcements: "Announcements", classes: "Classes", gradebook: "Gradebook", "question-sets": "Question sets" };
 
 function sectionOf(pathname: string): string {
   const [, , section] = pathname.split("/");
-  return section === "classes" || section === "calendar" || section === "gradebook" || section === "question-sets" ? section : "overview";
+  return section === "classes" || section === "calendar" || section === "announcements" || section === "gradebook" || section === "question-sets" ? section : "overview";
 }
 
-const navTarget: Record<string, string> = { calendar: instructorPaths.calendar(), gradebook: instructorPaths.gradebook(), "question-sets": instructorPaths.questionSets };
+const navTarget: Record<string, string> = { calendar: instructorPaths.calendar(), announcements: instructorPaths.announcements, gradebook: instructorPaths.gradebook(), "question-sets": instructorPaths.questionSets };
 
 /** A meeting's own page (D-072, Phase 3): the class's attendance and saved chat. */
 function MeetingDetailsRoute() {
@@ -274,6 +277,7 @@ function Workspace({ guard, leaveDialog }: RoleAppProps & { guard: NavigationGua
           <Route path="instructor/classes/:classId/assessments/:examId/grading" element={<ExamGradingPage />} />
           <Route path="instructor/classes/:classId/assessments/:id/preview" element={<AssessmentPreviewPage />} />
           <Route path="instructor/calendar" element={<CalendarPage />} />
+          <Route path="instructor/announcements" element={<AnnouncementsPage />} />
           <Route path="instructor/gradebook" element={<GradebookPage />} />
           <Route path="instructor/question-sets" element={<QuestionSetsPage />} />
           <Route path="instructor/question-sets/:setId" element={<QuestionSetPage />} />

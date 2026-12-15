@@ -4,6 +4,7 @@ import { formatBytes } from "../../../shared/api/assignments";
 import { MATERIAL_ACCEPT, MATERIAL_TYPES_TEXT, materialFileRefusal } from "../../../shared/api/materials";
 import { UploadProgress } from "../../../shared/components/files/UploadProgress";
 import { moduleChoices } from "../../../shared/lib/moduleTree";
+import { YOUTUBE_LINK_MAX, YOUTUBE_REFUSAL, youtubeId } from "../../../shared/lib/youtube";
 import { Button } from "../../../shared/ui/Button";
 import { Field, Input, Select, Textarea } from "../../../shared/ui/Field";
 import { useToast } from "../../../shared/ui/toast/useToast";
@@ -59,7 +60,10 @@ export function MaterialForm({
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (saving) return;
-    const next: Errors = { title: v("title").trim() ? undefined : "Enter a title." };
+    const next: Errors = {
+      title: v("title").trim() ? undefined : "Enter a title.",
+      videoUrl: v("videoUrl").trim() && !youtubeId(v("videoUrl")) ? YOUTUBE_REFUSAL : undefined,
+    };
     setErrors(next);
     if (Object.values(next).some(Boolean)) return;
     setSaving(true);
@@ -67,7 +71,7 @@ export function MaterialForm({
       upload.current = new AbortController();
       setProgress(0);
     }
-    const fields = { moduleId: v("moduleId"), title: v("title"), kind: v("kind"), description: v("description") };
+    const fields = { moduleId: v("moduleId"), title: v("title"), kind: v("kind"), description: v("description"), videoUrl: v("videoUrl").trim() };
     const result = await actions.createMaterial(room.id, fields, file ?? undefined, file ? { onProgress: setProgress, signal: upload.current?.signal } : undefined);
     setSaving(false);
     setProgress(null);
@@ -121,6 +125,9 @@ export function MaterialForm({
       </Field>
       <Field label="Description & Learning Objectives">
         <Textarea value={v("description")} onChange={set("description")} rows={3} />
+      </Field>
+      <Field label="YouTube video link" hint="Optional. A youtube.com or youtu.be link to one video; students play it in the LMS." error={errors.videoUrl}>
+        <Input type="url" inputMode="url" autoComplete="off" spellCheck={false} maxLength={YOUTUBE_LINK_MAX} value={v("videoUrl")} onChange={set("videoUrl")} />
       </Field>
       <Field label="Attach file / document" hint={`${MATERIAL_TYPES_TEXT}, up to 25 MB. Students can preview it in the LMS.`} error={errors.file}>
         <Input

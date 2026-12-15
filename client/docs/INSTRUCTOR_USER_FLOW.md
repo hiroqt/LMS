@@ -22,6 +22,7 @@ flowchart TD
     DASH -->|Calendar| CAL[Calendar page: a whole month of class deadlines; change month]
     CAL -->|Select a class deadline| A5((A))
     DASH -->|Select a teacher announcement| B1((B))
+    HOME -->|Announcements in the sidebar| SCHOOLNEWS[Read school announcements and this week's employee birthdays from ISMS]
 
     IDENT --> TOOLS[Shared top bar: search, notifications, breadcrumbs, role switch]
     TOOLS -->|Search class result| A2((A))
@@ -84,7 +85,7 @@ flowchart TD
     C2 --> C3
     C3 --> MATERIALS[A module's materials, on its page]
     MATERIALS -->|Add material| E4((E))
-    MATERIALS -->|Open a material| MATPAGE[Material page: the students' preview, Download, Replace or Remove the file, Archive, Delete]
+    MATERIALS -->|Open a material| MATPAGE[Material page: the students' preview, Download, Replace or Remove the file, Add, Change, or Remove the YouTube video, Archive, Delete]
     MATERIALS -->|Student-facing result| STUDENTMAT[Material is shared through the connected Student workspace]
 
     E1 --> E2
@@ -92,7 +93,7 @@ flowchart TD
     E4 --> E2
     E2 --> E5((E))
     E5 --> CONTENT{Choose a content category}
-    CONTENT -->|Material| MATFORM[New material page: module, starting on the one it was added from; title, resource type, optional description; a file, uploaded with progress]
+    CONTENT -->|Material| MATFORM[New material page: module, starting on the one it was added from; title, resource type, optional description; an optional YouTube video link; an optional file, uploaded with progress]
     MATFORM -->|Save and share| MATSAVED[Add material to this class]
     MATSAVED --> C4((C))
     CONTENT -->|Assignment| ACTFORM[Assignment builder: optional preset; Details tab: module, title, short description, instructions, points]
@@ -173,6 +174,7 @@ flowchart TD
 
 - **Initial state:** the page chooses the first active instructor by default. When several are active, a selector lets the demo user switch instructors. Active classrooms are filtered by the selected instructor. With no active classrooms, the normal dashboard is replaced by a no-classrooms message and an Admin link; there is no Create class action; classes are assigned in ISMS.
 - **Overview:** on a wide screen the whole dashboard fits without scrolling; a panel whose list is longer scrolls inside itself (D-088). There is one view; the News & announcements view was removed (D-090). Beside the Review queue, **Teacher announcements** lists the five latest active class announcements; selecting one opens that class's Announcements in Stream. It shows awaiting review and active assessment counts. Class cards show student and coursework counts. Year filters are **All years** plus year levels present in that instructor's assigned classrooms. The review panel previews at most three submissions. The **Upcoming deadlines** panel lists the next six deadlines of published work in the instructor's classes; each opens its class's Classwork. Its **Calendar** control opens the Calendar page, a month of class deadlines. There are no school dates: ISMS sends no school calendar (D-104). With no classes, the Overview keeps its panels under a note that classes come from ISMS.
+- **Announcements (D-107):** a sidebar page (`/instructor/announcements`) with the school's announcements and **Birthdays this week**, both read from ISMS. Announcements are those for everyone and for personnel, for every branch or the instructor's own; birthdays are active employees of the instructor's branch, Monday to Sunday, without the year of birth. Nothing is posted from here: class announcements are still posted on the class page. Attached files are opened in ISMS.
 - **Calendar:** a month grid of academic dates and class deadlines beside that month's list, opened from the sidebar, the Overview, or News (`/instructor/calendar?month=YYYY-MM`). Previous month, Next month, and This month change the month. A class deadline opens that class's Classwork; academic dates are informational.
 - **Shared top bar:** search matches up to six displayed results from assigned classes, instructor materials, and assessments. A class result selects that class and opens Stream. A material or assessment result only changes to the Classes view; it does not open the specific result. Notifications contain up to five pending submissions and open the selected review. Breadcrumb home returns to Overview; the role switch navigates to Student, Instructor, or Admin.
 - **Classes:** year-level filters are also available on the Classes page, which shows a chooser for the visible classrooms. The class header includes the subject, section, term, enrolled count, and enrollment code. Stream shows a static welcome post, up to three work updates, up to two material updates, up to four upcoming due items, and the About panel. Stream links into Classwork, Materials, or Create content.

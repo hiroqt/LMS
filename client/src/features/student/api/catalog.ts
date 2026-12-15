@@ -153,6 +153,7 @@ export function toStudentCatalog(overview: Overview): StudentCatalog {
       createdAt: material.createdAt,
       file: material.file ?? null,
       ...(material.fileName && !material.file ? { fileName: material.fileName } : {}),
+      ...(material.videoUrl ? { videoUrl: material.videoUrl } : {}),
     })),
     questions: {},
     classmates: [...new Map(overview.students.map((item) => [item.studentId, item])).values()].map((item) => ({

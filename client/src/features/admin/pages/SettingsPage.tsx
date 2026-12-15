@@ -5,7 +5,7 @@ import { Button } from "../../../shared/ui/Button";
 import { Field, Input, Textarea } from "../../../shared/ui/Field";
 import { useToast } from "../../../shared/ui/toast/useToast";
 import type { AdminSettings, AdminSettingValues } from "../api/types";
-import { LoadError, Loading } from "../components/LoadState";
+import { LoadError, Loading } from "../../../shared/components/LoadState";
 import { useAdminSettings, useSaveAdminSettings } from "../hooks/useAdminQueries";
 import { when } from "../lib/format";
 

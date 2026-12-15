@@ -4,7 +4,7 @@ import { Dialog, DialogContent } from "../../../../shared/ui/Dialog";
 import { Field, Select } from "../../../../shared/ui/Field";
 import type { AdminCourse } from "../../api/types";
 import { DataTable, EmptyRow } from "../../components/DataTable";
-import { LoadError, Loading } from "../../components/LoadState";
+import { LoadError, Loading } from "../../../../shared/components/LoadState";
 import { Pagination } from "../../components/Pagination";
 import { StatusBadge } from "../../components/StatusBadge";
 import { Toolbar } from "../../components/Toolbar";

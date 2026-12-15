@@ -1,4 +1,4 @@
-import { lazy } from "react";
+import { lazyScreen } from "../../shared/lib/lazyScreen";
 
 /*
  * Class meetings (D-072). The role apps use these: the class page's live banner, Start button,
@@ -11,5 +11,5 @@ export type { Meeting, MyMeeting } from "./api/meetings";
 export type { MeetingRoomPageProps } from "./room/MeetingRoomPage";
 export type { MeetingDetailsPageProps } from "./components/MeetingDetailsPage";
 /** One meeting's page in the class: attendance (instructor), the saved chat (class). */
-export const MeetingDetailsPage = lazy(() => import("./components/MeetingDetailsPage"));
-export const MeetingRoomPage = lazy(() => import("./room/MeetingRoomPage"));
+export const MeetingDetailsPage = lazyScreen(() => import("./components/MeetingDetailsPage"));
+export const MeetingRoomPage = lazyScreen(() => import("./room/MeetingRoomPage"));

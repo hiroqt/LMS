@@ -1,4 +1,5 @@
-import { Award, Check, ChevronRight } from "lucide-react";
+import { Award, Check, ChevronRight, CircleAlert } from "lucide-react";
+import { cn } from "../../../shared/lib/cn";
 import { formatDue } from "../../../shared/lib/format";
 import { Badge } from "../../../shared/ui/Badge";
 import { formatPoints } from "../api/work";
@@ -20,6 +21,16 @@ export interface AssessmentRowProps {
 
 export function AssessmentRow({ item, courseIndex, courseCode, completed, missing, score, onOpen }: AssessmentRowProps) {
   const hasScore = score !== undefined && score !== null;
+  // Missing work is the status that needs action, so its badge carries an alert icon (D-100).
+  const statuses = (
+    <>
+      {missing && <Badge tone="danger" className="font-semibold"><CircleAlert aria-hidden className="size-3.5" />Missing</Badge>}
+      {item.closed && <Badge>Closed</Badge>}
+      {item.excused && <Badge>Excused</Badge>}
+      {completed && !hasScore && <Badge tone="success"><Check aria-hidden className="size-3.5" />Submitted</Badge>}
+    </>
+  );
+  const hasStatus = Boolean(missing || item.closed || item.excused || (completed && !hasScore));
   const meta = [courseCode, item.type, item.kind === "activity" ? undefined : `${item.questionCount ?? 0} questions`, `${item.points} points`].filter(Boolean);
   return (
     <button
@@ -42,16 +53,15 @@ export function AssessmentRow({ item, courseIndex, courseCode, completed, missin
         </span>
         {item.description && <span className="line-clamp-2 text-body text-muted">{item.description}</span>}
         <span className="text-body text-muted">{meta.join(" · ")}</span>
-        <span className="text-body text-muted sm:hidden">{item.dueAt ? `Due ${formatDue(item.dueAt)}` : "No due date"}</span>
+        <span className={cn("text-body sm:hidden", missing ? "font-semibold text-danger" : "text-muted")}>{item.dueAt ? `Due ${formatDue(item.dueAt)}` : "No due date"}</span>
+        {/* Phones: under the due date, so the title keeps the row's width. */}
+        {hasStatus && <span className="flex flex-wrap gap-2 pt-1 sm:hidden">{statuses}</span>}
       </span>
       <span className="hidden shrink-0 flex-col items-end gap-1 text-right sm:flex">
         <span className="text-body text-muted">Due</span>
-        <strong className="text-body font-semibold">{item.dueAt ? formatDue(item.dueAt) : "No due date"}</strong>
+        <strong className={cn("text-body font-semibold", missing && "text-danger")}>{item.dueAt ? formatDue(item.dueAt) : "No due date"}</strong>
       </span>
-      {missing && <Badge tone="danger">Missing</Badge>}
-      {item.closed && <Badge>Closed</Badge>}
-      {item.excused && <Badge>Excused</Badge>}
-      {completed && !hasScore && <Badge tone="success"><Check aria-hidden className="size-3.5" />Submitted</Badge>}
+      {hasStatus && <span className="hidden shrink-0 items-center gap-2 sm:flex">{statuses}</span>}
       <ChevronRight aria-hidden className="size-5 shrink-0 text-muted group-hover:text-ink" />
     </button>
   );
