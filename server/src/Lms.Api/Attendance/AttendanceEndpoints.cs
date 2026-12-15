@@ -22,7 +22,7 @@ public static class AttendanceEndpoints
 
     public static IEndpointRouteBuilder MapAttendanceEndpoints(this IEndpointRouteBuilder app)
     {
-        var group = app.MapGroup("/api/classes/{classId}/attendance").RequireDemoUser();
+        var group = app.MapGroup("/api/classes/{classId}/attendance").RequireUser();
 
         group.MapGet("", async Task<IResult> (string classId, HttpContext http, ClassAccess access, LmsDbContext db, CancellationToken ct) =>
         {

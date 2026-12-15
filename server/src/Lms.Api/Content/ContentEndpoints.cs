@@ -14,7 +14,7 @@ public static class ContentEndpoints
 {
     public static IEndpointRouteBuilder MapContentEndpoints(this IEndpointRouteBuilder app)
     {
-        var me = app.MapGroup("/api/me").RequireDemoUser();
+        var me = app.MapGroup("/api/me").RequireUser();
 
         // The active classes of the person the client is viewing as, from lmsdb.
         me.MapGet("/classes", async (HttpContext http, LmsDbContext db, CancellationToken ct) =>
@@ -28,7 +28,7 @@ public static class ContentEndpoints
             return TypedResults.Ok(new MyClasses(user.Role, rows.Select(ToClass).ToList()));
         }).WithName("ListMyClasses");
 
-        var cls = app.MapGroup("/api/classes/{classId}").RequireDemoUser();
+        var cls = app.MapGroup("/api/classes/{classId}").RequireUser();
 
         // ------------------------------------------------------------------ modules
         cls.MapGet("/modules", async Task<IResult> (string classId, HttpContext http, ClassAccess access, LmsDbContext db, CancellationToken ct) =>
@@ -210,7 +210,7 @@ public static class ContentEndpoints
 
         // One announcement to several of the instructor's classes (D-078). Each class gets its own
         // copy, checked as for one class and saved together: all of them, or none.
-        app.MapGroup("/api/announcements").RequireDemoUser()
+        app.MapGroup("/api/announcements").RequireUser()
             .MapPost("", async Task<IResult> (AnnouncementBatchCreate input, HttpContext http, LmsDbContext db, TimeProvider time, CancellationToken ct) =>
             {
                 var user = http.CurrentUser();

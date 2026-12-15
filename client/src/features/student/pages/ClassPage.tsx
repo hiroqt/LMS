@@ -14,7 +14,6 @@ import { ListSearch } from "../components/ListSearch";
 import { ClassMaterials, MaterialRows } from "../components/MaterialList";
 import { SectionHeading } from "../../../shared/components/SectionHeading";
 import { CourseHeader } from "../../../shared/components/CourseHeader";
-import { termStatus } from "../../../shared/lib/term";
 import { fillFor, toneFor } from "../../../shared/lib/tones";
 import { courseCode } from "../api/catalog";
 import { useWorkspace } from "../hooks/useWorkspace";
@@ -155,7 +154,9 @@ function Classwork({ course, catalog, completed, now, courseIndex }: { course: C
  */
 function Modules({ course, catalog, courseIndex }: { course: Course; catalog: StudentCatalog; courseIndex: number }) {
   const navigate = useNavigate();
-  const sections = courseModules(catalog, course.id);
+  // A module with nothing a student can open is left out (D-104): an instructor's empty module is
+  // still being set up, so it would only be a heading over nothing.
+  const sections = courseModules(catalog, course.id).filter(({ entries, submodules }) => entries.length > 0 || submodules.some((sub) => sub.entries.length > 0));
   return (
     <div className="flex flex-col gap-4">
       <SectionHeading title="Modules" />
@@ -263,10 +264,11 @@ export default function ClassPage() {
   const navigate = useNavigate();
   const { catalog, completed, now } = useWorkspace();
   const { studentId } = useStudentSession();
-  const term = termStatus(catalog.academicEvents, now)?.name ?? "This term";
   const index = catalog.courses.findIndex((item) => item.id === classId);
   const course = catalog.courses[index];
   if (!course) return <Navigate to={studentPaths.classes} replace />;
+  // The class's ISMS term; none when ISMS sends no name (D-104).
+  const term = course.term;
 
   const requested = params.get("tab");
   const tab: ClassTab = isClassTab(requested) ? requested : "Stream";

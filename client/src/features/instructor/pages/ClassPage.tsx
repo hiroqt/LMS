@@ -96,7 +96,7 @@ export default function ClassPage() {
         compact
         code={classMark(subject)}
         section={room.section}
-        term={room.term ?? "Fall 2026"}
+        term={room.term ?? ""}
         title={subject?.title ?? "Classroom"}
         subject={`Year ${yearOf(room)}`}
         breadcrumbLabel="My classes"

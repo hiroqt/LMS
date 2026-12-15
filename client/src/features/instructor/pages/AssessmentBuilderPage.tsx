@@ -28,6 +28,7 @@ import {
 import { appendSections, applySaved, attentionFor, blankSection, firstErrorKey, flatten, fromImport, mapFieldErrors, summarize, toDraftSections, type DraftSection, type MappedErrors } from "../api/questionDrafts";
 import { useQuestionSet, type ImportResult, type QuestionSet } from "../api/questionSets";
 import { classContent, subjectOf } from "../api/selectors";
+import { NeedsModule } from "../components/NeedsModule";
 import type { Classroom } from "../api/types";
 import { focusTarget } from "../components/questionEditor/focus";
 import { ImportDialog } from "../components/questionEditor/ImportDialog";
@@ -79,12 +80,19 @@ const NO_ERRORS: MappedErrors = { questions: {}, sections: {}, general: [] };
 /** The assessment builder (D-040): …/assessments/new, or …/assessments/{id}/edit for a draft. */
 export default function AssessmentBuilderPage() {
   const { classId = "", assessmentId } = useParams();
-  const { rooms } = useInstructorWorkspace();
+  const { store, rooms } = useInstructorWorkspace();
   // The first save moves the URL from …/new to …/{id}/edit; that is still this builder.
   const [created, setCreated] = useState<string | null>(null);
   const room = rooms.find((item) => item.id === classId);
   if (!room) return <Navigate to={instructorPaths.classes()} replace />;
   if (assessmentId && assessmentId !== created) return <EditLoader key={assessmentId} room={room} id={Number(assessmentId)} />;
+  if (!created && !classContent(store, room.id).modules.length) {
+    return (
+      <Frame room={room} title="New assessment">
+        <NeedsModule classId={room.id} what="assessment" />
+      </Frame>
+    );
+  }
   return <Builder room={room} onCreated={setCreated} />;
 }
 

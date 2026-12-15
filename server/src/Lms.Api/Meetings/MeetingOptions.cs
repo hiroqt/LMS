@@ -97,7 +97,7 @@ public static class MeetingServices
     /// <summary>A fixed one-minute window per person (and per sandbox in Demo mode); without an identity, per address.</summary>
     private static RateLimitPartition<string> PerPerson(HttpContext http, string policy, Func<MeetingOptions, int> perMinuteOf)
     {
-        var who = http.Request.Headers[DemoIdentity.UserHeader].ToString() is { Length: > 0 and <= 64 } id ? id : http.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+        var who = http.FindUser()?.Id ?? http.Connection.RemoteIpAddress?.ToString() ?? "unknown";
         var perMinute = Math.Max(1, perMinuteOf(http.RequestServices.GetRequiredService<IOptions<MeetingOptions>>().Value));
         return RateLimitPartition.GetFixedWindowLimiter($"{policy}|{Demo.DemoDatabases.SandboxOf(http)}|{who}", _ => new FixedWindowRateLimiterOptions
         {

@@ -120,8 +120,11 @@ export function subscribeSession(listener: () => void): () => void {
   };
 }
 
-/** Why someone arrived at /login: carried in the router state. */
-export type SignOutReason = "idle" | "manual";
+/**
+ * Why someone arrived at /login: carried in the router state. "ended": the API's session ended on
+ * its own (30 minutes without a request, or 12 hours after sign-in; Phase B).
+ */
+export type SignOutReason = "idle" | "manual" | "ended";
 
 export interface LoginState {
   signedOut?: SignOutReason;

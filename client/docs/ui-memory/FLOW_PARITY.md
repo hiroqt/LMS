@@ -13,10 +13,10 @@ Spec: ✔ covered · ✖ not yet covered (add before rebuilding)
 | Node | Journey | Spec | Status |
 | --- | --- | --- | --- |
 | B | Today dashboard loads (D-066 layout; Tasks over My Classes beside the calendar, one screen at 1440×900, D-092) | ✔ `student-flow` Today, `class-view` Student dashboard | ✅ |
-| N | Dashboard → News & Announcements page (D-023; was a dashboard toggle) | ✔ `student-flow` B → N | ✅ |
+| N | Dashboard → News & Announcements page: teacher announcements only (D-023, D-104) | ✔ `student-flow` B → N | ✅ |
 | N1 | Read teacher announcements; the dashboard card lists teacher posts only (D-091) | ✔ `student-new` Announcements card | ✅ |
 | N2, N3 | School announcements, featured carousel | ✖ | ✅ |
-| CAL | Academic calendar from the top bar | ✔ `student-flow` C → CAL → CAL1 | ✅ |
+| CAL | Calendar (class deadlines only, D-104) from the top bar | ✔ `student-flow` C → CAL → CAL1 | ✅ |
 | CAL1 | Browse months | ✔ `student-flow` C → CAL → CAL1 | ✅ |
 | CAL2 | Select a date entry → AD | ✖ | ✅ |
 | S, S1 | Search → class | ✔ `student-flow` C → S | ✅ |
@@ -71,10 +71,10 @@ Student: every ✔ row passed unchanged on the rebuilt UI before cutover (Phase 
 
 | Node | Journey | Spec | Status |
 | --- | --- | --- | --- |
-| HOME, DASH | Overview (greeting h1, D-066); no News view, teacher and school announcements on the Overview (D-090); fits 1440×900, two totals (D-088) | ✔ `instructor-flow` | ✅ |
-| CAL | Overview lists upcoming school events → Calendar page (month grid, month navigation, deadline → class Classwork); sidebar Calendar (D-088) | ✔ `instructor-flow` CAL | ✅ |
+| HOME, DASH | Overview (greeting h1, D-066); no News view, teacher announcements and upcoming class deadlines on the Overview (D-090, D-104); fits 1440×900, two totals (D-088) | ✔ `instructor-flow` | ✅ |
+| CAL | Overview lists upcoming class deadlines → Calendar page (month grid, month navigation, deadline → class Classwork); sidebar Calendar (D-088, D-104) | ✔ `instructor-flow` CAL | ✅ |
 | CHOOSE | Switch demo instructor | ✔ `instructor-flow` CHOOSE | ✅ |
-| EMPTY | No classrooms → message + Admin link; My classes shows its picture (D-085) | ✔ `empty-illustrations` Instructor My classes | ✅ |
+| EMPTY | No classrooms → Overview keeps its panels under an ISMS note, no Admin link (D-104); My classes shows its picture (D-085) | ✔ `empty-illustrations` Instructor My classes | ✅ |
 | DASH → B1 | Select a teacher announcement on the Overview → class Announcements (D-090) | ✔ `instructor-more` | ✅ |
 | TOOLS | Search → class, notifications (empty state), breadcrumb → Overview | ✔ `shell` TOOLS | ✅ |
 | TOOLS | Notification → the submission on its grading page (D-096) | ✔ `instructor-more` | ✅ |
@@ -125,6 +125,7 @@ Student: every ✔ row passed unchanged on the rebuilt UI before cutover (Phase 
 | REVIEW (files) | To review › a submission → the grading page with the student chosen, showing the files and link; a review link (`?review=`) opens it too; Manual grading's late-work note opens it (D-061, D-096) | ✔ `assignment-grading`, `assignment-grading-more`, `instructor-new` | ✅ |
 | D | Classwork search and filter | ✔ `instructor-more` | ✅ |
 | MODULES | Modules lists the modules; a module's page: add, rename, and reorder a submodule; create a material in it; move content into it (D-033, D-096) | ✔ `submodules` | ✅ |
+| MODULES-ADD | Add a top-level module from the Modules view; a student sees a module only once it holds something; a create page in a class with no module says "Add a module first" (D-104) | ✔ `modules-empty` (the create-page message has no spec: every demo class has a module) | ✅ |
 | F, REVIEW | Pending submission → its grading page (D-096) | ✔ `instructor-flow`, `grading-accuracy` | ✅ |
 | SCORE, VALID | Out-of-range score rejected; valid saves | ✔ `instructor-flow` | ✅ |
 | J | Student sees score (in Your grade, D-087) + feedback (assignment) | ✔ `instructor-flow` | ✅ |
@@ -139,31 +140,35 @@ Student: every ✔ row passed unchanged on the rebuilt UI before cutover (Phase 
 
 Instructor: every ✔ row passed on the rebuilt UI and in `both-new` before cutover (Phase 3) and is now guarded in the default projects.
 
-## Admin (rebuilt in UI revamp v2, D-037, D-038)
+## Admin (on real data since D-105)
 
-Specs written against the classic Admin first, then run unchanged against the rebuild
-(confirmations moved from `window.confirm` to a dialog, D-038).
+The first `admin-flow` spec proved the rebuild (D-038) kept the browser-local journeys. D-105 removed
+that data: Admin reads the LMS API, ISMS records are read-only, and the spec was rewritten. It runs
+against the Demo-mode API (the built-in practice school).
 
 | Node | Journey | Spec | Status |
 | --- | --- | --- | --- |
-| OVERVIEW | Totals open the matching directory with its filter (D-066 summary strip) | ✔ `admin-flow` OVERVIEW | ✅ |
-| USERS, USER_VALIDATE, USER_SAVE | Duplicate email refused; add, find, deactivate | ✔ `admin-flow` USERS | ✅ |
-| SUBJECTS, COURSE_VALIDATE | Duplicate code refused; delete an unused subject | ✔ `admin-flow` SUBJECTS | ✅ |
-| CLASSROOMS, ENROLL | Add a classroom; enroll once, duplicate refused; remove | ✔ `admin-flow` CLASSROOMS and ENROLLMENTS | ✅ |
-| TERMS, TERM_RULES | Date validation; new term made current; old term archived | ✔ `admin-flow` TERMS | ✅ |
-| ROLES, ROLE_SAVE | Matrix saves and survives a reload | ✔ `admin-flow` ROLES | ✅ |
-| SETTINGS, CONFIG, SNAPSHOT, DOWNLOAD, RESET, SEED | Save defaults; back up; download; confirmed reset | ✔ `admin-flow` SETTINGS | ✅ |
-| AUDIT, AUDIT_EVENT | Changes appear; category filter; CSV export | ✔ `admin-flow` USERS | ✅ |
-| REPORTS | Each report downloads a CSV | ✔ `admin-flow` REPORTS (users) | ✅ |
-| Search, phone menu | Top-bar search; drawer reaches a page | ✔ `admin-flow` SEARCH, MOBILE `@mobile` | ✅ |
+| OVERVIEW | The four totals are the API's and open their directories; the page says when it is not the whole school | ✔ `admin-flow` OVERVIEW (totals) | ✅ |
+| ACTIVITY, ANALYTICS, INTEGRATIONS | Course, student and system activity, learning analytics, integration status, period filter; an empty period says so in one line, at the panel's own height (D-106); no sample data | ✔ `admin-flow` OVERVIEW (activity); day bars: `bars.test.ts`; figures: server `AdminTests` | ✅ |
+| USERS | Search, status filter, pagination at every count; Students, Staff, Signed in; nothing to edit | ✔ `admin-flow` USERS | ✅ |
+| COURSES | Classes with what they hold; class list dialog; Subjects tab | ✔ `admin-flow` COURSES | ✅ |
+| ROLES | Three enforced roles with their ISMS account types; no matrix | ✔ `admin-flow` ROLES | ✅ |
+| TERMS | Current term, school years, semesters; read-only | ✔ `admin-flow` TERMS | ✅ |
+| SETTINGS, CONFIG | Server validation; save; survives reload; audited without values; notice and support email on sign-in | ✔ `admin-flow` SETTINGS | ✅ |
+| AUDIT | Empty state, filters, pagination always shown, CSV export recorded | ✔ `admin-flow` AUDIT | ✅ |
+| REPORTS | Four CSV reports from the API; downloads audited | ✔ `admin-flow` REPORTS | ✅ |
+| Search, phone menu | Top-bar search opens a directory already searched; drawer reaches a page | ✔ `admin-flow` SEARCH, MOBILE `@mobile` | ✅ |
+| SIGN-IN | `/admin` asks for sign-in and returns to the page asked for; ISMS super admin only (server) | ✔ `admin-flow` sign-in, `idle-sign-out`; server `AuthTests`, `AdminTests` | ✅ |
 | a11y | Zero axe violations, text ≥14px, no sideways scroll at 320px | ✔ `admin-flow` `@all`, `@mobile` | ✅ |
+| ISMS gateway data, fallback to the LMS copy | Whole-school totals and directories; 404/503 falls back with a note | ✖ Demo mode has no gateway; server `AdminTests` | ✅ |
 
 ## Cross-cutting
 
 | Check | Spec |
 | --- | --- |
 | Every legacy URL form resolves; unknown path fallback | ✔ `routing` |
-| Student and Instructor open only after sign-in, which returns to the page asked for; Admin unchanged (D-078) | ✔ `idle-sign-out` `@all` |
+| Every workspace, Admin included (D-105), opens only after sign-in, which returns to the page asked for (D-078) | ✔ `idle-sign-out` `@all` |
+| Sign-in with ISMS accounts (D-103): own workspace only, "Choose an account", the API's refusals shown, a 401 signs out | ✖ Demo mode has no ISMS sign-in; unit tests (`LoginPage`, `account`, `authApi`) and server `AuthTests` |
 | Idle: warning at 4 minutes (countdown, Stay signed in), sign-out at 5 in every tab with the reason, typed work kept; Log out signs out every tab (D-080); unsaved changes named; a meeting holds the session | ✔ `idle-sign-out` (the meeting journey needs LiveKit) |
 | Admin landmark and URL forms | ✔ `routing` |
 | Poppins loaded on desktop, iPhone, Android | ✔ `platform` `@all` |

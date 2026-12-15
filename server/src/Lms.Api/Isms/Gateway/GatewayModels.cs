@@ -32,3 +32,33 @@ internal sealed record GatewayRosterStudent(string? EnrollmentId, string? Studen
 
 /// <summary>GET api/classes/{scheduleRefId}/subjects/{subjectId}/roster: active students only.</summary>
 internal sealed record GatewayRoster(IReadOnlyList<GatewayRosterStudent>? Items);
+
+// ---- Admin workspace (GatewayDirectoryClient)
+
+internal sealed record GatewayStudentCounts(int Active, int Inactive, int EnrolledThisTerm);
+
+internal sealed record GatewayEmployeeCounts(int Active, int Inactive, int Faculty, int TeachingThisTerm);
+
+internal sealed record GatewayClassCounts(int Active);
+
+/// <summary>GET api/summary: head counts. The term counts are zero when no school year is open.</summary>
+internal sealed record GatewaySummary(int? SchoolYearId, int? SemesterId, GatewayStudentCounts? Students, GatewayEmployeeCounts? Employees, GatewayClassCounts? Classes);
+
+internal sealed record GatewaySchoolYear(int Id, string? SyFrom, string? SyTo, bool IsCurrent, int? Status);
+
+internal sealed record GatewaySemester(int Id, string? Name, bool IsCurrent, int? Status);
+
+/// <summary>GET api/terms: every school year and semester; Current is null when no school year is open.</summary>
+internal sealed record GatewayTermList(GatewayTerm? Current, IReadOnlyList<GatewaySchoolYear>? SchoolYears, IReadOnlyList<GatewaySemester>? Semesters);
+
+/// <summary>One page of a directory, with the count of everything the filters match.</summary>
+internal sealed record GatewayPage<T>(int Page, int PageSize, int Total, IReadOnlyList<T>? Items);
+
+/// <summary>Status 1 is active.</summary>
+internal sealed record GatewayStudent(string? RefId, string? StudentNo, string? FirstName, string? MiddleName, string? LastName, string? Suffix, string? Email, int? Status);
+
+internal sealed record GatewayEmployee(
+    string? RefId, string? EmpNo, string? FirstName, string? MiddleName, string? LastName, string? Suffix, string? Email,
+    string? Position, string? DepartmentName, int? Status, bool Faculty, bool TeachingThisTerm);
+
+internal sealed record GatewaySubject(int Id, string? Code, string? Name, decimal? Units, int? Status);

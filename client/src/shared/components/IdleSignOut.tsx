@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
+import { useServerKeepAlive } from "../session/authApi";
 import { endSession, type LoginState } from "../session/session";
 import { useIdleTimer } from "../session/useIdleTimer";
 import { Button } from "../ui/Button";
@@ -37,9 +38,11 @@ export function IdleSignOut({ hasUnsavedChanges }: IdleSignOutProps) {
   const location = useLocation();
   const here = `${location.pathname}${location.search}${location.hash}`;
   const { signOutAt, stay } = useIdleTimer((reason) => {
-    const state: LoginState = reason === "idle" ? { signedOut: reason, next: here } : { signedOut: reason };
+    const state: LoginState = reason === "manual" ? { signedOut: reason } : { signedOut: reason, next: here };
     navigate("/login", { replace: true, state });
   });
+  // The API's own session (Phase B): kept alive while the person is here, and noticed when it ends.
+  useServerKeepAlive();
   const open = signOutAt !== null;
   const unsaved = open && (hasUnsavedChanges?.() ?? false);
 

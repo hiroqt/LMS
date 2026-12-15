@@ -1,88 +1,116 @@
 import { Download } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { PageHeader } from "../../../shared/layout/PageHeader";
 import { Badge } from "../../../shared/ui/Badge";
 import { Button } from "../../../shared/ui/Button";
 import { Field, Input, Select } from "../../../shared/ui/Field";
 import { DataTable, EmptyRow } from "../components/DataTable";
+import { LoadError } from "../components/LoadState";
 import { Pagination } from "../components/Pagination";
-import { getAuditLogPage } from "../data/systemAdministrationData.js";
-import type { AuditEvent } from "../data/types";
-import { useAdmin } from "../hooks/useAdmin";
-import { downloadReport } from "../lib/download";
-import { PAGE_SIZE } from "../lib/records";
+import { Toolbar } from "../components/Toolbar";
+import { useAdminAudit } from "../hooks/useAdminQueries";
+import { useListState } from "../hooks/useListState";
+import { useReportDownload } from "../hooks/useReportDownload";
+import { categoryName, pageInfo, PAGE_SIZE, roleName, when } from "../lib/format";
 
-const categories = [
-  ["settings", "Settings"],
-  ["terms", "Academic terms"],
-  ["roles", "Roles"],
-  ["users", "Users"],
-  ["courses", "Courses"],
-  ["activity", "Learning activity"],
-] as const;
-
+/** Audit logs (D-105): the LMS API's own record of who did what. Metadata only; pagination always shows. */
 export default function AuditPage() {
-  const { data } = useAdmin();
-  const [filters, setFilters] = useState({ category: "all", role: "all", from: "", to: "" });
-  const [page, setPage] = useState(1);
-  const result = useMemo(() => getAuditLogPage(data, filters, page, PAGE_SIZE) as { records: AuditEvent[]; total: number; page: number; pageCount: number; pageNumbers: number[] }, [data, filters, page]);
-  const setFilter = (key: keyof typeof filters, value: string) => {
-    setFilters((current) => ({ ...current, [key]: value }));
-    setPage(1);
+  const list = useListState();
+  const [role, setRole] = useState("");
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
+  const audit = useAdminAudit({
+    category: list.status || undefined,
+    role: role || undefined,
+    search: list.search || undefined,
+    from: from || undefined,
+    to: to || undefined,
+    page: list.page,
+    pageSize: PAGE_SIZE,
+  });
+  const report = useReportDownload();
+  const total = audit.data?.total ?? 0;
+  const filtered = Boolean(list.query) || Boolean(list.status) || Boolean(role) || Boolean(from) || Boolean(to);
+  const filter = (apply: () => void) => {
+    apply();
+    list.setPage(1);
+  };
+  const clear = () => {
+    list.clear();
+    setRole("");
+    setFrom("");
+    setTo("");
   };
 
   return (
     <>
       <PageHeader
         title="Audit logs"
-        description="Who changed what, and when. Metadata only, stored in this browser; answers and submission text are never recorded."
-        actions={<Button variant="secondary" icon={<Download aria-hidden className="size-4" />} onClick={() => downloadReport(data, "audit")}>Export audit CSV</Button>}
+        description="Who did what, and when, as the LMS recorded it. Metadata only: answers, submission text, comments and feedback are never written here."
+        actions={
+          <Button
+            variant="secondary"
+            icon={<Download aria-hidden className="size-4" />}
+            loading={report.busy === "audit"}
+            loadingLabel="Preparing…"
+            onClick={() => void report.download("audit", "Audit log", { from: from || undefined, to: to || undefined })}
+          >
+            Export audit CSV
+          </Button>
+        }
       />
-      <div role="group" aria-label="Filter audit log" className="grid grid-cols-1 gap-3 rounded-card border border-line bg-surface p-4 @xl:grid-cols-2 @4xl:grid-cols-4">
+      <Toolbar searchLabel="Search audit log" query={list.query} onQuery={list.setQuery} onClear={filtered ? clear : undefined}>
         <Field label="Category">
-          <Select value={filters.category} onChange={(event) => setFilter("category", event.target.value)}>
-            <option value="all">All categories</option>
-            {categories.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          <Select value={list.status} onChange={(event) => list.setStatus(event.target.value)}>
+            <option value="">All categories</option>
+            {(audit.data?.categories ?? []).map((category) => <option key={category} value={category}>{categoryName(category)}</option>)}
           </Select>
         </Field>
-        <Field label="Actor role">
-          <Select value={filters.role} onChange={(event) => setFilter("role", event.target.value)}>
-            <option value="all">All roles</option>
+        <Field label="Role">
+          <Select value={role} onChange={(event) => filter(() => setRole(event.target.value))}>
+            <option value="">All roles</option>
             <option value="admin">Admin</option>
             <option value="instructor">Instructor</option>
             <option value="student">Student</option>
-            <option value="unknown">Not recorded</option>
           </Select>
         </Field>
         <Field label="From">
-          <Input type="date" value={filters.from} onChange={(event) => setFilter("from", event.target.value)} />
+          <Input type="date" value={from} max={to || undefined} onChange={(event) => filter(() => setFrom(event.target.value))} />
         </Field>
         <Field label="To">
-          <Input type="date" value={filters.to} onChange={(event) => setFilter("to", event.target.value)} />
+          <Input type="date" value={to} min={from || undefined} onChange={(event) => filter(() => setTo(event.target.value))} />
         </Field>
-      </div>
-      <DataTable label="Audit events" head={<tr><th scope="col">Date and time</th><th scope="col">Actor</th><th scope="col">Category</th><th scope="col">Action</th><th scope="col">Target</th><th scope="col">Details</th></tr>}>
-        {result.records.length ? (
-          result.records.map((event) => (
-            <tr key={event.id}>
-              <td className="whitespace-nowrap"><time dateTime={event.timestamp}>{new Date(event.timestamp).toLocaleString()}</time></td>
-              <td>
-                <span className="flex flex-col items-start gap-1">
-                  <span>{event.actorName || "Not recorded"}</span>
-                  <Badge>{event.actorRole || "unknown"}</Badge>
-                </span>
-              </td>
-              <td>{event.category}</td>
-              <td>{event.action}</td>
-              <td className="font-semibold">{event.target}</td>
-              <td className="text-muted">{event.summary || "—"}</td>
-            </tr>
-          ))
-        ) : (
-          <EmptyRow columns={6}>No events match these filters.</EmptyRow>
-        )}
-      </DataTable>
-      <Pagination label="Audit log pages" info={result} total={result.total} pageSize={PAGE_SIZE} onPage={setPage} />
+      </Toolbar>
+      {audit.isError ? (
+        <LoadError error={audit.error} what="The audit log" onRetry={() => void audit.refetch()} />
+      ) : (
+        <>
+          <DataTable label="Audit events" head={<tr><th scope="col">Date and time</th><th scope="col">Who</th><th scope="col">Category</th><th scope="col">Action</th><th scope="col">Record</th><th scope="col">Details</th></tr>}>
+            {!audit.data ? (
+              <EmptyRow columns={6}>Loading the audit log…</EmptyRow>
+            ) : audit.data.items.length === 0 ? (
+              <EmptyRow columns={6}>{filtered ? "No events match these filters." : "Nothing has been recorded yet."}</EmptyRow>
+            ) : (
+              audit.data.items.map((event) => (
+                <tr key={event.id}>
+                  <td className="whitespace-nowrap"><time dateTime={event.at}>{when(event.at)}</time></td>
+                  <td>
+                    <span className="flex flex-col items-start gap-1">
+                      <span>{event.actorName}</span>
+                      <Badge>{roleName(event.actorRole)}</Badge>
+                    </span>
+                  </td>
+                  <td>{categoryName(event.category)}</td>
+                  <td>{event.action}</td>
+                  <td className="font-semibold">{event.target}</td>
+                  <td className="text-muted">{event.summary || "—"}</td>
+                </tr>
+              ))
+            )}
+          </DataTable>
+          <Pagination label="Audit log pages" info={pageInfo(list.page, total)} total={total} pageSize={PAGE_SIZE} onPage={list.setPage} />
+        </>
+      )}
     </>
   );
 }

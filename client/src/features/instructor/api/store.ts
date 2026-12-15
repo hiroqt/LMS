@@ -59,7 +59,11 @@ const progress = (item: { status: string; gradedCount?: number | null; rosterCou
 });
 
 export function toRoleStore(overview: Overview, people: People): RoleStore {
-  const instructors: User[] = people.instructors.map((person) => ({ id: person.id, ...splitName(person.name), role: "instructor", status: "active" }));
+  // The overview's own name for the instructor (their classes' full ISMS name) wins over the list's:
+  // with an ISMS sign-in the list has only the account's first name (Phase B).
+  const nameOf = (person: People["instructors"][number]) =>
+    person.id === overview.me.id && overview.me.firstName ? { firstName: overview.me.firstName, lastName: overview.me.lastName } : splitName(person.name);
+  const instructors: User[] = people.instructors.map((person) => ({ id: person.id, ...nameOf(person), role: "instructor", status: "active" }));
   const students = new Map<string, User>();
   for (const item of overview.students)
     students.set(item.studentId, { id: item.studentId, firstName: item.firstName, lastName: item.lastName, role: "student", status: "active" });

@@ -1,3 +1,4 @@
+import { currentAccount } from "../session/account";
 import type { MaterialFile } from "./materials";
 import { getJson } from "./http";
 import type { Viewer } from "./viewer";
@@ -226,8 +227,19 @@ export interface People {
 export const fetchOverview = (viewer: Viewer, signal?: AbortSignal) =>
   getJson<Overview>("/api/me/overview", { identity: true, viewer, signal });
 
-/** Sends the sandbox header so tests see their own sandbox's people. */
-export const fetchPeople = (signal?: AbortSignal) => getJson<People>("/api/people", { identity: true, viewer: null, signal });
+/**
+ * Who the workspace can show. With an ISMS sign-in (Phase B), only the signed-in account: the
+ * "viewing as" pickers then have nothing to offer and stay hidden. Otherwise the demo list from
+ * GET /api/people, with the sandbox header so tests see their own sandbox's people (D-032).
+ */
+export const fetchPeople = (signal?: AbortSignal): Promise<People> => {
+  const account = currentAccount();
+  if (account) {
+    const me = [{ id: account.id, name: account.name }];
+    return Promise.resolve(account.role === "instructor" ? { instructors: me, students: [] } : { instructors: [], students: me });
+  }
+  return getJson<People>("/api/people", { identity: true, viewer: null, signal });
+};
 
 /** "MW 08:00–09:30", one entry per meeting. */
 export function meetingLabel(meetings: ClassMeeting[]): string {

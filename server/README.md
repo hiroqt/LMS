@@ -104,6 +104,8 @@ dotnet ef database update --project src/Lms.Api          # apply migrations
 dotnet ef migrations add <Name> --project src/Lms.Api --output-dir Data/Migrations   # after a model change
 ```
 
+For a host where `dotnet ef` cannot reach the database, write the SQL by hand from the migration: `dotnet ef migrations script --idempotent` with this MySQL provider emits `IF NOT EXISTS … BEGIN … END` blocks, which MySQL rejects outside a stored procedure. Use `CREATE TABLE IF NOT EXISTS` with the indexes inside it, an `information_schema.statistics` check for an index on an existing table, and `INSERT IGNORE` into `__EFMigrationsHistory`.
+
 The initial migration sets `utf8mb4_bin` before creating tables so base64url class IDs and their foreign keys compare case-sensitively. This migration is intended for a fresh LMS schema; do not reapply or edit migration history on an existing database.
 
 The API refuses to start without `ConnectionStrings:LmsDb`. A test fails when the model changes
@@ -225,7 +227,10 @@ comes from.
 
 Validation errors are 400 with field errors. Every change writes an `audit_log` row (who, action,
 what, id) in the same transaction, never the text itself. The ISMS sync gives every offered class
-a starter module ("Unit 1 · Foundations") and default gradebook weights, once.
+default gradebook weights, once, and no module: a class has none until its instructor makes one.
+Earlier syncs added a starter module ("Unit 1 · Foundations") to every class; each sync now
+removes one the system created that nobody has renamed or moved and that holds no submodule,
+material or coursework. Demo mode still seeds that module, as the demo instructors' own content.
 
 ## Coursework (Phase 2, step 3)
 
@@ -369,8 +374,111 @@ later without changing the endpoints.
 
 ## Not in this slice
 
-- Real sign-in. Content routes use the demo identity above; the ISMS, status and diagnostic routes are anonymous.
 - The client does not use the content, coursework or submission endpoints yet (steps 5 and 6).
+  (Sign-in is now real where the gateway is used: see "Sign-in with ISMS accounts (Phase B)".)
+
+## Sign-in with ISMS accounts (Phase B)
+
+With `Isms:Api` = `gateway`, people sign in with their **ISMS email and password**. The LMS has no
+accounts of its own and never stores a password.
+
+```
+Browser ──POST /api/auth/login {email,password}──▶ LMS API ──POST api/auth/login (X-Api-Key)──▶ gateway ──▶ ISMS
+        ◀── Set-Cookie: lms_session (HttpOnly) ───        ◀── {email, accounts:[{userId,userName,firstName,userType}]}
+```
+
+The browser never calls the gateway. The LMS's gateway key needs the `auth.login` scope.
+
+| Method | Path | What |
+|---|---|---|
+| GET | `/api/auth/session` | `{ mode, user }`. `mode`: `accounts` (this sign-in), `demo` (no sign-in; demo headers), `none`. `user`: `{ id, role, name }` or null |
+| POST | `/api/auth/login` | `{ email, password }` → `{ status: "signedIn", user }`, or `{ status: "chooseAccount", accounts: [{ key, role, name, userName }] }` when the email has several accounts |
+| POST | `/api/auth/choose` | `{ key }` from that list → `{ status: "signedIn", user }`. Only works with the cookie from the login, for 5 minutes |
+| POST | `/api/auth/logout` | Ends the session; 204 |
+
+**Who can sign in** (`Lms:Auth:StudentUserTypes`, `InstructorUserTypes`, `AdminUserTypes`): ISMS
+userType 33 signs in as a student (`userId` = `students_tbl.RefID`), 2 (staff) as an instructor
+(`userId` = `employees_tbl.RefID`) and 1 (super admin) as an admin, who opens only the admin
+workspace. Guardians (22) and anything else get **403** `no_lms_account`. Staff who teach nothing
+see an empty workspace.
+
+**The session.** A random 32-byte token in the `lms_session` cookie: HttpOnly, `SameSite=Lax`,
+`Secure` outside Development (`Lms:Auth:SecureCookie` overrides), no expiry date, so it ends with the
+browser. Only its SHA-256 is kept, in the `sessions` table. It ends after `IdleMinutes` (30) without
+a request, `MaxHours` (12) after sign-in, on `/api/auth/logout`, or when the same browser signs in
+again. Expired rows are deleted at each sign-in.
+
+**Who is asking**, for every request (`Identity/UserIdentity.cs`): the session cookie first; where
+`Lms:DemoIdentity:Enabled` is on, the demo headers otherwise. The API **refuses to start** with the
+demo identity on outside Development, Demo and the test host. Every content route needs one or the
+other (401 without). `/api/classes`, `/api/classes/{id}/students`, `/api/subjects` and
+`/api/instructors` are open only where the demo identity is on; otherwise they need a signed-in
+instructor. `/api/lms/status` and `/api/isms/status` stay open.
+
+**Other sites.** CORS allows credentials for the exact `Cors:AllowedOrigins` only. A change sent with
+the cookie, and every `/api/auth` POST, must carry an `Origin` that is allowed or the API's own,
+otherwise **403**. In production, serve the client and the API from the same site (for example
+`lms.school.edu` and `lms.school.edu/api`, or `api.lms.school.edu`), or the browser will not send a
+`SameSite=Lax` cookie.
+
+**Limits.** The gateway allows the LMS's key 60 sign-ins a minute for everyone together and has no
+per-account lockout, so the LMS adds its own:
+
+| Setting | Default | |
+|---|---|---|
+| `Lms:Auth:LoginsPerMinutePerAddress` | 10 | per client address; then **429** |
+| `Lms:Auth:GatewayLoginsPerMinute` | 50 | for everyone; then **503** `sign_in_busy` + `Retry-After` |
+| `Lms:Auth:FailuresPerEmail` / `FailureWindowMinutes` | 5 / 15 | wrong passwords for one email; then **429** `too_many_attempts`, without asking the gateway |
+
+A 429 from the gateway holds sign-ins (only) for a minute. Sign-ins are never retried.
+
+**Errors.** The gateway answers its login errors with a sentence in the problem `title` and no code,
+so `Isms/Gateway/GatewayAuthClient.cs` matches those exact titles. If the gateway's wording changes,
+wrong passwords will show as a configuration error until the titles there are updated.
+
+| Gateway | LMS answers |
+|---|---|
+| 401 "Invalid email or password." | **401** `invalid_credentials` |
+| 403 "The account is inactive." | **403** `account_inactive` |
+| 400 | **400** `invalid_request` |
+| any other 401 / 403 (the LMS's key, the `auth.login` scope) | **502** `isms_unauthorized` / `isms_forbidden` |
+| 429 | **503** `sign_in_busy` |
+| 5xx, unreachable | **503** `isms_unavailable` |
+
+Apply the `Sessions` migration before signing in (`dotnet ef database update --project src/Lms.Api`).
+
+## Admin workspace (D-105)
+
+Everything under `/api/admin` needs the `admin` role: **401** with no user, **403** for an instructor
+or a student. An admin gets **403** on the class routes (`/api/classes/...`, `/api/me/...`). Lists take
+`page` (from 1) and `pageSize` (1 to 100, default 20); anything else is **400**.
+
+| Method | Route | Returns |
+| --- | --- | --- |
+| GET | `/api/lms/info` | Open. School name, support email and sign-in notice, for the sign-in page |
+| GET | `/api/admin/summary` | Term, totals (students, faculty, active courses) and active users |
+| GET | `/api/admin/activity?days=7\|14\|30` | Per-day counts, the busiest classes, the newest audit rows |
+| GET | `/api/admin/analytics` | Hand-in rate, on-time rate, average score, work waiting for a grade |
+| GET | `/api/admin/integrations` | ISMS API, school directory, database, class sync, sign-in, meetings |
+| GET | `/api/admin/users?kind=students\|staff\|signed-in` | A page of people (`search`, `status`, `role`) |
+| GET | `/api/admin/roles` | The three roles, their ISMS account types, how many signed in |
+| GET | `/api/admin/courses`, `/api/admin/courses/{id}` | Classes the LMS has synced; one class with its list |
+| GET | `/api/admin/subjects` | The ISMS subject catalog |
+| GET | `/api/admin/terms` | Current term, school years, semesters |
+| GET | `/api/admin/audit` | Audit rows (`category`, `role`, `search`, `from`, `to` as `yyyy-MM-dd`) |
+| GET, PUT | `/api/admin/settings` | The LMS's own settings; a change is audited by name, not value |
+| GET | `/api/admin/reports`, `/api/admin/reports/{key}` | The report list; one report as CSV (audited) |
+
+**Where the numbers come from.** Head counts, terms and the people and subject directories are read
+from the gateway (`/api/summary`, `/api/terms`, `/api/students`, `/api/employees`, `/api/subjects`)
+with the LMS's own client key. When a route is missing (an older gateway answers 404), fails, or
+`Isms:Api` is `v1`, the answer comes from the LMS's synced copy (`isms_classes`,
+`isms_class_students`) with `source: "lms"` and a `note` that it is not the whole school. Activity,
+learning figures, audit rows and accounts are counted from the LMS database; days are calendar days
+in `Lms:TimeZone`. Nothing is estimated or filled in.
+
+Apply the `AdminWorkspace` migration first (tables `user_activity` and `system_settings`, one index
+on `audit_log`). A sign-in upserts `user_activity` and writes an `auth` audit row.
 
 ## Attempt retention (D-042)
 
@@ -425,6 +533,7 @@ the same 404 as for a file that doesn't exist.
 |---|---|---|
 | `Lms:Files:Root` | `App_Data/files` in Development; a folder per sandbox in Demo mode; otherwise **required** | Keep it outside any web root, back it up, and make it writable by the API only |
 | `Lms:Files:Scanner` | `none` in Development and Demo mode; otherwise **required** | `clamav` or `none`. `none` is refused outside Development and Demo mode. It is not a scanner: it refuses only a file that starts with `LMS-VIRUS-SCAN-TEST-FILE`, so the refusal can be tried out |
+| `Lms:Files:AllowUnscannedUploads` | `false` | **Test deployments only**, for a host that can't run clamd (such as shared hosting). With `true` *and* `Scanner` = `none`, the API starts outside Development and Demo and accepts uploads without a virus scan: files are still type-checked, recorded as `not_scanned`, and a warning is logged at every start-up. The switch alone changes nothing. Remove both before real use |
 | `Lms:Files:ClamAv:Host` / `Port` / `TimeoutSeconds` | `127.0.0.1` / `3310` / `60` | clamd over TCP (`INSTREAM`). Set clamd's `StreamMaxLength` to at least `26M` |
 | `Lms:Files:UploadsPerMinute` | 20 | Per person |
 | `Lms:Files:Converter` | LibreOffice when it is installed, otherwise `none` | `libreoffice` or `none`: what makes the PDF previews of Office materials. `libreoffice` without LibreOffice stops the API from starting |

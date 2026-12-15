@@ -1,91 +1,56 @@
 # Admin user flow
 
-This flow documents the complete Admin journey in the TMCC LMS prototype: open the workspace, review the dashboard, configure the institution and academic term, manage people and courses, inspect audit history and reports, back up or reset demo data, and then return to Admin or leave the workspace. The workspace has no sign-in or authorization step. All records are fictional and browser-local.
-
-The Mermaid diagram below is the editable end-to-end Admin flow.
+The Admin journey in the TMCC LMS (D-105): sign in, review the dashboard, look up people, classes and terms, read the audit log, download reports, and change the few settings the LMS keeps. Everything on screen is read from the LMS API. School records (students, staff, subjects, classes, class lists, terms) come from ISMS and are read-only here; activity, learning figures, audit records and settings come from the LMS database. Nothing is kept in the browser and there is no sample data.
 
 ```mermaid
 flowchart TD
-    START([Open /admin or switch to Admin]) --> SHELL[Admin workspace shell]
-    SHELL --> OVERVIEW[Overview: student and faculty totals; active courses and users; learning analytics; student, course, and system activity; date filter]
-    OVERVIEW --> ROUTE{Choose a page or dashboard action}
+    START([Open /admin]) --> AUTH{Signed in as an admin?}
+    AUTH -->|No| LOGIN[/login: ISMS super-admin account, or the demo admin in Demo mode/]
+    LOGIN --> AUTH
+    AUTH -->|Yes| OVERVIEW[Overview: Total students, Total faculty, Active courses, Active users]
+    OVERVIEW --> PANELS[Course activity · Student activity · System activity · Learning analytics · Integration status · Recent activity]
+    PANELS --> ROUTE{Choose a page, a total, or a quick action}
 
-    ROUTE -->|System: Settings| SETTINGS[Settings]
-    SETTINGS --> CONFIG[Set institution name, timezone, current term, and in-app alerts]
-    SETTINGS --> BACKUP{Create backup or reset demo?}
-    BACKUP -->|Create backup| SNAPSHOT[Save full browser-local snapshot]
-    SNAPSHOT --> DOWNLOAD[Optionally download JSON]
-    BACKUP -->|Reset demo| RESET{Confirm reset?}
-    RESET -->|No| SETTINGS
-    RESET -->|Yes| SNAPSHOT_RESET[Save and retain pre-reset snapshot]
-    SNAPSHOT_RESET --> SEED[Restore initial demo records]
-    SETTINGS -. scheduled backup card is display-only .-> CRON[No background job runs]
+    ROUTE -->|Courses| COURSES[Course management]
+    COURSES --> CLASSES[Classes: search, term filter, what each class holds in the LMS]
+    CLASSES --> CLASSLIST[Class list dialog: the students ISMS enrolled]
+    COURSES --> SUBJECTS[Subjects: the ISMS catalog, LMS classes per subject]
 
-    ROUTE -->|System: Academic terms| TERMS[Create or edit a term; set current; archive]
-    TERMS --> TERM_RULES[Validate required fields and dates; one current term]
-    TERM_RULES -->|Valid| TERMS_SAVE[Save term settings locally; existing classroom terms stay unchanged]
-    TERM_RULES -->|Invalid| TERM_ERROR[Show validation; keep editing]
-    TERM_ERROR --> TERMS
+    ROUTE -->|People and access| USERS[User management: Students · Staff · Signed in to the LMS]
+    ROUTE -->|People and access| ROLES[Role management: Admin, Instructor, Student and their ISMS account types]
 
-    ROUTE -->|People & access| PEOPLE{Choose User Management or Role Management}
-    PEOPLE -->|Users| USERS[Search, filter, paginate; add, edit, activate, or deactivate a user]
-    USERS --> USER_VALIDATE{Required fields and unique email valid?}
-    USER_VALIDATE -->|No| USER_ERROR[Show validation; keep editing]
-    USER_ERROR --> USERS
-    USER_VALIDATE -->|Yes| USER_SAVE[Save user change]
-    PEOPLE -->|Roles| ROLES[Edit Student, Instructor, and Admin module/action matrix]
-    ROLES --> ROLE_SAVE[Save visual demo permissions; navigation remains unenforced]
+    ROUTE -->|Oversight| AUDIT[Audit logs: search, category, role and date filters; export CSV]
+    ROUTE -->|Oversight| REPORTS[System reports: Class activity, Learning summary, LMS accounts, Audit log]
 
-    ROUTE -->|Courses| COURSE{Choose Course Management or Enrollments}
-    COURSE -->|Course Management| COURSE_TAB{Choose tab}
-    COURSE_TAB -->|Subjects| SUBJECTS[Search, filter, paginate; add, edit, activate, or delete an unused subject]
-    COURSE_TAB -->|Classrooms| CLASSROOMS[Search, filter, paginate; add, edit, activate, or deactivate a classroom]
-    COURSE -->|Enrollments| ENROLL[Search, filter, paginate; add or update a student enrollment]
-    SUBJECTS --> COURSE_VALIDATE{Fields, unique values, and links valid?}
-    CLASSROOMS --> COURSE_VALIDATE
-    ENROLL --> COURSE_VALIDATE
-    COURSE_VALIDATE -->|No| COURSE_ERROR[Show validation; keep editing]
-    COURSE_ERROR --> COURSE_TAB
-    COURSE_VALIDATE -->|Yes| COURSE_SAVE[Save course or enrollment change]
+    ROUTE -->|System| TERMS[Academic terms: current term, school years, semesters]
+    ROUTE -->|System| SETTINGS[System configuration]
+    SETTINGS --> CONFIG{School name, support email, sign-in notice valid?}
+    CONFIG -->|No| CONFIG_ERROR[The API's message under the field]
+    CONFIG_ERROR --> SETTINGS
+    CONFIG -->|Yes| CONFIG_SAVE[(Saved in the LMS database)]
+    CONFIG_SAVE --> AUDIT_EVENT[Audit record: which settings changed, never the values]
+    CONFIG_SAVE --> NOTICE[Sign-in page shows the notice and support email]
 
-    ROUTE -->|Oversight| OVERSIGHT{Choose Audit Logs or System Reports}
-    OVERSIGHT -->|Audit Logs| AUDIT[Review timestamped changes across roles; filter; paginate; export CSV]
-    OVERSIGHT -->|System Reports| REPORTS[Export users, courses, rosters, submissions/grades, terms, role matrix, or audit CSV]
+    REPORTS --> DOWNLOAD[CSV written by the API] --> AUDIT_EVENT
+    AUDIT --> DOWNLOAD
 
-    CONFIG --> SHARED[(Shared browser-local LMS data)]
-    TERMS_SAVE --> SHARED
-    USER_SAVE --> SHARED
-    ROLE_SAVE --> SHARED
-    COURSE_SAVE --> SHARED
-    SEED --> SHARED
-    SHARED --> AUDIT_EVENT[Append metadata-only audit event for meaningful data changes]
-    SHARED --> ROLE_SYNC[Updated records become visible in Student and Instructor workspaces]
-    SHARED -->|Read current records| AUDIT
-    SHARED -->|Read export records| REPORTS
-    SHARED -->|Snapshot source| SNAPSHOT
-    AUDIT_EVENT --> CONTINUE{Continue Admin work?}
-    ROLE_SYNC --> CONTINUE
-    AUDIT --> CONTINUE
-    REPORTS --> CONTINUE
-    DOWNLOAD --> CONTINUE
-    TERMS_SAVE --> CONTINUE
-    ROLE_SAVE --> CONTINUE
-    COURSE_SAVE --> CONTINUE
-    CONTINUE -->|Yes| OVERVIEW
-    CONTINUE -->|No: switch role or leave| END([End Admin session])
+    OVERVIEW -. 5 minutes without activity .-> SIGNOUT([Signed out, back to /login])
+    ROUTE -->|Log out| SIGNOUT
 ```
 
 ## Flow stages
 
-1. **Enter and orient:** Admin opens `/admin` or switches into the Admin workspace. Overview presents the shared-data counts, weekly student/course/system activity, classroom status, student accounts, recent activity, and term and date range controls. Dashboard actions open the matching creation form.
-2. **Configure the system:** Admin updates browser-local institution defaults and alert preferences, manages academic terms, or creates/downloads a full JSON snapshot. The scheduled-backup panel is a display-only mock; it does not run while the browser is closed or in the background. Reset (Settings only) requires confirmation in a dialog, saves a pre-reset snapshot, and then restores the initial demo records.
-3. **Manage people and access:** User Management supports search, role/status filtering, pagination, and user create/edit/activate/deactivate. Role Management edits a local visual permission matrix only; it does not enforce access.
-4. **Manage courses:** Course Management has Subjects and Classrooms tabs; Enrollments is its own page. These directories support their available search/filter/pagination and existing create/edit/status actions. Form validation blocks invalid links and duplicate values. Referenced records are deactivated when needed to preserve history; unused subjects may be deleted.
-5. **Review and report:** Audit Logs show timestamped change metadata across roles with filters, pagination, and CSV export. System Reports export the available shared records as CSV. Audit summaries do not include answers, submission text, comments, or feedback.
-6. **Persist and finish:** Meaningful changes are stored under the shared browser-local LMS data and append metadata-only audit events. Student and Instructor workspaces read the same updated records. Admin can return to Overview for another task or switch roles/leave the workspace.
+1. **Sign in:** `/admin` asks for sign-in like every workspace and returns to the page asked for. Where the LMS API signs people in with ISMS accounts, an ISMS super admin (account type 1) becomes an LMS admin and opens only the Admin workspace. In Demo mode the demo admin account opens it. The session ends after 5 minutes without activity.
+2. **Dashboard:** the four totals open their directories. Students, faculty and courses are ISMS head counts for the current term; Active users counts LMS sign-ins in the last 30 days. Course activity (materials, coursework and announcements posted), Student activity (work handed in) and System activity (sign-ins and recorded changes) are counted per day for 7 days or per week for 30. Learning analytics follows the gradebook rules. Integration status reports the ISMS API, the school directory, the LMS database, class sync, sign-in and class meetings.
+3. **Look up records:** User management lists students and staff from ISMS and adds when each person last signed in to the LMS. Course management lists the classes the LMS has synced, with each class list, and the ISMS subject catalog. Academic terms shows the current term. None of these can be edited: they are changed in ISMS.
+4. **Roles:** Role management shows the three roles the LMS API enforces, the ISMS account types that receive each, and what each can and cannot do. A role changes when the person's ISMS account changes.
+5. **Oversight:** Audit logs show who did what and when (metadata only), filtered by the API. System reports are CSV files the API writes from current records. Every download is itself recorded.
+6. **Configure:** System configuration saves the school name, support email and sign-in notice in the LMS database. Server settings (data source, time zone, session lengths, upload limits) are shown for reference.
 
-## Prototype boundary
+## Boundaries
 
-The role selector is not authentication. Data, settings, terms, role-matrix values, audit history, and backups stay in this browser; there is no server sync, enforced permission system, external integration, automatic scheduled job, or off-device backup unless the downloaded JSON is saved elsewhere. Audit history is reset with demo data after its pre-reset snapshot is saved.
+- When the ISMS gateway cannot answer, totals and directories show only what the LMS has synced, under a note that says so. A section that cannot load shows an error with a retry, never stand-in figures.
+- Audit records hold the actor, role, category, action, target, time and a short summary. They never hold answers, submission text, comments, feedback, or the values of settings.
+- The LMS does not write to ISMS.
 
-Implementation references: [Admin workspace and routes](../src/features/admin/AdminApp.tsx), [pages](../src/features/admin/pages/), [shared Admin data and audit/backup seam](../src/features/admin/data/systemAdministrationData.js), [storage](../src/features/admin/data/storage.js), and the journeys' spec [`e2e/admin-flow.spec.ts`](../e2e/admin-flow.spec.ts).
+Implementation references: [Admin workspace and routes](../src/features/admin/AdminApp.tsx), [pages](../src/features/admin/pages/), [API calls](../src/features/admin/api/admin.ts), the LMS API's [admin endpoints](../../server/src/Lms.Api/Admin/AdminEndpoints.cs), and the journeys' spec [`e2e/admin-flow.spec.ts`](../e2e/admin-flow.spec.ts).

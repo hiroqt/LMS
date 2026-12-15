@@ -1,3 +1,4 @@
+import { authMode, sessionLost } from "../session/account";
 import { identityHeaders, type Viewer } from "./viewer";
 
 /**
@@ -124,6 +125,15 @@ export function sendJson<T>(method: WriteMethod, path: string, body?: unknown, o
   return request<T>(method, path, body, { ...options, identity: true });
 }
 
+/**
+ * The API's session cookie (Phase B) goes with workspace calls, and with every call where the API
+ * signs people in (its ISMS lists need a signed-in instructor), across the dev ports too. Other
+ * calls send none, as before, so a plain read works against any CORS setup.
+ */
+function credentialsFor(options: GetJsonOptions): RequestCredentials {
+  return options.identity || authMode() === "accounts" ? "include" : "same-origin";
+}
+
 async function request<T>(method: "GET" | WriteMethod, path: string, body: unknown, options: GetJsonOptions): Promise<T> {
   const url = apiUrl(path, options.params);
   const controller = new AbortController();
@@ -144,7 +154,7 @@ async function request<T>(method: "GET" | WriteMethod, path: string, body: unkno
       // A FormData body is a file upload: the browser sets the multipart boundary itself.
       const form = typeof FormData !== "undefined" && body instanceof FormData;
       if (body !== undefined && !form) headers["Content-Type"] = "application/json";
-      response = await fetch(url, { method, headers, body: body === undefined ? undefined : form ? body : JSON.stringify(body), signal: controller.signal });
+      response = await fetch(url, { method, headers, credentials: credentialsFor(options), body: body === undefined ? undefined : form ? body : JSON.stringify(body), signal: controller.signal });
     } catch (cause) {
       if (outer?.aborted && !timedOut) throw cause;
       if (timedOut) throw new ApiError({ kind: "timeout", status: 0, url, cause });
@@ -152,6 +162,7 @@ async function request<T>(method: "GET" | WriteMethod, path: string, body: unkno
     }
 
     if (!response.ok) {
+      if (response.status === 401 && options.identity) sessionLost();
       const problem = await readProblem(response);
       throw new ApiError({ kind: kindForStatus(response.status), status: response.status, url, ...problem });
     }
@@ -177,12 +188,15 @@ export async function getFile(path: string, options: Omit<GetJsonOptions, "ident
   const url = apiUrl(path, options.params);
   let response: Response;
   try {
-    response = await fetch(url, { headers: identityHeaders(options.viewer === undefined ? undefined : options.viewer), signal: options.signal });
+    response = await fetch(url, { headers: identityHeaders(options.viewer === undefined ? undefined : options.viewer), credentials: "include", signal: options.signal });
   } catch (cause) {
     if (options.signal?.aborted) throw cause;
     throw new ApiError({ kind: "network", status: 0, url, cause });
   }
-  if (!response.ok) throw new ApiError({ kind: kindForStatus(response.status), status: response.status, url, ...(await readProblem(response)) });
+  if (!response.ok) {
+    if (response.status === 401) sessionLost();
+    throw new ApiError({ kind: kindForStatus(response.status), status: response.status, url, ...(await readProblem(response)) });
+  }
   return { blob: await response.blob(), fileName: fileNameFrom(response.headers.get("Content-Disposition")) };
 }
 

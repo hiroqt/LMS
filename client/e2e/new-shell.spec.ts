@@ -58,7 +58,7 @@ test.describe("New Student shell", () => {
     expect(box && viewport && box.y + box.height).toBeGreaterThan((viewport?.height ?? 0) - 120);
 
     await nav.getByRole("button", { name: "Calendar" }).click();
-    await expect(page.getByRole("heading", { level: 1, name: "Academic calendar" })).toBeFocused();
+    await expect(page.getByRole("heading", { level: 1, name: "Calendar" })).toBeFocused();
 
     await page.setViewportSize({ width: 320, height: 640 });
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);

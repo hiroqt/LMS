@@ -1,3 +1,4 @@
+using Lms.Api.Admin;
 using Lms.Api.Attendance;
 using Lms.Api.Content;
 using Lms.Api.Coursework;
@@ -7,6 +8,7 @@ using Lms.Api.Demo;
 using Lms.Api.Discussion;
 using Lms.Api.Endpoints;
 using Lms.Api.Files;
+using Lms.Api.Identity;
 using Lms.Api.Import;
 using Lms.Api.Isms;
 using Lms.Api.Me;
@@ -58,8 +60,16 @@ builder.Services.AddLmsFiles(builder.Configuration, builder.Environment, demo);
 // Class meetings on the media server (D-072); off without Lms:Meet settings.
 builder.Services.AddLmsMeetings(builder.Configuration);
 
+// Sign-in with ISMS accounts through the gateway (Phase B): sessions in lmsdb, an HttpOnly cookie.
+builder.Services.AddLmsAuth(builder.Configuration);
+// The demo identity lets anyone say who they are, so it may never reach a real server.
+if (builder.Configuration.GetValue<bool>(DemoIdentity.EnabledSetting) && !DemoIdentity.AllowedIn(builder.Environment))
+    throw new InvalidOperationException(
+        $"{DemoIdentity.EnabledSetting} is on in the '{builder.Environment.EnvironmentName}' environment. It lets anyone choose who they are, so it is allowed only in Development, Demo and the test host. Turn it off and sign in with ISMS accounts (Isms:Api = gateway).");
+
 // CORS origins come from Cors:AllowedOrigins (only http://localhost:5173 in Development).
-// Read lazily so test hosts and environment overrides apply. Never allow-any-origin.
+// Read lazily so test hosts and environment overrides apply. Never allow-any-origin. Credentials
+// are allowed so the browser sends the session cookie; that is safe only with exact origins.
 builder.Services.AddCors();
 builder.Services.AddOptions<CorsOptions>().Configure<IConfiguration>((cors, config) =>
 {
@@ -72,6 +82,7 @@ builder.Services.AddOptions<CorsOptions>().Configure<IConfiguration>((cors, conf
         .WithOrigins(origins)
         .WithMethods(HttpMethods.Get, HttpMethods.Post, HttpMethods.Put, HttpMethods.Patch, HttpMethods.Delete)
         .AllowAnyHeader()
+        .AllowCredentials()
         // Lets the browser read the import template's file name.
         .WithExposedHeaders("Content-Disposition"));
 });
@@ -98,9 +109,14 @@ else
 }
 
 app.UseCors();
+// Who is asking (session cookie, or the demo headers where allowed); before the rate limits, which count per person.
+app.UseLmsIdentity();
 app.UseRateLimiter();
 
+app.MapAuthEndpoints();
 app.MapLmsEndpoints();
+// The admin workspace: school-wide totals, activity, audit, reports and settings.
+app.MapAdminEndpoints();
 app.MapContentEndpoints();
 // Class material files and their previews (D-067).
 app.MapMaterialFileEndpoints();

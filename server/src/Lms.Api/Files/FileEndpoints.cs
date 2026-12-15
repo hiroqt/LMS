@@ -15,7 +15,7 @@ public static class FileEndpoints
 {
     public static IEndpointRouteBuilder MapFileEndpoints(this IEndpointRouteBuilder app)
     {
-        app.MapGroup("/api/files").RequireDemoUser().MapGet("/{id:long}", async Task<IResult> (long id, HttpContext http, ClassAccess access, LmsDbContext db, IFileStore store, ILoggerFactory logs, CancellationToken ct) =>
+        app.MapGroup("/api/files").RequireUser().MapGet("/{id:long}", async Task<IResult> (long id, HttpContext http, ClassAccess access, LmsDbContext db, IFileStore store, ILoggerFactory logs, CancellationToken ct) =>
         {
             var user = http.CurrentUser();
             var file = await db.StoredFiles.AsNoTracking().SingleOrDefaultAsync(f => f.Id == id && f.DeletedAt == null, ct);

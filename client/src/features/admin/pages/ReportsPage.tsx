@@ -1,40 +1,54 @@
-import { Download, FileText } from "lucide-react";
+import { Download } from "lucide-react";
 import { PageHeader } from "../../../shared/layout/PageHeader";
 import { Button } from "../../../shared/ui/Button";
-import { useAdmin } from "../hooks/useAdmin";
-import { downloadReport, type ReportType } from "../lib/download";
+import { LoadError, Loading } from "../components/LoadState";
+import { useAdminReports } from "../hooks/useAdminQueries";
+import { useReportDownload } from "../hooks/useReportDownload";
+import { plural } from "../lib/format";
 
-const reports: [ReportType, string, string][] = [
-  ["users", "Export users", "People, roles, and account status"],
-  ["courses", "Export courses and classrooms", "Subjects, sections, terms, and instructors"],
-  ["roster", "Export course rosters", "Classroom enrollment records"],
-  ["activity", "Export submissions and grades", "Available coursework, submissions, and grades"],
-  ["terms", "Export academic terms", "Term dates and current, planned, or archived status"],
-  ["roles", "Export role matrix", "Demo permissions by role, module, and action"],
-  ["audit", "Export audit log", "Timestamped metadata for recorded data changes"],
-];
-
+/** System reports (D-105): CSV files the LMS API writes from its current records. Each download is audited. */
 export default function ReportsPage() {
-  const { data } = useAdmin();
+  const reports = useAdminReports();
+  const report = useReportDownload();
+
   return (
     <>
-      <PageHeader title="System reports" description="Download the shared demo records as CSV files that open in any spreadsheet app." />
-      <ul className="m-0 grid list-none grid-cols-[repeat(auto-fit,minmax(min(100%,19rem),1fr))] gap-3 p-0 sm:gap-4">
-        {reports.map(([type, title, detail]) => (
-          <li key={type} className="flex">
-            <article aria-labelledby={`report-${type}`} className="flex w-full flex-col gap-3 rounded-card border border-line bg-surface p-4 font-sans text-ink sm:p-5">
-              <span aria-hidden className="grid size-10 place-items-center rounded-control bg-primary-100 text-primary-700"><FileText className="size-5" /></span>
-              <div className="flex flex-1 flex-col gap-1">
-                <h2 id={`report-${type}`} className="m-0 text-card-title font-semibold">{title}</h2>
-                <p className="m-0 text-body text-muted">{detail}</p>
-              </div>
-              <Button variant="secondary" className="self-start" icon={<Download aria-hidden className="size-4" />} onClick={() => downloadReport(data, type)}>
-                Download CSV<span className="sr-only">: {title.replace(/^Export /, "")}</span>
-              </Button>
-            </article>
-          </li>
-        ))}
-      </ul>
+      <PageHeader
+        title="System reports"
+        description="Each report is written by the LMS from its current records when you download it. Downloads are recorded in the audit log."
+      />
+      {reports.isError ? (
+        <LoadError error={reports.error} what="The reports" onRetry={() => void reports.refetch()} />
+      ) : !reports.data ? (
+        <Loading label="Loading reports" lines={4} />
+      ) : (
+        <ul aria-label="Reports" className="m-0 grid list-none grid-cols-1 gap-4 p-0 @3xl:grid-cols-2">
+          {reports.data.items.map((item) => (
+            <li key={item.key} className="flex">
+              <section aria-labelledby={`report-${item.key}`} className="flex flex-1 flex-col gap-3 rounded-card border border-line bg-surface p-5 font-sans text-ink">
+                <div className="flex flex-col gap-1">
+                  <h2 id={`report-${item.key}`} className="m-0 text-section font-semibold">{item.name}</h2>
+                  <p className="m-0 text-body text-muted">{item.description}</p>
+                </div>
+                <div className="mt-auto flex flex-wrap items-center justify-between gap-3">
+                  <span className="text-body text-muted">{plural(item.rows, "row")} now</span>
+                  <Button
+                    variant="secondary"
+                    icon={<Download aria-hidden className="size-4" />}
+                    aria-label={`Download ${item.name} as CSV`}
+                    loading={report.busy === item.key}
+                    loadingLabel="Preparing…"
+                    disabled={report.busy !== null && report.busy !== item.key}
+                    onClick={() => void report.download(item.key, item.name)}
+                  >
+                    Download CSV
+                  </Button>
+                </div>
+              </section>
+            </li>
+          ))}
+        </ul>
+      )}
     </>
   );
 }

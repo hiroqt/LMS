@@ -25,7 +25,7 @@ public static class ImportEndpoints
 
     public static IEndpointRouteBuilder MapImportEndpoints(this IEndpointRouteBuilder app)
     {
-        var group = app.MapGroup("/api/questionnaires/import").RequireDemoUser();
+        var group = app.MapGroup("/api/questionnaires/import").RequireUser();
 
         group.MapPost("", async Task<IResult> (HttpContext http, LmsDbContext db, CancellationToken ct) =>
         {

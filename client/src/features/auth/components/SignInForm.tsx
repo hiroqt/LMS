@@ -6,7 +6,7 @@ import { Menu, MenuContent, MenuItem, MenuLabel, MenuSeparator, MenuTrigger } fr
 import { MOCK_ACCOUNTS } from "../api/demoAccount";
 import { useRememberedEmail } from "../hooks/useRememberedEmail";
 import { useSignInForm } from "../hooks/useSignInForm";
-import type { SignIn, WorkspaceRole } from "../types";
+import type { SignIn, SignInResult } from "../types";
 import { AuthInput } from "./AuthInput";
 import { FieldError } from "./FieldError";
 import { PasswordInput } from "./PasswordInput";
@@ -15,26 +15,29 @@ import { ResetPasswordDialog } from "./ResetPasswordDialog";
 /**
  * The sign-in heading and form. It checks the fields, shows the button's busy state while
  * `signIn` is pending, keeps or forgets the email for "Remember me" once sign-in succeeds,
- * and hands the account's workspaces to `onSignedIn`.
+ * and hands what signing in gave to `onSignedIn`. The Demo accounts menu shows only with `demo`.
  */
 export function SignInForm({
   brand,
   signIn,
   onSignedIn,
+  demo = true,
 }: {
   /** Shown above the heading, e.g. the product's mark. */
   brand?: ReactNode;
   signIn: SignIn;
-  onSignedIn: (roles: WorkspaceRole[]) => void;
+  onSignedIn: (result: SignInResult) => void;
+  /** The demo sign-in (D-078): offers the Demo accounts menu. Off where the server signs in with ISMS accounts. */
+  demo?: boolean;
 }) {
   const [rememberedEmail, setRememberedEmail] = useRememberedEmail();
   const [remember, setRemember] = useState(Boolean(rememberedEmail));
   const form = useSignInForm({
     signIn,
     initialEmail: rememberedEmail,
-    onSignedIn: (roles, email) => {
+    onSignedIn: (result, email) => {
       setRememberedEmail(remember ? email : "");
-      onSignedIn(roles);
+      onSignedIn(result);
     },
   });
 
@@ -123,7 +126,7 @@ export function SignInForm({
         </Button>
       </form>
 
-      <div className="flex justify-center pt-1 landscape-short:col-start-1 landscape-short:row-start-2 landscape-short:items-end landscape-short:justify-start landscape-short:pt-0">
+      {demo && (<div className="flex justify-center pt-1 landscape-short:col-start-1 landscape-short:row-start-2 landscape-short:items-end landscape-short:justify-start landscape-short:pt-0">
         <Menu modal={false}>
           <MenuTrigger asChild>
             {/* Every dropdown button is a secondary Button with a trailing chevron. */}
@@ -157,7 +160,7 @@ export function SignInForm({
             ))}
           </MenuContent>
         </Menu>
-      </div>
+      </div>)}
     </section>
   );
 }

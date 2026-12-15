@@ -52,7 +52,7 @@ public static class OverviewEndpoints
             return TypedResults.Ok(new People(instructors, students));
         }).WithName("ListPeople");
 
-        app.MapGroup("/api/me").RequireDemoUser().MapGet("/overview", async (HttpContext http, LmsDbContext db, TimeProvider time, CancellationToken ct) =>
+        app.MapGroup("/api/me").RequireUser().MapGet("/overview", async (HttpContext http, LmsDbContext db, TimeProvider time, CancellationToken ct) =>
         {
             var user = http.CurrentUser();
             var classes = await (user.IsInstructor

@@ -640,3 +640,54 @@ public sealed class MeetingChatMessage
     public string Text { get; set; } = "";
     public DateTime SentAt { get; set; }
 }
+
+// ---------------------------------------------------------------- Sign-in sessions (Phase B)
+
+/// <summary>
+/// A signed-in browser. The cookie holds a random token; only its SHA-256 hash is kept here.
+/// While someone picks between several accounts on one email, the row has no user yet and holds
+/// the accounts ISMS verified (<see cref="PendingAccountsJson"/>), so the browser can only pick
+/// one of those.
+/// </summary>
+public sealed class UserSession
+{
+    public long Id { get; set; }
+    /// <summary>SHA-256 of the cookie's token, as lowercase hex.</summary>
+    public string TokenHash { get; set; } = "";
+    /// <summary>The ISMS reference id; null while an account is being picked.</summary>
+    public string? UserId { get; set; }
+    /// <summary><c>student</c> or <c>instructor</c>; null while an account is being picked.</summary>
+    public string? Role { get; set; }
+    public string? Name { get; set; }
+    public string? PendingAccountsJson { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public DateTime LastSeenAt { get; set; }
+    /// <summary>The latest the session can last, however active.</summary>
+    public DateTime ExpiresAt { get; set; }
+}
+
+// ---------------------------------------------------------------- Admin workspace
+
+/// <summary>
+/// When a person last used the LMS in one role. Sessions are deleted when they end, so this is
+/// the record behind "active users" and "last seen". One row per person and role; no content.
+/// </summary>
+public sealed class UserActivity
+{
+    public long Id { get; set; }
+    /// <summary>The ISMS reference id.</summary>
+    public string UserId { get; set; } = "";
+    public string Role { get; set; } = "";
+    public string? Name { get; set; }
+    public DateTime FirstSeenAt { get; set; }
+    public DateTime LastSeenAt { get; set; }
+    public DateTime LastSignInAt { get; set; }
+    public int SignInCount { get; set; }
+}
+
+/// <summary>One system setting an admin can change (System configuration). Values are short text.</summary>
+public sealed class SystemSetting : Audited
+{
+    public string Key { get; set; } = "";
+    public string Value { get; set; } = "";
+}

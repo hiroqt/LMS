@@ -32,7 +32,7 @@ public static class CommentEndpoints
 
     public static IEndpointRouteBuilder MapCommentEndpoints(this IEndpointRouteBuilder app)
     {
-        var cls = app.MapGroup("/api/classes/{classId}").RequireDemoUser();
+        var cls = app.MapGroup("/api/classes/{classId}").RequireUser();
         MapThread(cls, "materials", CommentTarget.Material);
         MapThread(cls, "coursework", CommentTarget.Coursework);
         return app;

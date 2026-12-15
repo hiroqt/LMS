@@ -29,7 +29,7 @@ public static class DraftEndpoints
 
     public static IEndpointRouteBuilder MapDraftEndpoints(this IEndpointRouteBuilder app)
     {
-        var work = app.MapGroup("/api/classes/{classId}/coursework/{courseworkId:long}").RequireDemoUser();
+        var work = app.MapGroup("/api/classes/{classId}/coursework/{courseworkId:long}").RequireUser();
 
         work.MapPost("/draft", async Task<IResult> (string classId, long courseworkId, HttpContext http, ClassAccess access, LmsDbContext db, TimeProvider time, CancellationToken ct) =>
         {
