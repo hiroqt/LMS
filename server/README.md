@@ -206,6 +206,8 @@ comes from.
 | Method | Route | Notes |
 |---|---|---|
 | GET | `/api/me/classes` | `{ role, items }`: the caller's active classes, with `termName` and `meetings` |
+| GET | `/api/me/school-announcements` | `{ available, items, asOf, isStale }`: the school's announcements from ISMS for the caller's side (students, or personnel) and branch, newest first (D-107). The caller cannot choose either. `available` is false without the gateway. 502/503 when ISMS fails and there is no earlier copy |
+| GET | `/api/me/birthdays` | Instructors only (403 for students): `{ available, weekStart, weekEnd, items[{ name, position, department, date }], asOf, isStale }`, this week's employee birthdays in the caller's branch. Never the year of birth |
 | GET | `/api/classes/{classId}/modules` | Ordered by `sortOrder`. `parentModuleId` marks a submodule |
 | POST | `/api/classes/{classId}/modules` | `{ title, parentModuleId?, sortOrder? }`. Two levels at most; `sortOrder` defaults to the next number |
 | PATCH | `/api/classes/{classId}/modules/{id}` | `{ title?, sortOrder? }` |
