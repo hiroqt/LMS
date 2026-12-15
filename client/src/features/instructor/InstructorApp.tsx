@@ -1,4 +1,4 @@
-import { BookOpen, CalendarDays, CloudOff, GraduationCap, LayoutDashboard, ListChecks, Search } from "lucide-react";
+import { BookOpen, CalendarDays, CloudOff, GraduationCap, LayoutDashboard, ListChecks, Megaphone, Search } from "lucide-react";
 import { Suspense, useCallback, useMemo, useRef, useState, type ReactNode } from "react";
 import { matchPath, Navigate, Route, Routes, useLocation, useNavigate, useParams } from "react-router";
 import { HelpSupport } from "../../shared/components/HelpSupport";
@@ -34,6 +34,7 @@ const ClassesPage = lazyScreen(() => import("./pages/ClassesPage"));
 const ClassPage = lazyScreen(() => import("./pages/ClassPage"));
 const GradebookPage = lazyScreen(() => import("./pages/GradebookPage"));
 const CalendarPage = lazyScreen(() => import("./pages/CalendarPage"));
+const AnnouncementsPage = lazyScreen(() => import("./pages/AnnouncementsPage"));
 const QuestionSetsPage = lazyScreen(() => import("./pages/QuestionSetsPage"));
 const QuestionSetPage = lazyScreen(() => import("./pages/QuestionSetPage"));
 const ExamGradingPage = lazyScreen(() => import("./pages/ExamGradingPage"));
@@ -56,18 +57,19 @@ export interface RoleAppProps {
 const nav: NavItem[] = [
   { id: "overview", label: "Overview", icon: <LayoutDashboard /> },
   { id: "calendar", label: "Calendar", icon: <CalendarDays /> },
+  { id: "announcements", label: "Announcements", icon: <Megaphone /> },
   { id: "gradebook", label: "Gradebook", icon: <GraduationCap /> },
   { id: "question-sets", label: "Question sets", icon: <ListChecks /> },
 ];
 
-const pageNames: Record<string, string> = { overview: "Overview", calendar: "Calendar", classes: "Classes", gradebook: "Gradebook", "question-sets": "Question sets" };
+const pageNames: Record<string, string> = { overview: "Overview", calendar: "Calendar", announcements: "Announcements", classes: "Classes", gradebook: "Gradebook", "question-sets": "Question sets" };
 
 function sectionOf(pathname: string): string {
   const [, , section] = pathname.split("/");
-  return section === "classes" || section === "calendar" || section === "gradebook" || section === "question-sets" ? section : "overview";
+  return section === "classes" || section === "calendar" || section === "announcements" || section === "gradebook" || section === "question-sets" ? section : "overview";
 }
 
-const navTarget: Record<string, string> = { calendar: instructorPaths.calendar(), gradebook: instructorPaths.gradebook(), "question-sets": instructorPaths.questionSets };
+const navTarget: Record<string, string> = { calendar: instructorPaths.calendar(), announcements: instructorPaths.announcements, gradebook: instructorPaths.gradebook(), "question-sets": instructorPaths.questionSets };
 
 /** A meeting's own page (D-072, Phase 3): the class's attendance and saved chat. */
 function MeetingDetailsRoute() {
@@ -275,6 +277,7 @@ function Workspace({ guard, leaveDialog }: RoleAppProps & { guard: NavigationGua
           <Route path="instructor/classes/:classId/assessments/:examId/grading" element={<ExamGradingPage />} />
           <Route path="instructor/classes/:classId/assessments/:id/preview" element={<AssessmentPreviewPage />} />
           <Route path="instructor/calendar" element={<CalendarPage />} />
+          <Route path="instructor/announcements" element={<AnnouncementsPage />} />
           <Route path="instructor/gradebook" element={<GradebookPage />} />
           <Route path="instructor/question-sets" element={<QuestionSetsPage />} />
           <Route path="instructor/question-sets/:setId" element={<QuestionSetPage />} />

@@ -15,8 +15,8 @@ test.describe("Student · Today dashboard", () => {
     await nav.getByRole("button", { name: "News & Announcements" }).click();
     await expect(page.getByRole("heading", { level: 1, name: "News & Announcements" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Teacher announcements" })).toBeVisible();
-    // ISMS sends no school news, so there are no school announcements (D-104).
-    await expect(page.getByRole("heading", { name: "School announcements" })).toHaveCount(0);
+    // The school's own announcements, read from ISMS (D-107).
+    await expect(page.getByRole("heading", { name: /^School announcements/ })).toBeVisible();
   });
 
   test("C → CAL → CAL1: the calendar opens from the top bar and browses months", async ({ page }) => {

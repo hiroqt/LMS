@@ -1,15 +1,13 @@
+import { SchoolAnnouncements } from "../../../shared/components/schoolNews/SchoolAnnouncements";
 import { SectionHeading } from "../../../shared/components/SectionHeading";
 import { PageHeader } from "../../../shared/layout/PageHeader";
 import { formatDue } from "../../../shared/lib/format";
 import { Card } from "../../../shared/ui/Card";
 import type { StudentCatalog } from "../api/types";
+import { useStudentViewer } from "../hooks/useStudentCatalog";
 import { useWorkspace } from "../hooks/useWorkspace";
 
-/**
- * Teacher announcements only (D-104). ISMS sends no school news or calendar, so the page shows no
- * school announcements, featured stories, or school dates.
- */
-function NewsContent({ catalog }: { catalog: StudentCatalog }) {
+function TeacherAnnouncements({ catalog }: { catalog: StudentCatalog }) {
   const courseName = (id: string) => catalog.courses.find((course) => course.id === id)?.name ?? "Class";
   return (
     <section aria-labelledby="teacher-news" className="flex flex-col gap-3">
@@ -37,13 +35,18 @@ function NewsContent({ catalog }: { catalog: StudentCatalog }) {
   );
 }
 
-/** Announcements from the student's teachers, newest first. */
+/**
+ * The school's announcements from ISMS (D-107), then the ones the student's teachers post in the
+ * LMS; newest first in each. Employee birthdays are for instructors only and never shown here.
+ */
 export default function NewsPage() {
   const { catalog } = useWorkspace();
+  const viewer = useStudentViewer();
   return (
     <>
-      <PageHeader title="News & Announcements" description="Updates from your teachers." />
-      <NewsContent catalog={catalog} />
+      <PageHeader title="News & Announcements" description="Updates from the school and your teachers." />
+      <SchoolAnnouncements viewer={viewer} />
+      <TeacherAnnouncements catalog={catalog} />
     </>
   );
 }

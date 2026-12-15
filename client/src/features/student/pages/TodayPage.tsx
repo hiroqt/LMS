@@ -196,7 +196,7 @@ function CalendarPanel({ catalog, completed, shown, now, className }: { catalog:
 
 function AnnouncementsPanel({ catalog, className }: { catalog: StudentCatalog; className?: string }) {
   const navigate = useNavigate();
-  // Teacher posts only (D-091); the LMS has no school news (D-104).
+  // Teacher posts only (D-091); school announcements are on News & Announcements (D-107).
   const items = catalog.announcements.slice(0, 3).map((item) => ({ id: item.id, title: item.title, meta: `${item.author} · ${courseName(catalog, item.classroomId)} · ${formatDue(item.createdAt)}` }));
   return (
     <Panel id="announcements-panel" className={cn("@4xl:h-0 @4xl:min-h-full", className)} icon={<Megaphone />} title="Announcements" action={<PanelLink onClick={() => navigate(studentPaths.news)}>View all</PanelLink>}>

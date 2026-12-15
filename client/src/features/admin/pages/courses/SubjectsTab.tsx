@@ -1,6 +1,6 @@
 import { Field, Select } from "../../../../shared/ui/Field";
 import { DataTable, EmptyRow } from "../../components/DataTable";
-import { LoadError } from "../../components/LoadState";
+import { LoadError } from "../../../../shared/components/LoadState";
 import { Pagination } from "../../components/Pagination";
 import { SourceNote } from "../../components/SourceNote";
 import { StatusBadge } from "../../components/StatusBadge";

@@ -1807,3 +1807,24 @@ tallest, so a panel with only its empty sentence was as tall as its neighbour's 
 - `CountBars` takes `min-h-40`, not `h-40`: the bars keep their height in a panel at its own height and
   still fill a stretched one (L-144).
 - No journey changed: `admin-flow` selects panels by name, not by position.
+
+### D-107 · School announcements and employee birthdays, read from ISMS
+`2026-12-15` · saheejuu2 (user request) · scope: student, instructor, server, gateway · confidence: high
+Amends D-104 (no school news) and D-090 (no instructor News view): the gateway now serves the school's
+announcements and the week's birthdays, so there is real data to show. The LMS only reads them.
+- **Who sees what.** Students get posts for All and Students Only; instructors get All and Personnel
+  Only; both only for every branch or their own. The API takes the side and the branch from who is
+  signed in, never from the request, and applies both rules again to what ISMS sends. A person with no
+  branch in ISMS gets only the posts for every branch, and no birthdays.
+- **Birthdays are for instructors only.** `GET /api/me/birthdays` answers a student 403 without asking
+  ISMS, and no student code asks for it. It lists active employees of the instructor's branch, Monday to
+  Sunday in school time, with the day and never the year of birth. A week across New Year is whole, and
+  February 29 shows on the 28th in other years (the ISMS home page misses both).
+- **Where.** Student News & Announcements has "School announcements" above "Teacher announcements". The
+  instructor sidebar has a new page, Announcements, with both. The Overview and the student dashboard
+  card keep teacher posts only (D-090, D-091).
+- **It fails alone.** Each is its own request, not part of the overview, with its own loading, error and
+  Try again. With ISMS down the last copy shows with the time it was read; birthdays never outlive
+  their week.
+- Posts are plain text. Five show first, then "Show all". Attached files stay in ISMS; the card says so.
+- `LoadError` and `Loading` moved from `features/admin` to `shared/components/LoadState`.

@@ -20,6 +20,16 @@ GET {{gateway}}/api/classes/{{scheduleRefId}}/subjects/{{subjectId}}/roster
 X-Api-Key: {{gatewayKey}}
 Accept: application/json
 
+### School announcements for students of branch 1 (scopes students.read and employees.read)
+GET {{gateway}}/api/announcements?audience=students&branchId=1
+X-Api-Key: {{gatewayKey}}
+Accept: application/json
+
+### This week's employee birthdays of branch 1 (scope employees.read)
+GET {{gateway}}/api/birthdays?branchId=1
+X-Api-Key: {{gatewayKey}}
+Accept: application/json
+
 ### ---- The same data through the LMS (run the LMS with Isms:Api = gateway first) ----
 @lms = http://localhost:5200
 
