@@ -1,7 +1,7 @@
 import { ServerCrash } from "lucide-react";
-import { describeApiError } from "../../../shared/api/http";
-import { Button } from "../../../shared/ui/Button";
-import { Skeleton, SkeletonGroup } from "../../../shared/ui/Skeleton";
+import { describeApiError } from "../api/http";
+import { Button } from "../ui/Button";
+import { Skeleton, SkeletonGroup } from "../ui/Skeleton";
 
 /** Placeholder lines while a section's first answer is on its way. */
 export function Loading({ label, lines = 3 }: { label: string; lines?: number }) {

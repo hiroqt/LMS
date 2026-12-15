@@ -1,7 +1,7 @@
 import { Check, X } from "lucide-react";
 import { PageHeader } from "../../../shared/layout/PageHeader";
 import { Badge } from "../../../shared/ui/Badge";
-import { LoadError, Loading } from "../components/LoadState";
+import { LoadError, Loading } from "../../../shared/components/LoadState";
 import { useAdminRoles } from "../hooks/useAdminQueries";
 import { plural } from "../lib/format";
 

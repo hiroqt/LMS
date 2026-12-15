@@ -2,7 +2,7 @@ import { PageHeader } from "../../../shared/layout/PageHeader";
 import { Badge } from "../../../shared/ui/Badge";
 import type { AdminTermRow } from "../api/types";
 import { DataTable, EmptyRow } from "../components/DataTable";
-import { LoadError, Loading } from "../components/LoadState";
+import { LoadError, Loading } from "../../../shared/components/LoadState";
 import { SourceNote } from "../components/SourceNote";
 import { StatusBadge } from "../components/StatusBadge";
 import { useAdminTerms } from "../hooks/useAdminQueries";
