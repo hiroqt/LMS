@@ -101,6 +101,51 @@ public sealed class AttendanceTests : IDisposable
         Assert.Equal(0, await _factory.WithDbAsync(db => db.AuditLog.CountAsync()));
     }
 
+    private static object PeriodMonth(string? gradingPeriod, int schoolDays, long? recordId = null, params (string Id, int Days)[] entries) =>
+        new { gradingPeriod, recordId, schoolDays, entries = entries.Select(e => new { studentId = e.Id, daysPresent = e.Days }).ToArray() };
+
+    private async Task<(string? Period, int Days)[]> SavedAsync() =>
+        (await Json(await Instructor.GetAsync(Base))).EnumerateArray().Select(m => (m.GetProperty("gradingPeriod").GetString(), m.GetProperty("schoolDays").GetInt32())).ToArray();
+
+    [Fact]
+    public async Task A_month_that_covers_both_periods_has_one_record_for_each()
+    {
+        await SeedAsync();
+        // Recorded before a period was chosen; choosing one keeps the same record and its days.
+        await Instructor.PutAsJsonAsync($"{Base}/2026/10", Month(12, (Lia, 11), (Max, 12)));
+        Assert.Equal([(null, 12)], await SavedAsync());
+        Assert.Equal(HttpStatusCode.OK, (await Instructor.PutAsJsonAsync($"{Base}/2026/10", PeriodMonth("midterm", 12))).StatusCode);
+        Assert.Equal([("midterm", 12)], await SavedAsync());
+
+        // The rest of the month counts toward Finals; the Midterm days are untouched.
+        Assert.Equal(HttpStatusCode.OK, (await Instructor.PutAsJsonAsync($"{Base}/2026/10", PeriodMonth("finals", 8, null, (Lia, 8)))).StatusCode);
+        Assert.Equal([("finals", 8), ("midterm", 12)], await SavedAsync());
+        var liaDays = await _factory.WithDbAsync(db => db.AttendanceEntries.Where(e => e.StudentId == Lia).Select(e => e.DaysPresent).OrderBy(d => d).ToListAsync());
+        Assert.Equal([8, 11], liaDays);
+
+        // A split month has to say which record is meant, and both together fit in the month.
+        Assert.Equal(["gradingPeriod"], ErrorFields(await Json(await Instructor.PutAsJsonAsync($"{Base}/2026/10", Month(12)))));
+        Assert.Equal(["schoolDays"], ErrorFields(await Json(await Instructor.PutAsJsonAsync($"{Base}/2026/10", PeriodMonth("finals", 20)))));
+        Assert.Equal(HttpStatusCode.OK, (await Instructor.PutAsJsonAsync($"{Base}/2026/10", PeriodMonth("finals", 19))).StatusCode);
+        Assert.Equal(["gradingPeriod"], ErrorFields(await Json(await Instructor.PutAsJsonAsync($"{Base}/2026/11", PeriodMonth("prelim", 10)))));
+    }
+
+    [Fact]
+    public async Task A_record_saved_under_the_wrong_period_can_be_moved()
+    {
+        await SeedAsync();
+        var october = (await Json(await Instructor.PutAsJsonAsync($"{Base}/2026/10", PeriodMonth("midterm", 20, null, (Lia, 18))))).GetProperty("id").GetInt64();
+        Assert.Equal(HttpStatusCode.OK, (await Instructor.PutAsJsonAsync($"{Base}/2026/10", PeriodMonth("finals", 20, october))).StatusCode);
+        Assert.Equal([("finals", 20)], await SavedAsync());
+
+        // Not onto the other period's record, and not through another month's or class's address.
+        await Instructor.PutAsJsonAsync($"{Base}/2026/10", PeriodMonth("midterm", 5));
+        Assert.Equal(["gradingPeriod"], ErrorFields(await Json(await Instructor.PutAsJsonAsync($"{Base}/2026/10", PeriodMonth("midterm", 20, october)))));
+        Assert.Equal(HttpStatusCode.NotFound, (await Instructor.PutAsJsonAsync($"{Base}/2026/11", PeriodMonth("midterm", 20, october))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await As(OtherTeacher, CurrentUser.Instructor).PutAsJsonAsync("/api/classes/class-b/attendance/2026/10", PeriodMonth("midterm", 20, october))).StatusCode);
+        Assert.Equal([("finals", 20), ("midterm", 5)], await SavedAsync());
+    }
+
     [Fact]
     public async Task Lowering_school_days_below_a_saved_entry_is_refused_and_names_the_student()
     {

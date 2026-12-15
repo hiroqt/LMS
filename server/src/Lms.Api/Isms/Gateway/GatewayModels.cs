@@ -28,7 +28,7 @@ internal sealed record GatewayClass(
 /// <summary>GET api/classes: one page. There is no total; a short page is the last page.</summary>
 internal sealed record GatewayClassPage(int Page, int PageSize, IReadOnlyList<GatewayClass>? Items);
 
-internal sealed record GatewayRosterStudent(string? EnrollmentId, string? StudentRefId, string? FirstName, string? MiddleName, string? LastName);
+internal sealed record GatewayRosterStudent(string? EnrollmentId, string? StudentRefId, string? FirstName, string? MiddleName, string? LastName, string? StudentNo = null);
 
 /// <summary>GET api/classes/{scheduleRefId}/subjects/{subjectId}/roster: active students only.</summary>
 internal sealed record GatewayRoster(IReadOnlyList<GatewayRosterStudent>? Items);

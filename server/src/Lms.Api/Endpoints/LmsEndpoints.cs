@@ -90,7 +90,9 @@ public static class LmsEndpoints
                 }
 
                 var students = await catalog.GetScheduleStudentsAsync(parts.ScheduleId, parts.SubjectId, ct);
-                return TypedResults.Ok(IsmsListResponse<IsmsStudent>.From(students));
+                // Any instructor can open any class here, so the school ID number stays out: only the
+                // class's own instructor gets it, with the overview (D-108).
+                return TypedResults.Ok(IsmsListResponse<IsmsStudent>.From(students with { Data = students.Data.Select(s => s with { StudentNo = null }).ToList() }));
             })
             .WithName("ListClassStudents")
             .RequireInstructorUnlessDemo()

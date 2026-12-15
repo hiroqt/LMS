@@ -35,12 +35,15 @@ public sealed record IsmsSchedule(
     string InstructorName,
     IReadOnlyList<IsmsMeeting>? Meetings);
 
+/// <param name="StudentNo">The school ID number people write on forms. Only the gateway sends it (D-108).</param>
 public sealed record IsmsStudent(
     string StudentId,
     string EnrollmentId,
     string? FirstName,
     string? MiddleName,
-    string? LastName);
+    string? LastName,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    string? StudentNo = null);
 
 /// <summary>Optional filters for GET /v1/schedules.</summary>
 public sealed record IsmsScheduleQuery(int? SchoolYearId = null, int? SemesterId = null, string? InstructorId = null, int? SubjectId = null);

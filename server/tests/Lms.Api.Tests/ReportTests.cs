@@ -156,6 +156,26 @@ public sealed class ReportTests : IDisposable
     }
 
     [Fact]
+    public async Task A_month_split_between_midterm_and_finals_is_reported_once()
+    {
+        await SeedAsync();
+        // October's 20 days stay Midterm's; 5 more count toward Finals (D-108).
+        await _factory.WithDbAsync(async db =>
+        {
+            (await db.AttendanceMonths.SingleAsync(m => m.ClassId == "class-a" && m.Month == 10)).GradingPeriod = GradingPeriod.Midterm;
+            var finals = new AttendanceMonth { ClassId = "class-a", Year = 2026, Month = 10, SchoolDays = 5, GradingPeriod = GradingPeriod.Finals };
+            finals.Entries.AddRange([new AttendanceEntry { StudentId = "S1", DaysPresent = 5 }, new AttendanceEntry { StudentId = "S2", DaysPresent = 1 }]);
+            db.AttendanceMonths.Add(finals);
+            return await db.SaveChangesAsync();
+        });
+
+        var months = (await Json(await Instructor.GetAsync("/api/classes/class-a/report"))).GetProperty("attendance").EnumerateArray().ToList();
+        Assert.Equal([10, 11], months.Select(m => m.GetProperty("month").GetInt32()).ToArray());
+        // 20 + 14 + 18 of 60 days, and 5 + 1 of 10: 58 of 70. Three students, each counted once.
+        Assert.Equal((25, 82.9m, 3), (months[0].GetProperty("schoolDays").GetInt32(), Number(months[0], "rate")!.Value, months[0].GetProperty("recorded").GetInt32()));
+    }
+
+    [Fact]
     public async Task A_student_below_the_passing_score_is_at_risk()
     {
         await SeedAsync();

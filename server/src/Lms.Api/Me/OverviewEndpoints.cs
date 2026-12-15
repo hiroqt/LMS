@@ -20,9 +20,12 @@ public sealed record MaterialItem(long Id, string ClassId, long ModuleId, string
 public sealed record AnnouncementItem(long Id, string ClassId, string Title, string Message, string Status, DateTime PublishedAt, string? PostedBy, string? PostedByName);
 public sealed record CourseworkItem(string ClassId, CourseworkDto Coursework);
 public sealed record SubmissionItem(long CourseworkId, string ClassId, SubmissionDto Submission);
-public sealed record ClassStudent(string ClassId, string StudentId, string FirstName, string LastName);
+/// <param name="StudentNo">The school ID number (D-108); sent to the class's instructor only.</param>
+public sealed record ClassStudent(string ClassId, string StudentId, string FirstName, string LastName, string? StudentNo = null);
 public sealed record GradebookItem(string ClassId, int ActivityWeight, int ExamWeight, int PassingScore);
 public sealed record AttendanceItem(string ClassId, AttendanceMonthDto Month);
+/// <summary>One student's character score for one grading period (D-108). Instructors only.</summary>
+public sealed record CharacterItem(string ClassId, string StudentId, string GradingPeriod, decimal Score);
 /// <summary>One student's own dates or excuse for an assignment (contract §11), for the instructor's lists.</summary>
 public sealed record ExceptionItem(long CourseworkId, string ClassId, string StudentId, DateTime? DueAt, DateTime? CloseAt, bool Excused);
 
@@ -31,7 +34,8 @@ public sealed record Overview(Person Me, IReadOnlyList<ClassSummary> Classes, IR
     IReadOnlyList<MaterialItem> Materials, IReadOnlyList<AnnouncementItem> Announcements, IReadOnlyList<CourseworkItem> Coursework,
     IReadOnlyList<SubmissionItem> Submissions, IReadOnlyList<ClassStudent> Students, IReadOnlyList<GradebookItem> Gradebooks,
     IReadOnlyList<AttendanceItem> Attendance,
-    IReadOnlyList<ExceptionItem>? Exceptions = null);
+    IReadOnlyList<ExceptionItem>? Exceptions = null,
+    IReadOnlyList<CharacterItem>? CharacterScores = null);
 
 public sealed record PersonRef(string Id, string Name);
 public sealed record People(IReadOnlyList<PersonRef> Instructors, IReadOnlyList<PersonRef> Students);
@@ -107,6 +111,10 @@ public static class OverviewEndpoints
 
             // Instructors: every entry of their classes. Students: their own days only.
             var attendance = await AttendanceEndpoints.LoadAsync(db, ids, ct);
+            var characterScores = user.IsInstructor
+                ? await db.CharacterScores.AsNoTracking().Where(s => ids.Contains(s.ClassId)).OrderBy(s => s.Id)
+                    .Select(s => new CharacterItem(s.ClassId, s.StudentId, s.GradingPeriod, s.Score)).ToListAsync(ct)
+                : [];
             var gradebooks = await db.GradebookSettings.AsNoTracking().Where(g => ids.Contains(g.ClassId)).ToListAsync(ct);
             // One instructor often teaches several classes, so keep the first name per id.
             var names = classes.DistinctBy(c => c.InstructorId).ToDictionary(c => c.InstructorId, c => c.InstructorName);
@@ -124,12 +132,13 @@ public static class OverviewEndpoints
                 announcements.Select(a => new AnnouncementItem(a.Id, a.ClassId, a.Title, a.Message, a.Status, a.PublishedAt, a.CreatedBy, a.CreatedBy is { } by ? names.GetValueOrDefault(by) : null)).ToList(),
                 coursework.Select(c => new CourseworkItem(c.ClassId, CourseworkEndpoints.ToDto(c, user, counts, progress, turnIn))).ToList(),
                 submissions,
-                roster.Select(s => new ClassStudent(s.ClassId, s.StudentId, s.FirstName, s.LastName)).ToList(),
+                roster.Select(s => new ClassStudent(s.ClassId, s.StudentId, s.FirstName, s.LastName, user.IsInstructor ? s.StudentNo : null)).ToList(),
                 classes.Select(c => gradebooks.FirstOrDefault(g => g.ClassId == c.Id) is { } g
                     ? new GradebookItem(c.Id, g.ActivityWeight, g.ExamWeight, g.PassingScore)
                     : new GradebookItem(c.Id, 40, 60, 60)).ToList(),
                 attendance.Select(m => new AttendanceItem(m.ClassId, AttendanceEndpoints.ToDto(m, user))).ToList(),
-                exceptions));
+                exceptions,
+                characterScores));
         }).WithName("GetOverview");
 
         return app;

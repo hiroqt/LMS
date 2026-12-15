@@ -1,5 +1,6 @@
 using Lms.Api.Admin;
 using Lms.Api.Attendance;
+using Lms.Api.Character;
 using Lms.Api.Content;
 using Lms.Api.Coursework;
 using Lms.Api.Submissions;
@@ -135,6 +136,8 @@ app.MapAccuracyEndpoints();
 app.MapGradebookEndpoints();
 app.MapReportEndpoints();
 app.MapAttendanceEndpoints();
+// Character scores per grading period (D-108).
+app.MapCharacterEndpoints();
 app.MapOverviewEndpoints();
 // Class meetings and the media server's webhooks (D-072).
 app.MapCommentEndpoints();

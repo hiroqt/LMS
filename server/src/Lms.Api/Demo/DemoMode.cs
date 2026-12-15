@@ -32,6 +32,9 @@ public sealed class DemoOptions
 public sealed record DemoSeed(DemoTerm Term, List<DemoPerson> Instructors, List<DemoPerson> Students, List<DemoClass> Classes,
     List<DemoMaterial> Materials, List<DemoCoursework> Coursework)
 {
+    /// <summary>A made-up school ID number, "2026-0001" for the first student (D-108).</summary>
+    public string StudentNo(DemoPerson student) => string.Create(System.Globalization.CultureInfo.InvariantCulture, $"2026-{Students.IndexOf(student) + 1:0000}");
+
     public static DemoSeed Load() =>
         JsonSerializer.Deserialize<DemoSeed>(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Demo", "demo-seed.json")), JsonSerializerOptions.Web)
         ?? throw new InvalidOperationException("Demo/demo-seed.json is empty.");
@@ -128,7 +131,7 @@ public static class DemoSeeder
             });
             // Every demo student is in every demo class, as in the browser-local seed.
             foreach (var s in seed.Students)
-                db.IsmsClassStudents.Add(new IsmsClassStudent { ClassId = c.Id, StudentId = s.Id, EnrollmentId = $"{c.Id}-{s.Id}", FirstName = s.FirstName, LastName = s.LastName, IsActive = true, SyncedAt = now });
+                db.IsmsClassStudents.Add(new IsmsClassStudent { ClassId = c.Id, StudentId = s.Id, EnrollmentId = $"{c.Id}-{s.Id}", StudentNo = seed.StudentNo(s), FirstName = s.FirstName, LastName = s.LastName, IsActive = true, SyncedAt = now });
             db.GradebookSettings.Add(new GradebookSetting { ClassId = c.Id });
         }
         await db.SaveChangesAsync();
@@ -182,7 +185,7 @@ public static class DemoSeeder
             db.Coursework.Add(new Data.Coursework
             {
                 ClassId = w.ClassId, ModuleId = modules[w.ClassId].Id, Type = CourseworkType.Exam, Title = w.Title, Description = w.Description,
-                Category = w.Category, Instructions = w.Instructions, MaxPoints = w.Questions.Sum(q => q.Points), DueAt = due,
+                Category = w.Category, GradeComponent = GradeComponent.Suggest(CourseworkType.Exam, w.Category), Instructions = w.Instructions, MaxPoints = w.Questions.Sum(q => q.Points), DueAt = due,
                 TimeLimitMinutes = w.TimeLimitMinutes, QuestionnaireId = questionnaire.Id, Status = CourseworkStatus.Published, CreatedBy = owner,
                 // The prototype let students retake a quiz; keep that for the demo.
                 MaxAttempts = 20, AllowLate = true,
@@ -220,7 +223,7 @@ public sealed class DemoIsmsClient(DemoSeed seed) : IIsmsClient
 
     public Task<IReadOnlyList<IsmsStudent>> GetScheduleStudentsAsync(string scheduleId, int subjectId, CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<IsmsStudent>>(seed.Classes.Any(c => c.Id == scheduleId)
-            ? seed.Students.Select(s => new IsmsStudent(s.Id, $"{scheduleId}-{s.Id}", s.FirstName, "", s.LastName)).ToList()
+            ? seed.Students.Select(s => new IsmsStudent(s.Id, $"{scheduleId}-{s.Id}", s.FirstName, "", s.LastName, seed.StudentNo(s))).ToList()
             : throw new IsmsException(IsmsFailure.NotFound, "Unknown schedule."));
 
     public Task<IsmsProbeResult> ProbeAsync(CancellationToken ct = default) => Task.FromResult(new IsmsProbeResult(200));

@@ -44,6 +44,7 @@ public sealed class LmsDbContext(DbContextOptions<LmsDbContext> options, TimePro
     public DbSet<GradebookSetting> GradebookSettings => Set<GradebookSetting>();
     public DbSet<AttendanceMonth> AttendanceMonths => Set<AttendanceMonth>();
     public DbSet<AttendanceEntry> AttendanceEntries => Set<AttendanceEntry>();
+    public DbSet<CharacterScore> CharacterScores => Set<CharacterScore>();
     public DbSet<Comment> Comments => Set<Comment>();
     public DbSet<AuditLogEntry> AuditLog => Set<AuditLogEntry>();
     public DbSet<OnlineMeeting> Meetings => Set<OnlineMeeting>();
@@ -83,6 +84,7 @@ public sealed class LmsDbContext(DbContextOptions<LmsDbContext> options, TimePro
             e.Property(x => x.ClassId).HasMaxLength(ClassIdLength);
             e.Property(x => x.StudentId).HasMaxLength(IdLength);
             e.Property(x => x.EnrollmentId).HasMaxLength(IdLength).IsRequired();
+            e.Property(x => x.StudentNo).HasMaxLength(IdLength);
             e.Property(x => x.FirstName).HasMaxLength(100).IsRequired();
             e.Property(x => x.MiddleName).HasMaxLength(100).IsRequired();
             e.Property(x => x.LastName).HasMaxLength(100).IsRequired();
@@ -178,6 +180,8 @@ public sealed class LmsDbContext(DbContextOptions<LmsDbContext> options, TimePro
             e.Property(x => x.Title).HasMaxLength(TitleLength).IsRequired();
             e.Property(x => x.Description).HasMaxLength(1000);
             e.Property(x => x.Category).HasMaxLength(40);
+            e.Property(x => x.GradingPeriod).HasMaxLength(20);
+            e.Property(x => x.GradeComponent).HasMaxLength(20);
             e.Property(x => x.MaxPoints).HasPrecision(8, 2);
             e.Property(x => x.Status).HasMaxLength(20).IsRequired();
             // Existing exams keep today's behavior: which questions were right, strict spelling.
@@ -328,7 +332,8 @@ public sealed class LmsDbContext(DbContextOptions<LmsDbContext> options, TimePro
             e.HasKey(x => x.Id);
             e.Property(x => x.ClassId).HasMaxLength(ClassIdLength).IsRequired();
             e.HasOne<IsmsClass>().WithMany().HasForeignKey(x => x.ClassId).OnDelete(DeleteBehavior.Restrict);
-            e.HasIndex(x => new { x.ClassId, x.Year, x.Month }).IsUnique();
+            e.Property(x => x.GradingPeriod).HasMaxLength(20).IsRequired().HasDefaultValue("");
+            e.HasIndex(x => new { x.ClassId, x.Year, x.Month, x.GradingPeriod }).IsUnique();
             e.HasMany(x => x.Entries).WithOne().HasForeignKey(x => x.AttendanceMonthId).OnDelete(DeleteBehavior.Cascade);
         });
 
@@ -339,6 +344,18 @@ public sealed class LmsDbContext(DbContextOptions<LmsDbContext> options, TimePro
             e.Property(x => x.StudentId).HasMaxLength(IdLength).IsRequired();
             e.HasIndex(x => new { x.AttendanceMonthId, x.StudentId }).IsUnique();
             e.HasIndex(x => x.StudentId);
+        });
+
+        b.Entity<CharacterScore>(e =>
+        {
+            e.ToTable("character_scores");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.ClassId).HasMaxLength(ClassIdLength).IsRequired();
+            e.Property(x => x.StudentId).HasMaxLength(IdLength).IsRequired();
+            e.Property(x => x.GradingPeriod).HasMaxLength(20).IsRequired();
+            e.Property(x => x.Score).HasPrecision(5, 2);
+            e.HasOne<IsmsClass>().WithMany().HasForeignKey(x => x.ClassId).OnDelete(DeleteBehavior.Restrict);
+            e.HasIndex(x => new { x.ClassId, x.StudentId, x.GradingPeriod }).IsUnique();
         });
 
         b.Entity<Comment>(e =>

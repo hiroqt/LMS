@@ -156,6 +156,8 @@ public sealed class GatewayClientTests : IDisposable
         Assert.Equal("ENR-STU-1", items[0].GetProperty("enrollmentId").GetString());
         Assert.Equal("Cruz", items[0].GetProperty("lastName").GetString());
         Assert.False(items[0].TryGetProperty("email", out _));
+        // Any instructor can open this list, so the school ID number is not on it (D-108).
+        Assert.False(items[0].TryGetProperty("studentNo", out _));
     }
 
     [Fact]
@@ -187,6 +189,32 @@ public sealed class GatewayClientTests : IDisposable
         Assert.Equal(1, await _factory.WithDbAsync(db => db.IsmsClassStudents.CountAsync(s => s.ClassId == second && s.IsActive)));
         Assert.Equal(0, await _factory.WithDbAsync(db => db.IsmsClassStudents.CountAsync(s => s.ClassId == third)));
         Assert.True((await _factory.WithDbAsync(db => db.IsmsClasses.SingleAsync(c => c.Id == third))).IsActive);
+    }
+
+    [Fact]
+    public async Task Sync_saves_the_school_id_number_and_never_blanks_a_known_one()
+    {
+        var number = "2026-0001";
+        Isms.Responder = StubIsmsHandler.Routes(new()
+        {
+            [TermPath] = _ => StubIsmsHandler.Json(Term()),
+            [ClassesPath] = _ => ClassPage(200, Class("SCH-1", 101, [Instructor("EMP-7", "Maria Santos")])),
+            [RosterPath("SCH-1", 101)] = _ => Roster("SCH-1", 101, new { enrollmentId = "ENR-1", studentRefId = "STU-1", studentNo = number, firstName = "Ana", middleName = "B", lastName = "Cruz" }),
+        });
+        Task<string?> Saved() => _factory.WithDbAsync(db => db.IsmsClassStudents.Select(s => s.StudentNo).SingleAsync());
+
+        Assert.Null((await SyncAsync()).Error);
+        Assert.Equal("2026-0001", await Saved());
+
+        // Past the cache, ISMS answers again: a blank keeps the number, a new one replaces it.
+        number = " ";
+        _factory.Time.Now += TimeSpan.FromMinutes(10);
+        await SyncAsync();
+        Assert.Equal("2026-0001", await Saved());
+        number = " 2026-0002 ";
+        _factory.Time.Now += TimeSpan.FromMinutes(10);
+        await SyncAsync();
+        Assert.Equal("2026-0002", await Saved());
     }
 
     [Fact]

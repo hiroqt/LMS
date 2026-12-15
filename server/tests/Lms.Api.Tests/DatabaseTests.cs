@@ -294,6 +294,33 @@ public sealed class DatabaseTests : IDisposable
     }
 
     [Fact]
+    public async Task The_official_grades_migration_suggests_components_as_new_work_does()
+    {
+        // The migration's own statements, run on work made before it (D-108).
+        var operations = new Lms.Api.Data.Migrations.OfficialGradeInputs().UpOperations;
+        (string Type, string? Category)[] work = [("assignment", "Assignment"), ("assignment", null), ("exam", "Quiz"), ("exam", "long quiz"), ("exam", " Exam "), ("exam", "Practical exam"), ("exam", null)];
+        var rows = await _factory.WithDbAsync(async db =>
+        {
+            db.IsmsClasses.Add(new IsmsClass { Id = "class-a", ScheduleId = "SCH-1", SubjectName = "Database Systems 1", InstructorId = "EMP-1", InstructorName = "Ana Reyes", IsActive = true });
+            var module = new Module { ClassId = "class-a", Title = "Unit 1", SortOrder = 1 };
+            db.Modules.Add(module);
+            await db.SaveChangesAsync();
+            db.Coursework.AddRange(work.Select(w => new Lms.Api.Data.Coursework { ClassId = "class-a", ModuleId = module.Id, Type = w.Type, Category = w.Category, Title = "Work" }));
+            await db.SaveChangesAsync();
+            foreach (var sql in operations.OfType<Microsoft.EntityFrameworkCore.Migrations.Operations.SqlOperation>()) await db.Database.ExecuteSqlRawAsync(sql.Sql);
+            return await db.Coursework.AsNoTracking().OrderBy(c => c.Id).ToListAsync();
+        });
+        Assert.Equal(["output", "output", "quiz", "quiz", "term_exam", "", ""], rows.Select(r => r.GradeComponent ?? "").ToArray());
+        Assert.All(rows, r => Assert.Equal(GradeComponent.Suggest(r.Type, r.Category), r.GradeComponent));
+        Assert.All(rows, r => Assert.Null(r.GradingPeriod));
+
+        // MySQL refuses to drop the only index behind the class foreign key, so the new one comes first.
+        var indexes = operations.Where(o => o is Microsoft.EntityFrameworkCore.Migrations.Operations.CreateIndexOperation { Table: "attendance_months" }
+            or Microsoft.EntityFrameworkCore.Migrations.Operations.DropIndexOperation).Select(o => o.GetType().Name).ToArray();
+        Assert.Equal(["CreateIndexOperation", "DropIndexOperation"], indexes);
+    }
+
+    [Fact]
     public void The_migrations_match_the_model()
     {
         // Fails when the model changes without `dotnet ef migrations add`. No database is needed.

@@ -141,11 +141,13 @@ public static class ReportEndpoints
         // Attendance: days present over school days, per month and per student, across recorded months.
         var months = await db.AttendanceMonths.AsNoTracking().Include(m => m.Entries).Where(m => m.ClassId == classId)
             .OrderBy(m => m.Year).ThenBy(m => m.Month).ToListAsync(ct);
-        var monthReports = months.Select(m =>
+        // A month split between Midterm and Finals has two records (D-108); the report shows the whole month once.
+        var monthReports = months.GroupBy(m => (m.Year, m.Month)).Select(group =>
         {
-            var entries = m.Entries.Where(e => roster.Contains(e.StudentId)).ToList();
-            decimal? rate = m.SchoolDays <= 0 || entries.Count == 0 ? null : 100m * entries.Sum(e => Math.Min(e.DaysPresent, m.SchoolDays)) / (m.SchoolDays * entries.Count);
-            return new MonthReport(m.Year, m.Month, m.SchoolDays, Round(rate), entries.Count);
+            var entries = group.Where(m => m.SchoolDays > 0)
+                .SelectMany(m => m.Entries.Where(e => roster.Contains(e.StudentId)).Select(e => (e.StudentId, Present: Math.Min(e.DaysPresent, m.SchoolDays), m.SchoolDays))).ToList();
+            decimal? rate = entries.Count == 0 ? null : 100m * entries.Sum(e => e.Present) / entries.Sum(e => e.SchoolDays);
+            return new MonthReport(group.Key.Year, group.Key.Month, group.Sum(m => m.SchoolDays), Round(rate), entries.Select(e => e.StudentId).Distinct().Count());
         }).ToList();
         var attendance = students.ToDictionary(s => s.StudentId, s =>
         {
