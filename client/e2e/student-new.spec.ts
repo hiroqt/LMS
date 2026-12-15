@@ -178,9 +178,10 @@ test.describe("Student · Announcements card", () => {
     await expect(panel.getByText("No teacher announcements yet.")).toBeVisible();
     await expect(panel).not.toContainText("School announcement");
 
-    // News has no school dates (ISMS sends none, D-104) and no sample post under Teacher announcements.
+    // News has no school dates (ISMS sends none, D-104) and no sample post under Teacher announcements;
+    // school announcements come from ISMS and have their own section (D-107).
     await page.goto("/student/news");
-    await expect(page.getByRole("heading", { name: "School announcements" })).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: /^School announcements/ })).toBeVisible();
     await expect(page.getByText("Academic calendar", { exact: false })).toHaveCount(0);
     await expect(page.getByText(/^No teacher announcements yet\./)).toBeVisible();
     await expect(page.getByText("Welcome to another week of learning!")).toHaveCount(0);

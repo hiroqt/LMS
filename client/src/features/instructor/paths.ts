@@ -93,6 +93,8 @@ export const monthParam = (month: Date) => `${month.getFullYear()}-${String(mont
 
 export const instructorPaths = {
   overview: "/instructor",
+  /** School announcements and employee birthdays (D-107). */
+  announcements: "/instructor/announcements",
   classes: (year?: number | "all") => (year && year !== "all" ? `/instructor/classes?year=${year}` : "/instructor/classes"),
   /**
    * A class page, at a section (and view) or at a tab name from before D-084, which is written as
