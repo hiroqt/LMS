@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { overviewFixture } from "../../../shared/api/overviewFixture";
-import { classContent, classroomsOf, gradebookAverages, reviewQueue, studentsWithoutWork } from "./selectors";
+import { classContent, classWork, classroomsOf, gradeSetupMissing, gradebookAverages, reviewQueue, studentsWithoutWork } from "./selectors";
 import { toRoleStore } from "./store";
 
 const people = { instructors: [{ id: "EMP-1", name: "Ana Reyes" }, { id: "EMP-2", name: "Ben Cruz" }], students: [] };
@@ -14,6 +14,22 @@ describe("toRoleStore", () => {
     expect(s.subjects[0]).toMatchObject({ code: "IT202", title: "Database Systems 1" });
     expect(classContent(s, "class-a").students.map((user) => user.id)).toEqual(["STU-1", "STU-2"]);
     expect(s.users.filter((user) => user.role === "instructor").map((user) => user.lastName)).toEqual(["Reyes", "Cruz"]);
+  });
+
+  it("carries what the official grade is made of, and counts the work still without it (D-108)", () => {
+    const s = toRoleStore(overviewFixture((o) => {
+      o.students[0]!.studentNo = "2026-0001";
+      o.coursework[0]!.coursework = { ...o.coursework[0]!.coursework, gradingPeriod: "midterm", gradeComponent: "output" };
+      o.coursework[1]!.coursework = { ...o.coursework[1]!.coursework, gradingPeriod: null, gradeComponent: "quiz" };
+      o.characterScores = [{ classId: "class-a", studentId: "STU-1", gradingPeriod: "midterm", score: 88.5 }];
+    }), people);
+    const content = classContent(s, "class-a");
+    expect(content.students.map((user) => user.studentNo)).toEqual(["2026-0001", undefined]);
+    expect(s.characterScores).toEqual([{ classroomId: "class-a", studentId: "STU-1", gradingPeriod: "midterm", score: 88.5 }]);
+    expect(s.attendance.map((item) => [item.id, item.gradingPeriod])).toEqual([[2, "midterm"], [1, undefined]]);
+    const work = classWork(content);
+    expect(Object.fromEntries(work.map((item) => [item.id, [item.gradingPeriod, item.gradeComponent]]))).toEqual({ 1: ["midterm", "output"], 2: ["", "quiz"] });
+    expect(gradeSetupMissing(work)).toBe(1);
   });
 
   it("hides archived coursework but keeps archived materials for the Materials tab", () => {
@@ -41,8 +57,8 @@ describe("toRoleStore", () => {
 
   it("carries attendance by month with days present by student", () => {
     expect(store().attendance).toEqual([
-      { classroomId: "class-a", year: 2026, month: 10, schoolDays: 20, daysPresent: { "STU-1": 18, "STU-2": 15 } },
-      { classroomId: "class-a", year: 2026, month: 9, schoolDays: 22, daysPresent: { "STU-2": 22 } },
+      { id: 2, gradingPeriod: "midterm", classroomId: "class-a", year: 2026, month: 10, schoolDays: 20, daysPresent: { "STU-1": 18, "STU-2": 15 } },
+      { id: 1, classroomId: "class-a", year: 2026, month: 9, schoolDays: 22, daysPresent: { "STU-2": 22 } },
     ]);
   });
 

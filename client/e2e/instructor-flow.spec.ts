@@ -76,7 +76,7 @@ test.describe("Instructor · Overview", () => {
 test.describe("Instructor · Class workspace", () => {
   // D-084: six sections; Modules is a view of Classwork, Attendance of People, Announcements
   // are in Stream, Submissions is To review, and Create is a menu. D-096: materials are in
-  // their modules, and an old Materials link lands on Modules.
+  // their modules, and an old Materials link lands on Modules. D-108: Grading and Character.
   test("A → TABS: a class opens on Stream and every section and view is reachable", async ({ page }) => {
     await openClass(page);
     await expect(classTab(page, /^Stream/)).toHaveAttribute("aria-selected", "true");
@@ -86,12 +86,13 @@ test.describe("Instructor · Class workspace", () => {
       await expect(classTab(page, name)).toHaveAttribute("aria-selected", "true");
     }
     await openClassTab(page, "Modules");
-    await expect(page.getByRole("group", { name: "Classwork view" }).getByRole("button")).toHaveText(["Coursework", "Modules"]);
+    await expect(page.getByRole("group", { name: "Classwork view" }).getByRole("button")).toHaveText(["Coursework", "Modules", "Grading"]);
     await expect(page.getByRole("heading", { name: /^Modules/ })).toBeVisible();
     await openClassTab(page, "Classwork");
     await expect(page.getByRole("heading", { name: /^Coursework/ })).toBeVisible();
     await openClassTab(page, "Attendance");
     await expect(classTab(page, /^People/)).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByRole("group", { name: "People view" }).getByRole("button")).toHaveText(["Class list", "Attendance", "Character"]);
     await page.getByRole("main").getByRole("button", { name: "Create", exact: true }).click();
     await expect(page.getByRole("menuitem")).toHaveText(["Material", "Assignment", "Assessment", "Announcement"]);
     await page.keyboard.press("Escape");

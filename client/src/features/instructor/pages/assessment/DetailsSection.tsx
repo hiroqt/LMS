@@ -1,5 +1,6 @@
 import { Field, Input, Select, Textarea } from "../../../../shared/ui/Field";
-import { CATEGORY_PRESETS, type AssessmentSettings, type SettingsErrors } from "../../api/assessments";
+import { GradeSetupFields } from "../../components/GradeSetupFields";
+import { CATEGORY_PRESETS, changeCategory, type AssessmentSettings, type SettingsErrors } from "../../api/assessments";
 
 const OTHER = "other";
 
@@ -9,7 +10,7 @@ export interface SettingsPartProps {
   onChange: (change: Partial<AssessmentSettings>) => void;
 }
 
-/** Title, module, category label, and instructions. */
+/** Title, module, category label, grading period and component, and instructions. */
 export function DetailsSection({ settings, errors, onChange, modules }: SettingsPartProps & { modules: Array<{ id: string; label: string }> }) {
   const preset = (CATEGORY_PRESETS as readonly string[]).includes(settings.category) ? settings.category : OTHER;
   return (
@@ -27,7 +28,7 @@ export function DetailsSection({ settings, errors, onChange, modules }: Settings
             </Select>
           </Field>
           <Field label="Category" hint="How students see it listed." error={preset === OTHER ? undefined : errors.category}>
-            <Select data-focus={preset === OTHER ? undefined : "settings:category"} value={preset} onChange={(event) => onChange({ category: event.target.value === OTHER ? "" : event.target.value })}>
+            <Select data-focus={preset === OTHER ? undefined : "settings:category"} value={preset} onChange={(event) => onChange(changeCategory(settings, event.target.value === OTHER ? "" : event.target.value))}>
               {CATEGORY_PRESETS.map((label) => <option key={label} value={label}>{label}</option>)}
               <option value={OTHER}>Another label</option>
             </Select>
@@ -35,9 +36,10 @@ export function DetailsSection({ settings, errors, onChange, modules }: Settings
         </div>
         {preset === OTHER && (
           <Field label="Category label" hint="For example, “Practical exam”. At most 40 characters." error={errors.category}>
-            <Input data-focus="settings:category" value={settings.category} maxLength={40} onChange={(event) => onChange({ category: event.target.value })} />
+            <Input data-focus="settings:category" value={settings.category} maxLength={40} onChange={(event) => onChange(changeCategory(settings, event.target.value))} />
           </Field>
         )}
+        <GradeSetupFields value={settings} errors={errors} onChange={onChange} focus="settings" />
         <Field label="Instructions" hint="Shown to students before they start." error={errors.instructions}>
           <Textarea data-focus="settings:instructions" value={settings.instructions} rows={3} onChange={(event) => onChange({ instructions: event.target.value })} />
         </Field>

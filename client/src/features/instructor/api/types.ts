@@ -1,3 +1,4 @@
+import type { GradeComponent, GradingPeriod } from "../../../shared/lib/officialGrades";
 import type { MaterialFile } from "../../../shared/api/materials";
 import type { FileTypeKey, RubricScore, SubmissionKind, SubmittedFile } from "../../../shared/api/overview";
 
@@ -8,6 +9,8 @@ export interface User {
   firstName: string;
   lastName: string;
   email?: string;
+  /** Students: the school ID number (D-108); absent until ISMS sends one. */
+  studentNo?: string;
   role: string;
   status: string;
   /** "isms" when the record is copied from ISMS (D-031); absent for demo and local records. */
@@ -101,6 +104,9 @@ export interface Activity {
   latePenaltyMaxPercent?: number;
   /** The rubric it is graded with, when it has one (contract §12). */
   rubricId?: number;
+  /** The term and the part of the official grade it counts toward (D-108); absent when not chosen. */
+  gradingPeriod?: GradingPeriod;
+  gradeComponent?: GradeComponent;
   /** Saved from the assignment builder without publishing; students cannot see it (D-058). */
   draft?: boolean;
   status?: string;
@@ -129,6 +135,9 @@ export interface Exam {
   totalMarks: number;
   timeLimitMinutes?: number;
   attempts?: number;
+  /** See Activity.gradingPeriod (D-108). */
+  gradingPeriod?: GradingPeriod;
+  gradeComponent?: GradeComponent;
   status?: string;
   /** See Activity.closed (D-036). */
   closed?: boolean;
@@ -206,8 +215,18 @@ export interface GradebookSetting {
   passingScore: number;
 }
 
-export interface AttendanceRecord {
+export interface CharacterScore {
   classroomId: string;
+  studentId: string;
+  gradingPeriod: GradingPeriod;
+  score: number;
+}
+
+export interface AttendanceRecord {
+  id: number;
+  classroomId: string;
+  /** The term these days count toward (D-108); absent when not chosen. */
+  gradingPeriod?: GradingPeriod;
   year: number;
   month: number;
   schoolDays: number;
@@ -238,6 +257,7 @@ export interface RoleStore {
   announcements?: Announcement[];
   gradebookSettings: Record<string, GradebookSetting>;
   attendance: AttendanceRecord[];
+  characterScores: CharacterScore[];
   /** Each student's own dates or excuse for an assignment (contract §11). */
   activityExceptions: ActivityException[];
   systemAdministration?: { settings: { currentTermId: string }; terms: Array<{ id: string; name: string }> };

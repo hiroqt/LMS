@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { ApiError } from "../../../shared/api/http";
-import { courseworkBody, courseworkErrors, defaultSettings, saveAssessment, settingsFromDto, toLocalInput, validateSettings, type SaveRequest, type Sender } from "./assessments";
+import { changeCategory, courseworkBody, courseworkErrors, defaultSettings, saveAssessment, settingsFromDto, toLocalInput, validateSettings, type SaveRequest, type Sender } from "./assessments";
 import { blankQuestion, blankSection, type DraftSection } from "./questionDrafts";
 
 const settings = { ...defaultSettings("12"), title: "Quiz 1: Loops" };
@@ -123,6 +123,16 @@ describe("settings", () => {
     expect(read).toMatchObject({ moduleId: "12", attempts: "2", timeLimit: "0", answerReview: "results", spellingMode: "strict", shuffleChoices: false, dueAt: "" });
     expect(toLocalInput(new Date(2026, 10, 30, 15, 5).toISOString())).toBe("2026-11-30T15:05");
     expect(courseworkBody({ ...settings, category: " " }, 7, "draft")).toMatchObject({ category: "Quiz", dueAt: undefined, timeLimitMinutes: 0, maxAttempts: 1 });
+  });
+
+  it("suggests a component from the category until the instructor chooses another (D-108)", () => {
+    expect(settings).toMatchObject({ gradingPeriod: "", gradeComponent: "quiz" });
+    const exam = { ...settings, ...changeCategory(settings, "Exam") };
+    expect(exam.gradeComponent).toBe("term_exam");
+    expect(changeCategory(exam, "Practical exam")).toEqual({ category: "Practical exam", gradeComponent: "" });
+    expect(changeCategory({ ...exam, gradeComponent: "output" }, "Quiz")).toEqual({ category: "Quiz" });
+    expect(courseworkBody({ ...exam, gradingPeriod: "midterm" }, 7, "draft")).toMatchObject({ gradingPeriod: "midterm", gradeComponent: "term_exam" });
+    expect(courseworkErrors({ gradingPeriod: ["No."] })).toEqual({ gradingPeriod: "No." });
   });
 
   it("asks the server to clear a date that was emptied on an existing exam, and only then", () => {

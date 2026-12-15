@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
 import { shouldRetryApiRead } from "../../../shared/api/http";
-import { fetchOverview, fetchPeople, isGraded, meetingLabel, splitName, yearLevelFromSection, type Overview, type People } from "../../../shared/api/overview";
+import { fetchOverview, fetchPeople, isGraded, meetingLabel, splitName, yearLevelFromSection, type Coursework, type Overview, type People } from "../../../shared/api/overview";
 import type { Viewer } from "../../../shared/api/viewer";
 import { useInstructorSession } from "../hooks/useInstructorSession";
 import type { RoleStore, User } from "./types";
@@ -58,6 +58,12 @@ const progress = (item: { status: string; gradedCount?: number | null; rosterCou
   rosterCount: item.rosterCount ?? 0,
 });
 
+/** The grading period and component, only when chosen (D-108). */
+const gradeSetup = (item: Pick<Coursework, "gradingPeriod" | "gradeComponent">) => ({
+  ...(item.gradingPeriod ? { gradingPeriod: item.gradingPeriod } : {}),
+  ...(item.gradeComponent ? { gradeComponent: item.gradeComponent } : {}),
+});
+
 export function toRoleStore(overview: Overview, people: People): RoleStore {
   // The overview's own name for the instructor (their classes' full ISMS name) wins over the list's:
   // with an ISMS sign-in the list has only the account's first name (Phase B).
@@ -66,7 +72,7 @@ export function toRoleStore(overview: Overview, people: People): RoleStore {
   const instructors: User[] = people.instructors.map((person) => ({ id: person.id, ...nameOf(person), role: "instructor", status: "active" }));
   const students = new Map<string, User>();
   for (const item of overview.students)
-    students.set(item.studentId, { id: item.studentId, firstName: item.firstName, lastName: item.lastName, role: "student", status: "active" });
+    students.set(item.studentId, { id: item.studentId, firstName: item.firstName, lastName: item.lastName, ...(item.studentNo ? { studentNo: item.studentNo } : {}), role: "student", status: "active" });
   const coursework = overview.coursework.map((item) => ({ classId: item.classId, ...item.coursework }));
   const kindOf = new Map(coursework.map((item) => [item.id, item.type]));
   const instructorOf = new Map(overview.classes.map((room) => [room.id, room.instructorId]));
@@ -129,6 +135,7 @@ export function toRoleStore(overview: Overview, people: People): RoleStore {
       latePenaltyPercentPerDay: item.latePenaltyPercentPerDay,
       latePenaltyMaxPercent: item.latePenaltyMaxPercent,
       ...(item.rubricId ? { rubricId: item.rubricId } : {}),
+      ...gradeSetup(item),
       status: active(item.status),
       draft: item.status === "draft",
       ...progress(item),
@@ -143,6 +150,7 @@ export function toRoleStore(overview: Overview, people: People): RoleStore {
       totalMarks: item.maxPoints,
       timeLimitMinutes: item.timeLimitMinutes ?? 0,
       attempts: item.maxAttempts ?? 1,
+      ...gradeSetup(item),
       status: active(item.status),
       draft: item.status === "draft",
       ...progress(item),
@@ -193,8 +201,11 @@ export function toRoleStore(overview: Overview, people: People): RoleStore {
       status: active(item.status),
     })),
     gradebookSettings: Object.fromEntries(overview.gradebooks.map((item) => [item.classId, { activityWeight: item.activityWeight, examWeight: item.examWeight, passingScore: item.passingScore }])),
+    characterScores: (overview.characterScores ?? []).map((item) => ({ classroomId: item.classId, studentId: item.studentId, gradingPeriod: item.gradingPeriod, score: item.score })),
     attendance: overview.attendance.map(({ classId, month }) => ({
+      id: month.id,
       classroomId: classId,
+      ...(month.gradingPeriod ? { gradingPeriod: month.gradingPeriod } : {}),
       year: month.year,
       month: month.month,
       schoolDays: month.schoolDays,

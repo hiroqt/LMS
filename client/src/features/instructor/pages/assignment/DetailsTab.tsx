@@ -1,4 +1,5 @@
 import { Field, Input, Select, Textarea } from "../../../../shared/ui/Field";
+import { GradeSetupFields } from "../../components/GradeSetupFields";
 import { Group, type TabPartProps } from "./parts";
 
 /** Module, title, short description, instructions, and points (read-only with a rubric: its total). */
@@ -28,6 +29,7 @@ export function DetailsTab({ form, errors, onChange, modules, rubricTitle, rubri
             </Field>
           )}
         </div>
+        <GradeSetupFields value={form} errors={errors} onChange={onChange} focus="assignment" />
         <Field label="Short description" hint="One or two sentences shown in lists. At most 1,000 characters." error={errors.description}>
           <Textarea data-focus="assignment:description" value={form.description} rows={2} maxLength={1000} onChange={(event) => onChange({ description: event.target.value })} />
         </Field>

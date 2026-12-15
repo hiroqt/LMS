@@ -47,10 +47,13 @@ export const formatPercent = (value: number | null) => (value === null ? "—" :
 /** A whole number typed in a field, or null. */
 export const wholeNumber = (text: string) => (/^\d+$/.test(text.trim()) ? Number(text.trim()) : null);
 
-/** The school-days field: a whole number from 1 to the days in that month. */
-export function schoolDaysError(text: string, ref: MonthRef): string | undefined {
+/**
+ * The school-days field: a whole number from 1 to the days in that month, less the days already
+ * recorded for the other grading period when the month covers both (D-108).
+ */
+export function schoolDaysError(text: string, ref: MonthRef, otherDays = 0): string | undefined {
   const value = wholeNumber(text);
-  const max = daysInMonth(ref);
+  const max = daysInMonth(ref) - otherDays;
   return value === null || value < 1 || value > max ? `Enter school days from 1 to ${max}.` : undefined;
 }
 

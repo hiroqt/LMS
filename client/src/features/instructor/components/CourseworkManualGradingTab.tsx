@@ -98,7 +98,7 @@ export function CourseworkManualGradingTab({
   const raw = kind === "activity"
     ? content.activities.find((entry) => entry.id === courseworkId)
     : content.exams.find((entry) => entry.id === courseworkId);
-  const workItem: WorkItem | undefined = raw
+  const workItem: Omit<WorkItem, "gradingPeriod" | "gradeComponent"> | undefined = raw
     ? {
         id: raw.id,
         title: raw.title,

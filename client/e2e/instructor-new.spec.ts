@@ -6,7 +6,7 @@ import { classSectionTab, expect, seedHandedInAssignment, test, type Page } from
 // proven by the unchanged flow specs in the instructor-new / both-new projects.
 
 const CLASS = "/instructor/classes/biology";
-const TABS = ["", "?tab=Classwork", "?tab=Classwork&view=modules", "?tab=Announcements", "?tab=People", "?tab=Attendance", "?tab=Submissions"];
+const TABS = ["", "?tab=Classwork", "?tab=Classwork&view=modules", "?tab=Announcements", "?tab=People", "?tab=Attendance", "?tab=Submissions", "?tab=Classwork&view=grading", "?tab=People&view=character"];
 // D-096: the content forms are pages of their own.
 const FORMS = [`${CLASS}/materials/new`, `${CLASS}/assignments/new`, `${CLASS}/assessments/new`];
 

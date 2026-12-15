@@ -1,3 +1,4 @@
+import type { GradingPeriod } from "../../../shared/lib/officialGrades";
 import { useMemo } from "react";
 import { isCancelled } from "../../../shared/api/assignments";
 import { describeApiError, isApiError, sendJson } from "../../../shared/api/http";
@@ -42,6 +43,10 @@ export interface ActivityInput {
 export interface AttendanceInput {
   schoolDays: number;
   entries: Array<{ studentId: string; daysPresent: number }>;
+  /** The term these days count toward (D-108); left out, the record keeps its own. */
+  gradingPeriod?: GradingPeriod;
+  /** Only to move a saved record to the other term. */
+  recordId?: number;
 }
 
 export interface UngradedStudent {
@@ -231,6 +236,20 @@ export function useInstructorActions() {
       /** A whole month in one call. Students left out keep their saved days (D-035). */
       saveAttendance: (classroomId: string, year: number, month: number, input: AttendanceInput) =>
         run(() => send("PUT", `${classPath(classroomId)}/attendance/${year}/${month}`, input)),
+
+      /** The grading period and component of several pieces of work, one after another (D-108). "" clears one. */
+      saveGradeSetup: async (classroomId: string, changes: Array<{ id: string; gradingPeriod: string; gradeComponent: string }>) => {
+        const result = await attempt(async () => {
+          for (const { id, ...body } of changes) await send("PATCH", `${classPath(classroomId)}/coursework/${id}`, body);
+        });
+        // A refusal part of the way leaves the earlier ones saved, so look again either way.
+        await refresh();
+        return result;
+      },
+
+      /** Character scores of one grading period (D-108). Students left out keep theirs; null removes one. */
+      saveCharacterScores: (classroomId: string, period: GradingPeriod, entries: Array<{ studentId: string; score: number | null }>) =>
+        run(() => send("PUT", `${classPath(classroomId)}/character/${period}`, { entries })),
     };
   }, [instructorId, refresh]);
 }

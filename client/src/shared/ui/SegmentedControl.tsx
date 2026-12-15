@@ -36,7 +36,7 @@ export function SegmentedControl<T extends string>({ label, value, options, onCh
           title={option.iconOnlyOnPhone ? option.label : undefined}
           onClick={() => onChange(option.value)}
           className={cn(
-            "inline-flex min-h-10 min-w-touch items-center justify-center gap-1.5 rounded-chip border-0 px-3 font-sans text-body font-medium whitespace-nowrap focus-visible:outline-3 focus-visible:outline-focus [&>svg]:size-4",
+            "inline-flex min-h-10 min-w-touch items-center justify-center gap-1.5 rounded-chip border-0 px-2.5 font-sans text-body font-medium whitespace-nowrap focus-visible:outline-3 focus-visible:outline-focus sm:px-3 [&>svg]:size-4",
             value === option.value ? "bg-primary-700 text-white" : "bg-transparent text-ink hover:bg-primary-50",
           )}
         >

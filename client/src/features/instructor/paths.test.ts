@@ -19,6 +19,8 @@ describe("class page places (D-084)", () => {
     expect(placeOf("Classwork", "materials")).toEqual({ section: "Classwork", view: "modules" });
     expect(placeOf("Classwork", "attendance")).toEqual({ section: "Classwork", view: "work" });
     expect(placeOf("People", "attendance")).toEqual({ section: "People", view: "attendance" });
+    expect(placeOf("People", "character")).toEqual({ section: "People", view: "character" });
+    expect(placeOf("Classwork", "grading")).toEqual({ section: "Classwork", view: "grading" });
     expect(placeOf("People", "nonsense")).toEqual({ section: "People", view: "list" });
   });
 

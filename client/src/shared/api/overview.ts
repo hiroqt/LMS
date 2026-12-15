@@ -1,3 +1,4 @@
+import type { GradeComponent, GradingPeriod } from "../lib/officialGrades";
 import { currentAccount } from "../session/account";
 import type { MaterialFile } from "./materials";
 import { getJson } from "./http";
@@ -95,6 +96,9 @@ export interface Coursework {
   latePenaltyMaxPercent: number;
   /** Assignments: the rubric it is graded with, when it has one (contract §12). */
   rubricId: number | null;
+  /** Instructors only: the term and the part of the official grade it counts toward (D-108); null when not chosen. */
+  gradingPeriod?: GradingPeriod | null;
+  gradeComponent?: GradeComponent | null;
   maxAttempts: number | null;
   timeLimitMinutes: number | null;
   questionnaireId: number | null;
@@ -195,6 +199,9 @@ export interface Submission {
 
 /** One month of a class's attendance. A student receives only their own entry. */
 export interface AttendanceMonth {
+  id: number;
+  /** The term these days count toward (D-108). A month that covers both has one record for each. */
+  gradingPeriod: GradingPeriod | null;
   year: number;
   month: number;
   schoolDays: number;
@@ -209,12 +216,15 @@ export interface Overview {
   announcements: OverviewAnnouncement[];
   coursework: Array<{ classId: string; coursework: Coursework }>;
   submissions: Array<{ courseworkId: number; classId: string; submission: Submission }>;
-  students: Array<{ classId: string; studentId: string; firstName: string; lastName: string }>;
+  /** `studentNo` is the school ID number (D-108): instructors only, null until ISMS sends one. */
+  students: Array<{ classId: string; studentId: string; firstName: string; lastName: string; studentNo?: string | null }>;
   gradebooks: Array<{ classId: string; activityWeight: number; examWeight: number; passingScore: number }>;
   /** Newest month first. Recorded only; not part of the gradebook (D-035). */
   attendance: Array<{ classId: string; month: AttendanceMonth }>;
   /** Instructors: each student's own dates or excuse for an assignment (contract §11); empty for students. */
   exceptions: Array<{ courseworkId: number; classId: string; studentId: string; dueAt: string | null; closeAt: string | null; excused: boolean }>;
+  /** Instructors only: character scores, 0 to 100 per student and grading period (D-108). */
+  characterScores?: Array<{ classId: string; studentId: string; gradingPeriod: GradingPeriod; score: number }>;
 }
 
 export interface People {

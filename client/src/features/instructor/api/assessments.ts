@@ -1,3 +1,4 @@
+import { componentOf, periodOf, suggestComponent, type GradeComponent, type GradingPeriod } from "../../../shared/lib/officialGrades";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
 import { getJson, isApiError, sendJson, shouldRetryApiRead } from "../../../shared/api/http";
@@ -52,6 +53,8 @@ export interface CourseworkDto {
   spellingMode?: SpellingMode;
   shuffleQuestions?: boolean;
   shuffleChoices?: boolean;
+  gradingPeriod?: string | null;
+  gradeComponent?: string | null;
 }
 
 /** The builder's details and settings; numbers stay text until saved. */
@@ -70,6 +73,14 @@ export interface AssessmentSettings {
   spellingMode: SpellingMode;
   shuffleQuestions: boolean;
   shuffleChoices: boolean;
+  /** The term and the part of the official grade it counts toward (D-108); "" when not chosen. */
+  gradingPeriod: GradingPeriod | "";
+  gradeComponent: GradeComponent | "";
+}
+
+/** A new category, and the component it suggests unless the instructor chose another one (D-108). */
+export function changeCategory(settings: Pick<AssessmentSettings, "category" | "gradeComponent">, category: string): Partial<AssessmentSettings> {
+  return settings.gradeComponent === suggestComponent(settings.category) ? { category, gradeComponent: suggestComponent(category) } : { category };
 }
 
 export function defaultSettings(moduleId: string): AssessmentSettings {
@@ -86,6 +97,8 @@ export function defaultSettings(moduleId: string): AssessmentSettings {
     spellingMode: "strict",
     shuffleQuestions: false,
     shuffleChoices: false,
+    gradingPeriod: "",
+    gradeComponent: "quiz",
   };
 }
 
@@ -113,6 +126,8 @@ export function settingsFromDto(dto: CourseworkDto): AssessmentSettings {
     spellingMode: dto.spellingMode ?? "strict",
     shuffleQuestions: Boolean(dto.shuffleQuestions),
     shuffleChoices: Boolean(dto.shuffleChoices),
+    gradingPeriod: periodOf(dto.gradingPeriod),
+    gradeComponent: componentOf(dto.gradeComponent),
   };
 }
 
@@ -136,6 +151,8 @@ const COURSEWORK_FIELDS: Record<string, keyof SettingsErrors> = {
   title: "title",
   moduleId: "moduleId",
   category: "category",
+  gradingPeriod: "gradingPeriod",
+  gradeComponent: "gradeComponent",
   instructions: "instructions",
   dueAt: "dueAt",
   availableFrom: "availableFrom",
@@ -181,6 +198,8 @@ export function courseworkBody(settings: AssessmentSettings, questionnaireId: nu
     spellingMode: settings.spellingMode,
     shuffleQuestions: settings.shuffleQuestions,
     shuffleChoices: settings.shuffleChoices,
+    gradingPeriod: settings.gradingPeriod,
+    gradeComponent: settings.gradeComponent,
   };
 }
 

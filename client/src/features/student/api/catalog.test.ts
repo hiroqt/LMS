@@ -127,8 +127,8 @@ describe("toStudentCatalog", () => {
   it("keeps only the student's own days per month, and null when their days were not recorded", () => {
     const catalog = toStudentCatalog(overviewFixture());
     expect(catalog.attendance).toEqual([
-      { courseId: "class-a", year: 2026, month: 10, schoolDays: 20, daysPresent: 18 },
-      { courseId: "class-a", year: 2026, month: 9, schoolDays: 22, daysPresent: null },
+      { id: 2, gradingPeriod: "midterm", courseId: "class-a", year: 2026, month: 10, schoolDays: 20, daysPresent: 18 },
+      { id: 1, gradingPeriod: null, courseId: "class-a", year: 2026, month: 9, schoolDays: 22, daysPresent: null },
     ]);
   });
 

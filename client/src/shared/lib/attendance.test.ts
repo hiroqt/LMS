@@ -38,6 +38,7 @@ describe("field rules", () => {
     expect(schoolDaysError("20", { year: 2026, month: 10 })).toBeUndefined();
     expect(schoolDaysError("29", { year: 2026, month: 2 })).toBe("Enter school days from 1 to 28.");
     expect(schoolDaysError("0", { year: 2026, month: 10 })).toBeDefined();
+    expect(schoolDaysError("12", { year: 2026, month: 10 }, 20)).toBe("Enter school days from 1 to 11.");
     expect(schoolDaysError("2.5", { year: 2026, month: 10 })).toBeDefined();
     expect(schoolDaysError("", { year: 2026, month: 10 })).toBeDefined();
   });
