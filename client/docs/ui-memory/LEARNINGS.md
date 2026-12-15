@@ -1091,3 +1091,22 @@ has the same start and end. A dialog body that scrolls with nothing focusable in
 took its own height, `flex: 1 1 0%` let the column shrink the chart to its labels and the bars vanished.
 Give a chart that must stay readable a minimum (`min-h-40 flex-1`), so it fills spare height without
 ever going below its own.
+
+### L-147 · MySQL will not drop the index behind a foreign key, and SQLite tests do not notice
+`2026-12-15` · saheejuu2 (D-108) · scope: api, migrations · confidence: high
+Widening the unique index on `attendance_months` made EF drop the old index and then create the new one.
+MySQL refuses the drop (error 1553) while the index is the only one that starts with the foreign key's
+column. Create the new index first, in both directions of the migration. The tests run on SQLite, so
+`DatabaseTests` reads the order from the migration's MySQL SQL. A unique index also lets any number of
+nulls through: a column in one needs a non-null "not chosen" value (`""`), not null.
+
+### L-148 · A setting added to the builders does not reach work that is already published
+`2026-12-15` · saheejuu2 (D-108) · scope: instructor · confidence: high
+Published assessments and closed assignments never open in their forms, so a new field there cannot be
+filled in for a class already under way. A setting every piece of work needs wants a list of its own,
+like Classwork › Grading.
+
+### L-149 · A Playwright filter matches the whole path, including the worktree's folder
+`2026-12-15` · saheejuu2 (D-108) · scope: testing · confidence: high
+`npx playwright test official-grades` in a worktree named `official-grades` ran the whole suite, because
+the filter is a pattern on the absolute path. Anchor it: `"e2e.official-grades\.spec"`.

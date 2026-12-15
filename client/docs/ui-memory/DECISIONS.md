@@ -1719,3 +1719,25 @@ tallest, so a panel with only its empty sentence was as tall as its neighbour's 
 - `CountBars` takes `min-h-40`, not `h-40`: the bars keep their height in a panel at its own height and
   still fill a stretched one (L-144).
 - No journey changed: `admin-flow` selects panels by name, not by position.
+
+### D-108 · The LMS records what the school's official grade is made of; it does not compute it yet
+`2026-12-15` · saheejuu2 (user request) · scope: instructor, student/class, api · confidence: high
+The official ISMS grade is Term exam 30%, Quizzes 15%, Output 40%, Attendance 10% and Character 5%, for
+Midterm and for Finals, and the Final Grade is the average of the two. The LMS had no grading period, no
+component and no character score. This phase stores them. Scores will be plain percentages (score ÷ total
+× 100), and the grades will reach ISMS as an Excel file; both are later phases.
+- **Coursework** has a grading period (Midterm, Finals) and a component (Term exam, Quizzes, Output).
+  Either may stay "Not chosen yet". A new assignment suggests Output; an assessment follows its category
+  until the instructor chooses another component. Attendance and Character are not components of a piece
+  of work.
+- **Classwork › Grading** lists all work with both choices. A published assessment and closed work cannot
+  be opened in their forms, so without this view older work could never get a period. Changing them
+  there does not touch questions, points or scores.
+- **Attendance** records belong to a grading period. A month that covers both terms has one record for
+  each, and together they fit in the month. A month saved under the wrong term is moved, not typed again.
+- **People › Character** holds one score from 0 to 100 per student and period. Students do not see it, nor
+  what their work counts toward, until the school decides how the official grade is shown to them.
+- **School ID number** is read from ISMS with the class list, for the class's own instructor only.
+- Existing journeys keep their steps: the forms gained two optional choices and the two view switches a
+  third option. The TABS spec lists the views by name, so it now names Grading and Character.
+- `SegmentedControl` options have less side padding on phones, so three of them fit at 320px.

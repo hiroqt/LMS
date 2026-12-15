@@ -33,7 +33,7 @@ Spec: ✔ covered · ✖ not yet covered (add before rebuilding)
 | STREAM → MD | Open material from Stream | ✔ `student-flow` STREAM → MD | ✅ |
 | MAT | Materials grouped by module and submodule; type filter; By module / Newest first / My folders (D-083, Vitest `MaterialList.test.tsx`); search; a material page with preview, file details, Download, Previous and Next (D-067) | ✔ `materials` | ✅ |
 | PEOPLE | Roster search | ✖ (tab reachable only) | ✅ |
-| CL-AT | Attendance tab: own % per month; empty state (D-035) | ✔ `attendance` AT → CL-AT | ✅ |
+| CL-AT | Attendance tab: own % per month; empty state (D-035); the month's grading period (D-108) | ✔ `attendance` AT → CL-AT, `official-grades` AT | ✅ |
 | CL-MT | Live now banner → Join meeting → pre-join (mic off to start; a right the instructor hasn't given says why) → in the meeting with the instructor → Leave → Back to class; waiting until the instructor starts; Meetings tab read-only; 320px and axe (D-072) | ✔ `meetings` MT → CL-MT | ✅ |
 | MT: running it | People: Mute, Ask to unmute (the student's prompt → Turn on mic), Let speak, Lower hand, Stop their screen share, Remove (confirmed; the student can't return); Host controls: students' mic, chat, lock, each told to the student; End the meeting for everyone; settings chosen when scheduling (D-072) | ✔ `meetings` | ✅ |
 | MT → CL-MT: after a meeting | Past meeting → its page: Attendance table and Download CSV (instructor), Saved chat (class), Delete the saved chat (confirmed); a formula-looking name defused in the CSV; axe (D-072) | ✔ `meetings` | ✅ |
@@ -80,9 +80,11 @@ Student: every ✔ row passed unchanged on the rebuilt UI before cutover (Phase 
 | F | "Review student work" → review queue | ✔ `instructor-more` | ✅ |
 | ROLE | Switch role through Log out and sign-in (URL, title, Back; D-080) | ✔ `routing` | ✅ |
 | A, PICK | Sidebar class; year filter | ✔ `instructor-flow` / `shell` PICK | ✅ |
-| TABS | The six class sections, Classwork's views (Coursework, Modules; D-096), People's Attendance, and the Create menu (Material, Assignment, Assessment, Announcement) are reachable (D-084; was eleven tabs) | ✔ `instructor-flow` A → TABS | ✅ |
-| PEOPLE | Roster search | ✔ `instructor-flow` People | ✅ |
-| AT | Attendance tab: month, school days, days present, live %, field errors, Save (D-035) | ✔ `attendance` AT → CL-AT | ✅ |
+| TABS | The six class sections, Classwork's views (Coursework, Modules; D-096; Grading, D-108), People's Attendance and Character (D-108), and the Create menu (Material, Assignment, Assessment, Announcement) are reachable (D-084; was eleven tabs) | ✔ `instructor-flow` A → TABS | ✅ |
+| PEOPLE | Roster search; school ID numbers (D-108) | ✔ `instructor-flow` People, `official-grades` CH | ✅ |
+| GS | Classwork › Grading: the period and component of published work, the count still missing one; both on the assignment and assessment forms, with the category's suggestion (D-108) | ✔ `official-grades` GS | ✅ |
+| CH | People › Character: 0–100 per student and grading period, field error, removing a score (D-108) | ✔ `official-grades` CH | ✅ |
+| AT | Attendance tab: month, school days, days present, live %, field errors, Save (D-035); a month split between Midterm and Finals, and one moved to the other term (D-108) | ✔ `attendance` AT → CL-AT, `official-grades` AT | ✅ |
 | MT | Meetings tab: Schedule a meeting (title, time) → upcoming list → Delete, confirmed; Start meeting → full-screen meeting page in the same tab → pre-join (mic on) → Join now → a student joins (D-072) | ✔ `meetings` MT → CL-MT | ✅ |
 | CLOSE | Classwork "N of M graded"; the row's grading page: Close refused with the ungraded list in a dialog, Reopen (D-036, D-096) | ✔ `close-activities` CLOSE → CLOSED | ✅ |
 | NHI | Grading page › Manual grading: grade a student who handed in nothing; Give 0 to everyone who didn't hand in; excused students left out (D-036, D-096) | ✔ `close-activities` CLOSE → CLOSED, `assignment-grading-more` | ✅ |
