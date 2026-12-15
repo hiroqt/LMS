@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
+import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { fileKindLabel, formatBytes } from "../../api/assignments";
 import { dataSaverOn, previewBytes, previewPlan, PREVIEW_AUTO_BYTES, type MaterialFile } from "../../api/materials";
 import type { Viewer } from "../../api/viewer";
@@ -6,8 +6,9 @@ import { useMaterialFile } from "../../hooks/useMaterialFile";
 import { useObjectUrl } from "../../hooks/useObjectUrl";
 import { FileTypeIcon } from "./FileTypeIcon";
 import { FileViewer } from "./FileViewer";
+import { lazyScreen } from "../../lib/lazyScreen";
 
-const PdfPages = lazy(() => import("./PdfPages"));
+const PdfPages = lazyScreen(() => import("./PdfPages"));
 
 export interface MaterialPreviewProps {
   viewer: Viewer;

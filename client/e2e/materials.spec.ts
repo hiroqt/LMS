@@ -387,6 +387,25 @@ test.describe("YouTube video materials (D-101)", () => {
     await expect(video.getByRole("button", { name: /^Play video/ })).toBeEnabled();
   });
 
+  // L-147: this used to reload the app with no connection, which lost the page.
+  test("going offline while the PDF preview's code loads keeps the page, and the preview shows once back online", async ({ page, context }) => {
+    let cutOff = 0;
+    await page.route(/\/PdfPages[^/]*\.(js|tsx)/, async (route) => {
+      if (cutOff++) return route.continue();
+      await context.setOffline(true);
+      await route.abort("internetdisconnected");
+    });
+    await page.goto(STUDENT_MATERIALS);
+    await page.getByRole("button", { name: /^Programming Logic and Pseudocode/ }).click();
+    const heading = page.getByRole("heading", { level: 1, name: "Programming Logic and Pseudocode" });
+    await expect.poll(() => cutOff).toBe(1);
+    await page.clock.runFor(1_000);
+    await expect(heading).toBeVisible();
+    await context.setOffline(false);
+    await page.clock.runFor(1_000);
+    await expect(fileCard(page, "programming-logic-and-pseudocode.pdf").locator("canvas").first()).toBeVisible();
+  });
+
   test("a video material has no axe violations and no sideways scroll at 320px @mobile", async ({ page, sandbox }) => {
     await blockYouTube(page);
     const id = demoMaterial("biology-material-0");

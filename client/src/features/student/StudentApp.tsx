@@ -3,7 +3,7 @@ import { HelpSupport } from "../../shared/components/HelpSupport";
 import { IdleSignOut } from "../../shared/components/IdleSignOut";
 import { LogoutButton } from "../../shared/components/LogoutButton";
 import { endSession } from "../../shared/session/session";
-import { lazy, Suspense, useMemo, useState } from "react";
+import { Suspense, useMemo, useState } from "react";
 import { matchPath, Navigate, Route, Routes, useLocation, useNavigate, useParams } from "react-router";
 import { NotificationsPopover } from "../../shared/components/NotificationsPopover";
 import { ProfileSummary } from "../../shared/components/ProfileSummary";
@@ -30,18 +30,19 @@ import { LeaveGuardProvider } from "./components/LeaveGuardProvider";
 import { useLeaveGuardedNavigate } from "./hooks/useLeaveGuardedNavigate";
 import { MeetingDetailsPage, MeetingRoomPage } from "../meet";
 import { useStudentSession } from "./hooks/useStudentSession";
+import { lazyScreen } from "../../shared/lib/lazyScreen";
 
 // Today loads with the app; other screens load on first visit (smaller first download).
-const TasksPage = lazy(() => import("./pages/TasksPage"));
-const CalendarPage = lazy(() => import("./pages/CalendarPage"));
-const ClassesPage = lazy(() => import("./pages/ClassesPage"));
-const ClassPage = lazy(() => import("./pages/ClassPage"));
-const ModulePage = lazy(() => import("./pages/ModulePage"));
-const AssessmentPage = lazy(() => import("./pages/AssessmentPage"));
-const QuizPage = lazy(() => import("./pages/QuizPage"));
-const ResultPage = lazy(() => import("./pages/ResultPage"));
-const MaterialPage = lazy(() => import("./pages/MaterialPage"));
-const NewsPage = lazy(() => import("./pages/NewsPage"));
+const TasksPage = lazyScreen(() => import("./pages/TasksPage"));
+const CalendarPage = lazyScreen(() => import("./pages/CalendarPage"));
+const ClassesPage = lazyScreen(() => import("./pages/ClassesPage"));
+const ClassPage = lazyScreen(() => import("./pages/ClassPage"));
+const ModulePage = lazyScreen(() => import("./pages/ModulePage"));
+const AssessmentPage = lazyScreen(() => import("./pages/AssessmentPage"));
+const QuizPage = lazyScreen(() => import("./pages/QuizPage"));
+const ResultPage = lazyScreen(() => import("./pages/ResultPage"));
+const MaterialPage = lazyScreen(() => import("./pages/MaterialPage"));
+const NewsPage = lazyScreen(() => import("./pages/NewsPage"));
 
 // "Main navigation" and "My classes" keep the classic landmark names (D-013).
 const nav: NavItem[] = [

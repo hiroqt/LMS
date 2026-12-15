@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { lazy, Suspense, useEffect, useRef, type ReactNode } from "react";
+import { Suspense, useEffect, useRef, type ReactNode } from "react";
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from "react-router";
 import { useSchoolInfo } from "../../features/auth/hooks/useSchoolInfo";
 import type { SignIn } from "../../features/auth/types";
@@ -8,17 +8,18 @@ import { endSession, sessionState, subscribeSession, takeEndedHere, type LoginSt
 import { authSessionKey, useAccount, useAuthSession } from "../../shared/session/useAuthSession";
 import { isLanding, isRole, matchRole, roleTitle, type Role } from "./roles";
 import { useRoleNavigation } from "./useRoleNavigation";
+import { lazyScreen, loadPart } from "../../shared/lib/lazyScreen";
 
 // Each workspace loads on demand, so a visitor downloads only their own role's code (L-047).
-const AdminApp = lazy(() => import("../../features/admin/AdminApp"));
-const UnknownRolePage = lazy(() => import("./UnknownRolePage"));
-const StudentApp = lazy(() => import("../../features/student/StudentApp"));
-const InstructorApp = lazy(() => import("../../features/instructor/InstructorApp"));
-const DesignSystemPage = lazy(() => import("../../features/design-system/DesignSystemPage"));
+const AdminApp = lazyScreen(() => import("../../features/admin/AdminApp"));
+const UnknownRolePage = lazyScreen(() => import("./UnknownRolePage"));
+const StudentApp = lazyScreen(() => import("../../features/student/StudentApp"));
+const InstructorApp = lazyScreen(() => import("../../features/instructor/InstructorApp"));
+const DesignSystemPage = lazyScreen(() => import("../../features/design-system/DesignSystemPage"));
 // First server-backed page (D-030): ISMS data through the LMS API. Reached by URL only.
-const IsmsLinkPage = lazy(() => import("../../features/isms-link/IsmsLinkPage"));
+const IsmsLinkPage = lazyScreen(() => import("../../features/isms-link/IsmsLinkPage"));
 // The sign-in page (D-044). Frontend only for now: it leads to the role workspaces.
-const LoginPage = lazy(() => import("../../features/auth/LoginPage"));
+const LoginPage = lazyScreen(() => import("../../features/auth/LoginPage"));
 
 /**
  * Shown while a workspace chunk downloads. Plain markup on purpose: importing
@@ -133,8 +134,8 @@ function AuthSync() {
 }
 
 /** Sign-in with ISMS accounts, loaded with the sign-in page rather than the entry bundle (C-009). */
-const signInWithAccount: SignIn = async (credentials) => (await import("../../features/auth/api/accountSignIn")).accountSignIn(credentials);
-const signInUnavailable: SignIn = async () => (await import("../../features/auth/api/accountSignIn")).unavailableSignIn();
+const signInWithAccount: SignIn = async (credentials) => (await loadPart(() => import("../../features/auth/api/accountSignIn"))).accountSignIn(credentials);
+const signInUnavailable: SignIn = async () => (await loadPart(() => import("../../features/auth/api/accountSignIn"))).unavailableSignIn();
 
 const NOTICES = {
   idle: "You were signed out after 5 minutes without activity. Sign in to continue.",

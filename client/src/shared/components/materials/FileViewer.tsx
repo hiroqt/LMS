@@ -1,6 +1,6 @@
 import { ChevronDown, ChevronUp, Download, ExternalLink, Printer, X, ZoomIn, ZoomOut } from "lucide-react";
 import { Dialog as Primitive } from "radix-ui";
-import { lazy, Suspense, useEffect, useState, type KeyboardEvent, type ReactNode } from "react";
+import { Suspense, useEffect, useState, type KeyboardEvent, type ReactNode } from "react";
 import { fileKindLabel, formatBytes, saveBlob } from "../../api/assignments";
 import { describeApiError } from "../../api/http";
 import { fetchMaterialFile, previewPlan, TEXT_PREVIEW_BYTES, type MaterialFile } from "../../api/materials";
@@ -9,8 +9,9 @@ import { useMaterialFile } from "../../hooks/useMaterialFile";
 import { useObjectUrl } from "../../hooks/useObjectUrl";
 import { cn } from "../../lib/cn";
 import { FileTypeIcon } from "./FileTypeIcon";
+import { lazyScreen } from "../../lib/lazyScreen";
 
-const PdfPages = lazy(() => import("./PdfPages"));
+const PdfPages = lazyScreen(() => import("./PdfPages"));
 
 /** The zoom steps: 1 fits the width (PDF, text) or the screen (image). */
 const ZOOM_STEPS = [0.5, 0.75, 1, 1.25, 1.5, 2, 3] as const;
