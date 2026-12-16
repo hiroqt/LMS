@@ -314,4 +314,73 @@ public sealed class OfficialGradesTests
             (OfficialGrades.NoCharacter, null, null),
         ], Reasons(midterm));
     }
+
+    [Fact]
+    public void A_missing_score_names_its_work_so_a_page_can_link_to_it()
+    {
+        var c = WorkedExample();
+        var lab = c.Work(GradingPeriod.Finals, GradeComponent.Output);
+        var essay = c.Work(GradingPeriod.Finals, GradeComponent.Output);
+        c.Excuse(c.Work(GradingPeriod.Finals, GradeComponent.Output));
+        var reason = Assert.Single(OfficialGrades.ForPeriod(Lia, GradingPeriod.Finals, c.Inputs).Reasons);
+        Assert.Equal((OfficialGrades.MissingScores, GradeComponent.Output, 2), (reason.Code, reason.Part, reason.Count));
+        Assert.Equal([lab, essay], reason.Work);
+    }
+
+    // ------------------------------------------------- standing so far (class reports)
+
+    [Fact]
+    public void The_standing_so_far_is_the_weights_over_the_parts_that_have_something()
+    {
+        // Every part, both periods together: exams 75, quizzes (85 + 95 + 80) / 3, output 81.5, 37 of 40 days, character 100.
+        // (75 × 30 + 86.67 × 15 + 81.5 × 40 + 92.5 × 10 + 100 × 5) / 100 = 82.35.
+        Assert.Equal(82.4m, OfficialGrades.StandingSoFar(Lia, WorkedExample().Inputs));
+
+        // A quiz and attendance only: (80 × 15 + 90 × 10) / 25 = 84.
+        var early = new Class().Scored(GradingPeriod.Midterm, GradeComponent.Quiz, 80).Attendance(GradingPeriod.Midterm, 10, (Lia, 9));
+        Assert.Equal(84m, OfficialGrades.StandingSoFar(Lia, early.Inputs));
+        // One part alone is its own average, whatever its weight.
+        Assert.Equal(72.5m, OfficialGrades.StandingSoFar(Lia, new Class().Scored(GradingPeriod.Midterm, GradeComponent.Output, 70).Scored(GradingPeriod.Finals, GradeComponent.Output, 75).Inputs));
+    }
+
+    [Fact]
+    public void There_is_no_standing_until_a_quiz_an_exam_or_an_output_has_a_score()
+    {
+        var c = new Class().Attendance(GradingPeriod.Midterm, 10, (Lia, 10)).Character(GradingPeriod.Midterm, 100);
+        c.Work(GradingPeriod.Midterm, GradeComponent.Quiz);
+        Assert.Null(OfficialGrades.StandingSoFar(Lia, c.Inputs));
+        Assert.Null(OfficialGrades.StandingSoFar(Max, WorkedExample().Inputs));
+    }
+
+    [Fact]
+    public void The_standing_leaves_out_work_with_no_score_excused_work_and_work_with_no_component()
+    {
+        var c = new Class().Scored(GradingPeriod.Midterm, GradeComponent.Quiz, 80);
+        c.Work(GradingPeriod.Midterm, GradeComponent.Quiz);                            // no score yet: not a 0
+        c.Excuse(c.Work(GradingPeriod.Midterm, GradeComponent.Quiz)).Score(3, 0);      // excused, whatever was recorded
+        c.Score(c.Work(GradingPeriod.Midterm, null), 10);                              // no component: no weight to give it
+        Assert.Equal(80m, OfficialGrades.StandingSoFar(Lia, c.Inputs));
+
+        // Work with a component counts before it has a grading period, and so does attendance.
+        c.Score(c.Work(null, GradeComponent.Quiz), 60).Attendance(null, 20, (Lia, 30));
+        // Quizzes (80 + 60) / 2 = 70; days present are capped at the school days: (70 × 15 + 100 × 10) / 25 = 82.
+        Assert.Equal(82m, OfficialGrades.StandingSoFar(Lia, c.Inputs));
+        // A 0 that was given is a score.
+        Assert.Equal(0m, OfficialGrades.StandingSoFar(Lia, new Class().Scored(GradingPeriod.Finals, GradeComponent.TermExam, 0).Inputs));
+    }
+
+    [Fact]
+    public void The_standing_counts_only_the_attendance_and_character_that_were_recorded()
+    {
+        // Lia is in one of two attendance records, and has a character score for one period.
+        var c = new Class().Scored(GradingPeriod.Midterm, GradeComponent.TermExam, 60)
+            .Attendance(GradingPeriod.Midterm, 20, (Lia, 15)).Attendance(GradingPeriod.Finals, 20, (Max, 20))
+            .Character(GradingPeriod.Midterm, 90);
+        // (60 × 30 + 75 × 10 + 90 × 5) / 45 = 66.67.
+        Assert.Equal(66.7m, OfficialGrades.StandingSoFar(Lia, c.Inputs));
+        // Two character scores are averaged: (60 × 30 + 75 × 10 + 85 × 5) / 45 = 66.11.
+        Assert.Equal(66.1m, OfficialGrades.StandingSoFar(Lia, c.Character(GradingPeriod.Finals, 80).Inputs));
+        // A half rounds up: 74.25 is 74.3.
+        Assert.Equal(74.3m, OfficialGrades.StandingSoFar(Lia, new Class().Scored(GradingPeriod.Midterm, GradeComponent.Quiz, 74).Scored(GradingPeriod.Midterm, GradeComponent.Quiz, 74.5m).Inputs));
+    }
 }

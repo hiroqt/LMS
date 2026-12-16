@@ -37,7 +37,8 @@ public sealed record AttendancePart(decimal? Percent, int? DaysPresent, int Scho
 
 /// <summary>Why a period grade is blank. See the codes on <see cref="OfficialGrades"/>.</summary>
 /// <param name="Part">The <see cref="GradeComponent"/> it is about, when it is about one.</param>
-public sealed record BlankReason(string Code, string? Part = null, int? Count = null);
+/// <param name="Work">The pieces of work it is about, so a page can link to where each score is entered.</param>
+public sealed record BlankReason(string Code, string? Part = null, int? Count = null, IReadOnlyList<long>? Work = null);
 
 /// <param name="Grade">A whole number, or null with at least one of <paramref name="Reasons"/>.</param>
 public sealed record PeriodGrade(WorkPart TermExam, WorkPart Quizzes, WorkPart Output, AttendancePart Attendance, decimal? Character,
@@ -137,6 +138,37 @@ public static class OfficialGrades
     /// <summary>Attendance records the instructor still has to give a grading period.</summary>
     public static int UnplacedAttendanceCount(GradeInputs inputs) => inputs.Attendance.Count(a => a.GradingPeriod is null && a.SchoolDays > 0);
 
+    /// <summary>
+    /// Where a student stands during the term, for the class report: the same weights over the
+    /// parts that have something so far, across both periods, divided by the weights of those
+    /// parts. Work with no score yet and excused work are left out, so this is never a grade and
+    /// must always be labelled "so far". Null until a quiz, an exam or an output has a score. Work
+    /// needs a component to count; it does not need a grading period.
+    /// </summary>
+    public static decimal? StandingSoFar(string studentId, GradeInputs inputs)
+    {
+        decimal? Part(string component)
+        {
+            var percents = inputs.Work.Where(w => w.Component == component && !inputs.Excused.Contains((studentId, w.Id)))
+                .Select(w => inputs.Scores.TryGetValue((studentId, w.Id), out var percent) ? percent : (decimal?)null).OfType<decimal>().ToList();
+            return percents.Count == 0 ? null : percents.Average();
+        }
+        decimal? termExam = Part(GradeComponent.TermExam), quizzes = Part(GradeComponent.Quiz), output = Part(GradeComponent.Output);
+        if (termExam is null && quizzes is null && output is null) return null;
+
+        var recorded = inputs.Attendance.Where(a => a.SchoolDays > 0 && a.DaysPresent.ContainsKey(studentId)).ToList();
+        decimal? attendance = recorded.Count == 0 ? null
+            : 100m * recorded.Sum(a => Math.Clamp(a.DaysPresent[studentId], 0, a.SchoolDays)) / recorded.Sum(a => a.SchoolDays);
+        var scores = GradingPeriod.All.Select(period => inputs.Character.TryGetValue((studentId, period), out var score) ? score : (decimal?)null).OfType<decimal>().ToList();
+        decimal? character = scores.Count == 0 ? null : scores.Average();
+
+        var parts = new (decimal? Percent, int Weight)[]
+        {
+            (termExam, TermExamWeight), (quizzes, QuizWeight), (output, OutputWeight), (attendance, AttendanceWeight), (character, CharacterWeight),
+        }.Where(p => p.Percent is not null).ToList();
+        return Math.Round(parts.Sum(p => p.Percent!.Value * p.Weight) / parts.Sum(p => p.Weight), 1, MidpointRounding.AwayFromZero);
+    }
+
     public static StudentGrades For(string studentId, GradeInputs inputs)
     {
         var midterm = ForPeriod(studentId, GradingPeriod.Midterm, inputs);
@@ -166,16 +198,17 @@ public static class OfficialGrades
         WorkPart Part(string component)
         {
             var percents = new List<decimal>();
-            int missing = 0, excused = 0;
+            var missing = new List<long>();
+            var excused = 0;
             foreach (var work in inputs.Work.Where(w => w.GradingPeriod == period && w.Component == component))
             {
                 if (inputs.Excused.Contains((studentId, work.Id))) excused++;
                 else if (inputs.Scores.TryGetValue((studentId, work.Id), out var percent)) percents.Add(percent);
-                else missing++;
+                else missing.Add(work.Id);
             }
-            if (missing > 0) reasons.Add(new(MissingScores, component, missing));
+            if (missing.Count > 0) reasons.Add(new(MissingScores, component, missing.Count, missing));
             else if (percents.Count == 0) reasons.Add(new(NothingToCount, component));
-            return new WorkPart(missing == 0 && percents.Count > 0 ? RoundPart(percents.Average()) : null, percents.Count, missing, excused);
+            return new WorkPart(missing.Count == 0 && percents.Count > 0 ? RoundPart(percents.Average()) : null, percents.Count, missing.Count, excused);
         }
         var termExam = Part(GradeComponent.TermExam);
         var quizzes = Part(GradeComponent.Quiz);

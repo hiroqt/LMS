@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Lms.Api.Tests;
 
-/// <summary>A class's report (D-078): every number worked out by hand from a seeded class. Fictional records only.</summary>
+/// <summary>A class's report (D-078), on the official grade's weights and passing grade (D-109): every number worked out by hand from a seeded class. Fictional records only.</summary>
 public sealed class ReportTests : IDisposable
 {
     private readonly LmsApiFactory _factory = new();
@@ -40,6 +40,7 @@ public sealed class ReportTests : IDisposable
     /// - A2 (due in 5 days): Abad has a draft, Bas nothing, Cruz excused.
     /// - A4 (closed, no due date): Abad 10/10, Bas nothing, Cruz a "not handed in" 0.
     /// - A draft assignment that doesn't count. Attendance: October 20 days, November 10 days.
+    /// The assignments count as Output and E1 as the Term exam; there is no quiz and no character score.
     /// </summary>
     private async Task SeedAsync() => await _factory.WithDbAsync(async db =>
     {
@@ -55,13 +56,17 @@ public sealed class ReportTests : IDisposable
         db.Modules.Add(module);
         await db.SaveChangesAsync();
 
-        Data.Coursework Work(string title, string type, decimal points, DateTime? due, string status = CourseworkStatus.Published) =>
-            new() { ClassId = "class-a", ModuleId = module.Id, Type = type, Title = title, MaxPoints = points, DueAt = due, Status = status, AllowLate = true, LatePenaltyPercentPerDay = 10 };
-        var a1 = Work("A1", CourseworkType.Assignment, 20, Now.AddDays(-3));
-        var e1 = Work("E1", CourseworkType.Exam, 10, Now.AddDays(-1));
-        var a2 = Work("A2", CourseworkType.Assignment, 10, Now.AddDays(5));
-        var a3 = Work("A3 draft", CourseworkType.Assignment, 10, Now.AddDays(-9), CourseworkStatus.Draft);
-        var a4 = Work("A4", CourseworkType.Assignment, 10, null, CourseworkStatus.Closed);
+        Data.Coursework Work(string title, string type, decimal points, DateTime? due, string period, string status = CourseworkStatus.Published) =>
+            new()
+            {
+                ClassId = "class-a", ModuleId = module.Id, Type = type, Title = title, MaxPoints = points, DueAt = due, Status = status, AllowLate = true, LatePenaltyPercentPerDay = 10,
+                GradingPeriod = period, GradeComponent = type == CourseworkType.Exam ? GradeComponent.TermExam : GradeComponent.Output,
+            };
+        var a1 = Work("A1", CourseworkType.Assignment, 20, Now.AddDays(-3), GradingPeriod.Midterm);
+        var e1 = Work("E1", CourseworkType.Exam, 10, Now.AddDays(-1), GradingPeriod.Midterm);
+        var a2 = Work("A2", CourseworkType.Assignment, 10, Now.AddDays(5), GradingPeriod.Finals);
+        var a3 = Work("A3 draft", CourseworkType.Assignment, 10, Now.AddDays(-9), GradingPeriod.Finals, CourseworkStatus.Draft);
+        var a4 = Work("A4", CourseworkType.Assignment, 10, null, GradingPeriod.Finals, CourseworkStatus.Closed);
         db.Coursework.AddRange(a1, e1, a2, a3, a4);
         await db.SaveChangesAsync();
 
@@ -99,7 +104,7 @@ public sealed class ReportTests : IDisposable
     {
         await SeedAsync();
         var report = await Json(await Instructor.GetAsync("/api/classes/class-a/report"));
-        Assert.Equal(60, report.GetProperty("passingScore").GetInt32());
+        Assert.Equal((75, 0), (report.GetProperty("passingGrade").GetInt32(), report.GetProperty("unplacedWork").GetInt32()));
         var work = report.GetProperty("work").EnumerateArray().ToList();
         // Due date order, no due date last; drafts are left out.
         Assert.Equal(["A1", "E1", "A2", "A4"], work.Select(w => w.GetProperty("title").GetString()!).ToArray());
@@ -127,32 +132,32 @@ public sealed class ReportTests : IDisposable
         (w.GetProperty("turnedIn").GetInt32(), w.GetProperty("late").GetInt32(), w.GetProperty("missing").GetInt32(), w.GetProperty("toGrade").GetInt32(), w.GetProperty("excused").GetInt32(), w.GetProperty("notDue").GetInt32());
 
     [Fact]
-    public async Task Students_at_risk_attendance_and_the_summary_follow_the_gradebook()
+    public async Task Students_at_risk_attendance_and_the_summary_use_the_standing_so_far()
     {
         await SeedAsync();
         var report = await Json(await Instructor.GetAsync("/api/classes/class-a/report"));
         var students = report.GetProperty("students").EnumerateArray().ToDictionary(s => s.GetProperty("studentId").GetString()!);
         Assert.Equal(["S1", "S2", "S3"], students.Keys.ToArray()); // the dropped student is not on the report
 
-        // Abad: activities (90 + 100) / 2 = 95, exams 90 → 0.4 × 95 + 0.6 × 90 = 92, as in the gradebook.
-        var gradebook = await Json(await Instructor.GetAsync("/api/classes/class-a/gradebook"));
-        var abadRow = gradebook.GetProperty("students").EnumerateArray().Single(r => r.GetProperty("studentId").GetString() == "S1");
-        Assert.Equal(Number(abadRow, "overall"), Number(students["S1"], "overall"));
-        Assert.Equal((92m, 0, 100m, 0), (Number(students["S1"], "overall")!.Value, students["S1"].GetProperty("missing").GetInt32(), Number(students["S1"], "attendance")!.Value, students["S1"].GetProperty("reasons").GetArrayLength()));
-        // Bas: no exam grade yet, so no overall; 1 missing; 23 of 30 days (76.7%) is under 80%.
-        Assert.Equal(((decimal?)null, 1, 76.7m), (Number(students["S2"], "overall"), students["S2"].GetProperty("missing").GetInt32(), Number(students["S2"], "attendance")!.Value));
+        // Abad: term exam 90, output (90 + 100) / 2 = 95, 30 of 30 days. No quiz and no character score yet, so
+        // their weights are left out: (90 × 30 + 95 × 40 + 100 × 10) / 80 = 93.75.
+        Assert.Equal((93.8m, 0, 100m, 0), (Number(students["S1"], "standing")!.Value, students["S1"].GetProperty("missing").GetInt32(), Number(students["S1"], "attendance")!.Value, students["S1"].GetProperty("reasons").GetArrayLength()));
+        Assert.False(students["S1"].TryGetProperty("overall", out _));
+        // Bas: no exam grade yet, so output and attendance only: (80 × 40 + 76.67 × 10) / 50 = 79.33. 1 missing; 23 of 30 days is under 80%.
+        Assert.Equal((79.3m, 1, 76.7m), (Number(students["S2"], "standing")!.Value, students["S2"].GetProperty("missing").GetInt32(), Number(students["S2"], "attendance")!.Value));
         Assert.Equal(["low_attendance"], students["S2"].GetProperty("reasons").EnumerateArray().Select(r => r.GetString()!).ToArray());
-        // Cruz: 3 missing (A1, E1, A4), 18 of 20 days.
-        Assert.Equal((3, 90m), (students["S3"].GetProperty("missing").GetInt32(), Number(students["S3"], "attendance")!.Value));
-        Assert.Equal(["missing_work"], students["S3"].GetProperty("reasons").EnumerateArray().Select(r => r.GetString()!).ToArray());
+        // Cruz: the "not handed in" 0 is the only score (A2 is excused), 18 of 20 days: (0 × 40 + 90 × 10) / 50 = 18. 3 missing (A1, E1, A4).
+        Assert.Equal((18m, 3, 90m), (Number(students["S3"], "standing")!.Value, students["S3"].GetProperty("missing").GetInt32(), Number(students["S3"], "attendance")!.Value));
+        Assert.Equal(["below_passing", "missing_work"], students["S3"].GetProperty("reasons").EnumerateArray().Select(r => r.GetString()!).ToArray());
 
         var months = report.GetProperty("attendance").EnumerateArray().ToList();
         Assert.Equal((10, 86.7m, 3), (months[0].GetProperty("month").GetInt32(), Number(months[0], "rate")!.Value, months[0].GetProperty("recorded").GetInt32()));
         Assert.Equal((11, 95m, 2), (months[1].GetProperty("month").GetInt32(), Number(months[1], "rate")!.Value, months[1].GetProperty("recorded").GetInt32()));
 
+        // The class stands at (93.8 + 79.3 + 18) / 3 = 63.7, and 2 of 3 are at 75 or above.
         // 5 of 9 pieces of work due so far were handed in; 71 of 80 school days present.
         var summary = report.GetProperty("summary");
-        Assert.Equal((3, 92m, 100m, 55.6m, 88.8m, 2), (summary.GetProperty("students").GetInt32(), Number(summary, "average")!.Value, Number(summary, "passRate")!.Value, Number(summary, "completion")!.Value, Number(summary, "attendanceRate")!.Value, summary.GetProperty("atRisk").GetInt32()));
+        Assert.Equal((3, 63.7m, 66.7m, 55.6m, 88.8m, 2), (summary.GetProperty("students").GetInt32(), Number(summary, "average")!.Value, Number(summary, "passRate")!.Value, Number(summary, "completion")!.Value, Number(summary, "attendanceRate")!.Value, summary.GetProperty("atRisk").GetInt32()));
     }
 
     [Fact]
@@ -176,14 +181,58 @@ public sealed class ReportTests : IDisposable
     }
 
     [Fact]
-    public async Task A_student_below_the_passing_score_is_at_risk()
+    public async Task Passing_is_75_for_every_class_whatever_the_class_once_set()
     {
         await SeedAsync();
-        await _factory.WithDbAsync(db => db.GradebookSettings.AddAsync(new GradebookSetting { ClassId = "class-a", ActivityWeight = 100, ExamWeight = 0, PassingScore = 90 }).AsTask().ContinueWith(_ => db.SaveChangesAsync()).Unwrap());
+        // A quiz: Abad 7 of 10, Bas 5 of 10. The class's own weights and passing score, left from the prototype, say 50.
+        await _factory.WithDbAsync(async db =>
+        {
+            var quiz = new Data.Coursework { ClassId = "class-a", ModuleId = await db.Modules.Select(m => m.Id).SingleAsync(), Type = CourseworkType.Exam, Title = "Q1", MaxPoints = 10, Status = CourseworkStatus.Published, GradingPeriod = GradingPeriod.Midterm, GradeComponent = GradeComponent.Quiz };
+            db.Coursework.Add(quiz);
+            db.GradebookSettings.Add(new GradebookSetting { ClassId = "class-a", ActivityWeight = 100, ExamWeight = 0, PassingScore = 50 });
+            await db.SaveChangesAsync();
+            foreach (var (student, points) in new[] { ("S1", 7m), ("S2", 5m) })
+            {
+                var row = new Submission { CourseworkId = quiz.Id, StudentId = student, AttemptNumber = 1, Status = SubmissionStatus.Graded, StartedAt = Now, SubmittedAt = Now };
+                db.Submissions.Add(row);
+                await db.SaveChangesAsync();
+                db.Grades.Add(new Grade { SubmissionId = row.Id, Points = points, GradedBy = Teacher });
+            }
+            return await db.SaveChangesAsync();
+        });
+
         var report = await Json(await Instructor.GetAsync("/api/classes/class-a/report"));
-        var bas = report.GetProperty("students").EnumerateArray().Single(s => s.GetProperty("studentId").GetString() == "S2");
-        Assert.Equal(80m, Number(bas, "overall")); // activities only now
-        Assert.Equal(["below_passing", "low_attendance"], bas.GetProperty("reasons").EnumerateArray().Select(r => r.GetString()!).ToArray());
+        Assert.Equal(75, report.GetProperty("passingGrade").GetInt32());
+        // 70% and 50%: neither is at 75.
+        Assert.Equal(0m, Number(report.GetProperty("work").EnumerateArray().Single(w => w.GetProperty("title").GetString() == "Q1"), "passRate"));
+        var students = report.GetProperty("students").EnumerateArray().ToDictionary(s => s.GetProperty("studentId").GetString()!);
+        // Abad: (90 × 30 + 70 × 15 + 95 × 40 + 100 × 10) / 95 = 90.
+        Assert.Equal(90m, Number(students["S1"], "standing"));
+        // Bas: (50 × 15 + 80 × 40 + 76.67 × 10) / 65 = 72.56, under 75 (the old passing scores of 50 and 60 would let it by).
+        Assert.Equal(72.6m, Number(students["S2"], "standing"));
+        Assert.Equal(["below_passing", "low_attendance"], students["S2"].GetProperty("reasons").EnumerateArray().Select(r => r.GetString()!).ToArray());
+        Assert.Equal(33.3m, Number(report.GetProperty("summary"), "passRate"));
+    }
+
+    [Fact]
+    public async Task Work_with_no_component_is_left_out_of_the_standing_and_counted_for_the_notice()
+    {
+        await SeedAsync();
+        await _factory.WithDbAsync(async db =>
+        {
+            (await db.Coursework.SingleAsync(c => c.Title == "A1")).GradeComponent = null;   // no part to weigh it in
+            (await db.Coursework.SingleAsync(c => c.Title == "E1")).GradingPeriod = null;    // still the Term exam
+            return await db.SaveChangesAsync();
+        });
+
+        var report = await Json(await Instructor.GetAsync("/api/classes/class-a/report"));
+        Assert.Equal(2, report.GetProperty("unplacedWork").GetInt32());
+        var students = report.GetProperty("students").EnumerateArray().ToDictionary(s => s.GetProperty("studentId").GetString()!);
+        // Abad: term exam 90, output A4 alone 100: (90 × 30 + 100 × 40 + 100 × 10) / 80 = 96.25.
+        Assert.Equal(96.3m, Number(students["S1"], "standing"));
+        // Bas's only score was A1, so there is nothing to stand on yet; A1 still has its own row and scores.
+        Assert.Null(Number(students["S2"], "standing"));
+        Assert.Equal(85m, Number(report.GetProperty("work").EnumerateArray().Single(w => w.GetProperty("title").GetString() == "A1"), "average"));
     }
 
     [Fact]

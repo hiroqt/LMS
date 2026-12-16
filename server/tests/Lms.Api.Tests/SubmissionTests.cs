@@ -253,11 +253,11 @@ public sealed class SubmissionTests : IDisposable
     }
 
     [Fact]
-    public async Task The_gradebook_uses_graded_work_and_weights_that_add_up_to_100()
+    public async Task The_gradebook_averages_graded_work_and_has_no_weights_to_set()
     {
         await SeedAsync();
-        Assert.Equal(HttpStatusCode.BadRequest, (await Instructor.PutAsJsonAsync("/api/classes/class-a/gradebook", new { activityWeight = 50, examWeight = 60, passingScore = 75 })).StatusCode);
-        await Json(await Instructor.PutAsJsonAsync("/api/classes/class-a/gradebook", new { activityWeight = 50, examWeight = 50, passingScore = 75 }));
+        // The class's own weights and passing score went with the official grade (D-109).
+        Assert.Equal(HttpStatusCode.MethodNotAllowed, (await Instructor.PutAsJsonAsync("/api/classes/class-a/gradebook", new { activityWeight = 50, examWeight = 50, passingScore = 75 })).StatusCode);
 
         var assignment = await AssignmentAsync(allowResubmission: true);
         var v1 = (await Json(await StudentA.PostAsJsonAsync($"{Base}/{assignment}/submissions", new { text = "v1" }))).GetProperty("id").GetInt64();
@@ -268,7 +268,8 @@ public sealed class SubmissionTests : IDisposable
         var before = await Json(await Instructor.GetAsync("/api/classes/class-a/gradebook"));
         var lia = before.GetProperty("students").EnumerateArray().Single(s => s.GetProperty("studentId").GetString() == Lia);
         Assert.Equal(50m, lia.GetProperty("activities").GetProperty("average").GetDecimal());
-        Assert.Equal(JsonValueKind.Null, lia.GetProperty("overall").ValueKind);   // no exam graded yet
+        Assert.Equal(0, lia.GetProperty("exams").GetProperty("graded").GetInt32());
+        Assert.Equal(["students"], before.EnumerateObject().Select(p => p.Name).ToArray());
 
         var exam = await ExamAsync(withEssay: false, maxAttempts: 2);
         var a1 = await Json(await StudentA.PostAsync($"{Base}/{exam}/attempts", null));
@@ -279,7 +280,7 @@ public sealed class SubmissionTests : IDisposable
         var own = await Json(await StudentA.GetAsync("/api/classes/class-a/gradebook"));
         var row = Assert.Single(own.GetProperty("students").EnumerateArray());
         Assert.Equal(76.14m, row.GetProperty("exams").GetProperty("average").GetDecimal());   // highest attempt
-        Assert.Equal(63.07m, row.GetProperty("overall").GetDecimal());
-        Assert.False(row.GetProperty("passed").GetBoolean());
+        // No overall and no pass or fail, for students too.
+        Assert.Equal(["activities", "exams", "name", "studentId"], row.EnumerateObject().Select(p => p.Name).Order().ToArray());
     }
 }

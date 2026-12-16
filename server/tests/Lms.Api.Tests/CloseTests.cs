@@ -347,7 +347,6 @@ public sealed class CloseTests : IDisposable
     public async Task Not_handed_in_grades_count_in_the_gradebook_like_any_graded_work()
     {
         await SeedAsync();
-        await Json(await Instructor.PutAsJsonAsync("/api/classes/class-a/gradebook", new { activityWeight = 50, examWeight = 50, passingScore = 60 }));
         var work = await AssignmentAsync();
         await Json(await GradeAsync(work, await HandInAsync(Lia, work), 20));
         var exam = await ExamAsync(withEssay: false);
@@ -361,12 +360,24 @@ public sealed class CloseTests : IDisposable
 
         var book = await Json(await Instructor.GetAsync("/api/classes/class-a/gradebook"));
         var rows = book.GetProperty("students").EnumerateArray().ToDictionary(s => s.GetProperty("studentId").GetString()!);
-        Assert.Equal(100m, rows[Lia].GetProperty("overall").GetDecimal());
+        Assert.Equal((100m, 100m), (rows[Lia].GetProperty("activities").GetProperty("average").GetDecimal(), rows[Lia].GetProperty("exams").GetProperty("average").GetDecimal()));
         Assert.Equal(50m, rows[Noa].GetProperty("activities").GetProperty("average").GetDecimal());
         Assert.Equal(0m, rows[Noa].GetProperty("exams").GetProperty("average").GetDecimal());
         Assert.Equal(1, rows[Noa].GetProperty("exams").GetProperty("graded").GetInt32());
-        Assert.Equal(25m, rows[Noa].GetProperty("overall").GetDecimal());
-        Assert.False(rows[Noa].GetProperty("passed").GetBoolean());
+
+        // And toward the official grade: with a component, each is a score of its part, not a blank (D-109).
+        await _factory.WithDbAsync(async db =>
+        {
+            foreach (var item in await db.Coursework.Where(c => c.Id == work || c.Id == exam).ToListAsync())
+            {
+                item.GradingPeriod = GradingPeriod.Midterm;
+                item.GradeComponent = item.Id == exam ? GradeComponent.TermExam : GradeComponent.Output;
+            }
+            return await db.SaveChangesAsync();
+        });
+        var official = await Json(await Instructor.GetAsync("/api/classes/class-a/official-grades"));
+        var midterm = official.GetProperty("students").EnumerateArray().Single(s => s.GetProperty("studentId").GetString() == Noa).GetProperty("midterm");
+        Assert.Equal((0m, 50m, 0), (midterm.GetProperty("termExam").GetProperty("percent").GetDecimal(), midterm.GetProperty("output").GetProperty("percent").GetDecimal(), midterm.GetProperty("output").GetProperty("missing").GetInt32()));
     }
 
     [Fact]

@@ -7,10 +7,11 @@ using CourseworkRow = Lms.Api.Data.Coursework;
 namespace Lms.Api.Submissions;
 
 /// <summary>
-/// A class's grade weights and each student's standing, with the prototype's rules: averages use
-/// graded work only (latest graded assignment submission, highest graded exam attempt), and the
-/// overall appears only once every category with weight above zero has a grade. Phase 3 replaces
-/// the two fixed categories with teacher-defined grade components.
+/// Each student's averages for assignments and for assessments, from graded work only (the latest
+/// graded assignment submission, the highest graded exam attempt). A student reads only their own
+/// row. The class's own weights, overall and passing score went with D-109: the school's grade is
+/// worked out by <see cref="OfficialGrades"/> and read at /official-grades. The scores both use
+/// are <see cref="CountedScoresAsync(LmsDbContext, string, bool, CancellationToken)"/>.
 /// </summary>
 public static class GradebookEndpoints
 {
@@ -23,41 +24,14 @@ public static class GradebookEndpoints
             var user = http.CurrentUser();
             var (_, denied) = user.IsInstructor ? await access.ForGradingAsync(classId, user, ct) : await access.ForReadAsync(classId, user, ct);
             if (denied is not null) return denied;
-            var settings = await SettingsAsync(db, classId, ct);
             var students = await db.IsmsClassStudents.AsNoTracking().Where(s => s.ClassId == classId && s.IsActive)
                 .Where(s => user.IsInstructor || s.StudentId == user.Id)
                 .OrderBy(s => s.LastName).ThenBy(s => s.FirstName).ToListAsync(ct);
-            var rows = await RowsAsync(db, classId, settings, students, forStudent: !user.IsInstructor, ct);
-            return TypedResults.Ok(new GradebookDto(settings.ActivityWeight, settings.ExamWeight, settings.PassingScore, rows));
+            return TypedResults.Ok(new GradebookDto(await RowsAsync(db, classId, students, forStudent: !user.IsInstructor, ct)));
         }).WithName("GetGradebook");
-
-        group.MapPut("", async Task<IResult> (string classId, GradebookSettingsInput input, HttpContext http, ClassAccess access, LmsDbContext db, CancellationToken ct) =>
-        {
-            var user = http.CurrentUser();
-            var (_, denied) = await access.ForWriteAsync(classId, user, ct);
-            if (denied is not null) return denied;
-            var errors = new Errors();
-            if (input.ActivityWeight is not (>= 0 and <= 100)) errors.Add("activityWeight", "Use 0 to 100.");
-            if (input.ExamWeight is not (>= 0 and <= 100)) errors.Add("examWeight", "Use 0 to 100.");
-            if (input.PassingScore is not (>= 0 and <= 100)) errors.Add("passingScore", "Use 0 to 100.");
-            if (!errors.Any && input.ActivityWeight + input.ExamWeight != 100)
-                errors.Add("examWeight", $"Activity and exam weights add up to {input.ActivityWeight + input.ExamWeight}%; they must add up to 100%.");
-            if (errors.Any) return errors.Result();
-
-            var row = await db.GradebookSettings.SingleOrDefaultAsync(g => g.ClassId == classId, ct);
-            if (row is null) { row = new GradebookSetting { ClassId = classId }; db.GradebookSettings.Add(row); }
-            row.ActivityWeight = input.ActivityWeight!.Value;
-            row.ExamWeight = input.ExamWeight!.Value;
-            row.PassingScore = input.PassingScore!.Value;
-            await ContentEndpoints.SaveWithAuditAsync(db, user, null, "updated", "Gradebook", () => 0, ct, "grading");
-            return TypedResults.Ok(new GradebookDto(row.ActivityWeight, row.ExamWeight, row.PassingScore, []));
-        }).WithName("UpdateGradebookSettings");
 
         return app;
     }
-
-    internal static async Task<GradebookSetting> SettingsAsync(LmsDbContext db, string classId, CancellationToken ct) =>
-        await db.GradebookSettings.AsNoTracking().SingleOrDefaultAsync(g => g.ClassId == classId, ct) ?? new GradebookSetting { ClassId = classId };
 
     /// <summary>The score that counts for one student and one piece of work, in percent of its points.</summary>
     internal sealed record CountedScore(string StudentId, long CourseworkId, string Type, decimal Percent);
@@ -105,14 +79,8 @@ public static class GradebookEndpoints
         }).ToList();
     }
 
-    /// <summary>The weighted overall, or null until every category with weight above zero has a grade.</summary>
-    internal static decimal? Overall(GradebookSetting settings, CategoryAverage activities, CategoryAverage exams) =>
-        (settings.ActivityWeight > 0 && activities.Average is null) || (settings.ExamWeight > 0 && exams.Average is null) || settings.ActivityWeight + settings.ExamWeight == 0
-            ? null
-            : Math.Round(((activities.Average ?? 0) * settings.ActivityWeight + (exams.Average ?? 0) * settings.ExamWeight) / (settings.ActivityWeight + settings.ExamWeight), 2);
-
-    /// <param name="forStudent">See <see cref="CountedScoresAsync"/>.</param>
-    internal static async Task<List<GradebookRow>> RowsAsync(LmsDbContext db, string classId, GradebookSetting settings, List<IsmsClassStudent> students, bool forStudent, CancellationToken ct)
+    /// <param name="forStudent">See <see cref="CountedScoresAsync(LmsDbContext, string, bool, CancellationToken)"/>.</param>
+    internal static async Task<List<GradebookRow>> RowsAsync(LmsDbContext db, string classId, List<IsmsClassStudent> students, bool forStudent, CancellationToken ct)
     {
         var scores = await CountedScoresAsync(db, classId, forStudent, ct);
         return students.Select(student =>
@@ -120,8 +88,7 @@ public static class GradebookEndpoints
             var mine = scores.Where(g => g.StudentId == student.StudentId).ToList();
             var a = Average(mine.Where(g => g.Type == CourseworkType.Assignment).Select(g => g.Percent).ToList());
             var e = Average(mine.Where(g => g.Type == CourseworkType.Exam).Select(g => g.Percent).ToList());
-            var overall = Overall(settings, a, e);
-            return new GradebookRow(student.StudentId, $"{student.FirstName} {student.LastName}".Trim(), a, e, overall, overall is null ? null : overall >= settings.PassingScore);
+            return new GradebookRow(student.StudentId, $"{student.FirstName} {student.LastName}".Trim(), a, e);
         }).ToList();
     }
 
