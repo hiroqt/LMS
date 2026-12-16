@@ -137,9 +137,10 @@ Student: every ✔ row passed unchanged on the rebuilt UI before cutover (Phase 
 | E: assessment (reuse) | Builder → Use a question set; set lists both exams (D-034, D-040) | ✔ `question-sets` QS → E | ✅ |
 | QS | Question sets page: count, points, exams using each, Locked badge; edit an unlocked set | ✔ `question-sets`, `QuestionSetEditor.test.tsx` | ✅ |
 | QS (locked) | Locked set is read-only with an explanation; Make a copy gives an editable copy; original unchanged | ✔ `question-sets` | ✅ |
-| G | Gradebook loads | ✔ `instructor-flow` G | ✅ |
-| RPT | A class's **Reports** tab: summary, scores per assessment with the spread of a chosen one, completion, students at risk with reasons, attendance per month, compare with my other sections, Download CSV, Print or save as PDF (the app's frame hidden) (D-078) | ✔ `class-reports` `@all` (axe, 320px, CSV, print); Vitest `ReportsTab.test.tsx`; server `ReportTests` (every number) | ✅ |
-| SETTINGS | Edit weights and passing score (persisted) | ✔ `instructor-more` | ✅ |
+| G | Gradebook loads: the class chooser and the Midterm grades table (D-110) | ✔ `instructor-flow` G | ✅ |
+| OG | Gradebook: a class's official grades for Midterm, Finals or the Final Grade; a row with no grade says what is missing, each a link to where it is entered; the grade appears once the last score is saved, without a reload; the notice for work with no period opens Classwork › Grading (D-110) | ✔ `official-grades` OG `@all` (keyboard, axe), `@mobile` (320px); Vitest `GradebookPage.test.tsx`, `officialGrades.test.ts`; server `OfficialGradesTests`, `OfficialGradeApiTests` (every number) | ✅ |
+| RPT | A class's **Reports** tab: summary, scores per assessment with the spread of a chosen one, completion, students at risk with reasons, attendance per month, compare with my other sections, Download CSV, Print or save as PDF (the app's frame hidden) (D-078); the class's and each student's **standing so far** and passing at 75, with a notice when work has no component (D-110) | ✔ `class-reports` `@all` (axe, 320px, CSV, print); Vitest `ReportsTab.test.tsx`; server `ReportTests` (every number) | ✅ |
+| RULES (was SETTINGS) | The school's weights and passing grade as a line of text, with nothing to set; the class and the view stay in the URL. Editing a class's own weights and passing score was removed (D-110) | ✔ `instructor-more` RULES | ✅ |
 | Mobile | Drawer → class at phone width | ✔ `@mobile` | ✅ |
 
 Instructor: every ✔ row passed on the rebuilt UI and in `both-new` before cutover (Phase 3) and is now guarded in the default projects.
@@ -218,7 +219,7 @@ against the Demo-mode API (the built-in practice school).
 | Every Student and Instructor journey runs against the LMS API in Demo mode, one database per test | ✔ all specs (`playwright.config.ts`, `e2e/fixtures.ts`) |
 | Instructor publishes → student hands in → instructor grades → student sees feedback, all through the API | ✔ `instructor-flow` E → I → F → J |
 | A handed-in assignment reaches notifications, the Overview review button, and a review link | ✔ `instructor-more`, `instructor-new` |
-| Gradebook saves once the weights add up to 100 | ✔ `instructor-more` SETTINGS, `instructor-new` |
+| A score saved on another page shows in the Gradebook and in Reports without a reload (L-152) | ✔ `official-grades` OG, `class-reports` |
 | An exam's grade shows on the exam page and the result (D-015) | ✔ `student-new` |
 | Overview mapping: completed work, best exam attempt, archived content, review queue | ✔ `catalog.test.ts`, `store.test.ts` |
 | A student never receives another student's private comments; only the class reads and writes its comments (D-075) | ✔ `DiscussionTests` (server), `discussion` |

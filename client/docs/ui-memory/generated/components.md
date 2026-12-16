@@ -139,6 +139,7 @@
 | `src/features/instructor/components/QuestionSetUses.tsx` | `QuestionSetUses` |
 | `src/features/instructor/components/VideoLinkDialog.tsx` | `VideoLinkDialog` |
 | `src/features/instructor/components/YearFilter.tsx` | `YearFilter` |
+| `src/features/instructor/components/gradebook/OfficialGradesTable.tsx` | `OfficialGradesTable` |
 | `src/features/instructor/components/questionEditor/AddQuestionMenu.tsx` | `AddQuestionMenu` |
 | `src/features/instructor/components/questionEditor/ImportDialog.tsx` | `ImportDialog` |
 | `src/features/instructor/components/questionEditor/ImportSummary.tsx` | `ImportSummary` |

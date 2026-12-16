@@ -1218,3 +1218,26 @@ Plain `Math.Round(74.5m)` is 74, and 75.5 is 76: half goes to the nearest even n
 turns a pass (75) into a conditional. Use `MidpointRounding.AwayFromZero`, as `OfficialGrades.Round` does,
 and test an edge that sits just above an even number: 69.5 and 97.5 round up either way and prove
 nothing; 74.5 does.
+
+### L-152 · A page that only shows what other pages enter must not use its 30-second copy
+`2026-12-16` · saheejuu2 (D-110) · scope: instructor data hooks · confidence: high
+Queries are fresh for 30 seconds (`queryClient.ts`), and only the overview is refreshed after a save. The
+Gradebook has no fields: every score in it is entered somewhere else, so coming back within 30 seconds
+would show the old "missing" list. `useOfficialGrades` and `useClassReport` set `staleTime: 0`, and the
+Gradebook waits for `isFetchedAfterMount` before it shows a table, so a kept copy is never on screen.
+`official-grades` OG enters a score and returns through the sidebar, without a reload, to prove it.
+
+### L-153 · A section and the table frame inside it must not share one name
+`2026-12-16` · saheejuu2 (D-110) · scope: shared/tables · confidence: high
+`<section aria-labelledby="h">` holding a scroll frame with `role="region" aria-labelledby="h"` makes two
+landmarks called the same thing: axe reports it, and a role query for the region matches both. Name the
+frame by the table's caption (`aria-label={caption}`, as `ReportTable` does) and leave the section
+unnamed. The old Gradebook page had this and no test noticed.
+
+### L-154 · One link per line in a table cell makes every row as tall as its list
+`2026-12-16` · saheejuu2 (D-110) · scope: instructor Gradebook · confidence: medium
+The first Gradebook listed what a grade is missing as one link per line. At the start of a term every
+student misses five things, so each row was 250px tall and, on a 1366px laptop, the column that held the
+links was pushed off the right edge. One sentence of short links that wraps ("Missing: 1 quiz score, a
+character score") keeps a row near the height of a row with a grade, and the table fits without
+scrolling sideways. Look at the emptiest state, not only the worked example.
