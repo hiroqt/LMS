@@ -11,8 +11,8 @@ public sealed record CharacterInput(IReadOnlyList<CharacterScoreInput>? Entries)
 
 /// <summary>
 /// Character scores of a class (D-108): one score from 0 to 100 per student and grading period,
-/// given by the class's instructor. Recorded only: they are not counted in grades yet, and
-/// students do not see them.
+/// given by the class's instructor. They count toward the official grade (D-109); students do
+/// not see them.
 /// </summary>
 public static class CharacterEndpoints
 {

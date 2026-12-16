@@ -538,9 +538,9 @@ public sealed class GradebookSetting : Audited
 }
 
 /// <summary>
-/// One month of attendance for a class: how many school days it had. Recorded only; not counted
-/// in grades yet. Attendance % = days present / school days x 100. A month that covers the end of
-/// Midterm and the start of Finals has one row for each (D-108).
+/// One month of attendance for a class: how many school days it had. Attendance % = days present
+/// / school days x 100; over a grading period it is 10% of the official grade (D-109). A month
+/// that covers the end of Midterm and the start of Finals has one row for each (D-108).
 /// </summary>
 public sealed class AttendanceMonth : Audited
 {
@@ -566,7 +566,7 @@ public sealed class AttendanceEntry : Audited
     public int DaysPresent { get; set; }
 }
 
-/// <summary>A student's character score for one grading period, 0 to 100 (D-108). Recorded only; not counted in grades yet.</summary>
+/// <summary>A student's character score for one grading period, 0 to 100 (D-108). It is 5% of the official grade (D-109).</summary>
 public sealed class CharacterScore : Audited
 {
     public long Id { get; set; }

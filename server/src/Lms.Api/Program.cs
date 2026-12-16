@@ -138,6 +138,8 @@ app.MapReportEndpoints();
 app.MapAttendanceEndpoints();
 // Character scores per grading period (D-108).
 app.MapCharacterEndpoints();
+// The official grade, worked out from those inputs (D-109).
+app.MapOfficialGradeEndpoints();
 app.MapOverviewEndpoints();
 // School announcements and birthdays, read from ISMS (D-107).
 app.MapSchoolNewsEndpoints();
