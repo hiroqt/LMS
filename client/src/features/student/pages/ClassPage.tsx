@@ -231,7 +231,7 @@ function Attendance({ course, catalog }: { course: Course; catalog: StudentCatal
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
         <SectionHeading title="Attendance" />
-        <p className="m-0 text-body text-muted">Recorded monthly by {course.teacher}: days present ÷ school days. Not counted in grades yet.</p>
+        <p className="m-0 text-body text-muted">Recorded monthly by {course.teacher}: days present ÷ school days.</p>
       </div>
       {months.length ? (
         <div role="region" aria-labelledby="attendance-caption" tabIndex={0} className="overflow-x-auto rounded-card border border-line bg-surface focus-visible:outline-3 focus-visible:outline-focus">

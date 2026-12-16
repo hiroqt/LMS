@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { overviewFixture } from "../../../shared/api/overviewFixture";
-import { classContent, classWork, classroomsOf, gradeSetupMissing, gradebookAverages, reviewQueue, studentsWithoutWork } from "./selectors";
+import { classContent, classWork, classroomsOf, gradeSetupMissing, reviewQueue, studentsWithoutWork } from "./selectors";
 import { toRoleStore } from "./store";
 
 const people = { instructors: [{ id: "EMP-1", name: "Ana Reyes" }, { id: "EMP-2", name: "Ben Cruz" }], students: [] };
@@ -47,12 +47,11 @@ describe("toRoleStore", () => {
     ]);
   });
 
-  it("splits submissions by kind and carries grades and weights", () => {
+  it("splits submissions by kind and carries grades, and no weights of its own (D-110)", () => {
     const s = store();
     expect(s.activitySubmissions.map((item) => [item.id, item.grade])).toEqual([["11", 4], ["12", 9]]);
     expect(s.examSubmissions.map((item) => [item.id, item.status])).toEqual([["21", "graded"], ["22", "in_progress"]]);
-    expect(s.gradebookSettings["class-a"]).toEqual({ activityWeight: 30, examWeight: 70, passingScore: 75 });
-    expect(gradebookAverages(s, "class-a").activities).toEqual({ graded: 2, average: 65 });
+    expect(Object.keys(s)).not.toContain("gradebookSettings");
   });
 
   it("carries attendance by month with days present by student", () => {
@@ -79,10 +78,6 @@ describe("toRoleStore", () => {
     }), people);
     expect(s.activitySubmissions.map((item) => [item.id, item.excused])).toEqual([["31", true], ["32", false]]);
     expect(reviewQueue(s, classroomsOf(s, "EMP-1")).map((item) => item.id)).toEqual(["32"]);
-    // Her graded work would not count either.
-    s.activitySubmissions[0]!.grade = 5;
-    s.activitySubmissions[1]!.grade = 10;
-    expect(gradebookAverages(s, "class-a").activities).toEqual({ graded: 1, average: 100 });
   });
 
   it("does not list an excused student as having handed in nothing", () => {

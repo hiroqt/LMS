@@ -8,7 +8,6 @@ import type { Viewer } from "../../../shared/api/viewer";
 import { useInstructorSession } from "../hooks/useInstructorSession";
 import type { ReviewItem } from "./selectors";
 import { useRefreshOverview } from "./store";
-import type { GradebookSetting } from "./types";
 
 /*
  * Every Instructor change is an LMS API call (D-032). The server checks who may
@@ -233,10 +232,6 @@ export function useInstructorActions() {
         });
         return { ...result, graded, waiting };
       },
-
-      /** Saved only as a whole; the server requires the two weights to add up to 100. */
-      saveGradebook: (classroomId: string, settings: GradebookSetting) =>
-        run(() => send("PUT", `${classPath(classroomId)}/gradebook`, settings)),
 
       /** A whole month in one call. Students left out keep their saved days (D-035). */
       saveAttendance: (classroomId: string, year: number, month: number, input: AttendanceInput) =>

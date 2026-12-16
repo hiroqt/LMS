@@ -201,7 +201,6 @@ export function toRoleStore(overview: Overview, people: People): RoleStore {
       createdAt: item.publishedAt,
       status: active(item.status),
     })),
-    gradebookSettings: Object.fromEntries(overview.gradebooks.map((item) => [item.classId, { activityWeight: item.activityWeight, examWeight: item.examWeight, passingScore: item.passingScore }])),
     characterScores: (overview.characterScores ?? []).map((item) => ({ classroomId: item.classId, studentId: item.studentId, gradingPeriod: item.gradingPeriod, score: item.score })),
     attendance: overview.attendance.map(({ classId, month }) => ({
       id: month.id,

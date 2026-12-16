@@ -198,11 +198,13 @@ test.describe("Instructor · Grading round trip", () => {
 });
 
 test.describe("Instructor · Gradebook", () => {
-  test("G: gradebook shows classroom settings", async ({ page }) => {
+  // D-110: the Gradebook shows a class's official grades; it has no settings to edit.
+  test("G: gradebook shows a class's official grades", async ({ page }) => {
     await openRole(page, "instructor");
     await page.getByRole("navigation", { name: "instructor navigation" }).getByRole("button", { name: "Gradebook" }).click();
     await expect(page.getByRole("heading", { level: 1 })).toContainText(/Gradebook/i);
-    await expect(page.getByRole("main").getByRole("spinbutton").first()).toBeVisible();
+    await expect(page.getByRole("main").getByRole("combobox", { name: "Class" })).toBeVisible();
+    await expect(page.getByRole("main").getByRole("table", { name: /^Midterm grades · / })).toBeVisible();
   });
 });
 

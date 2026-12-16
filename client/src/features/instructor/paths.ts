@@ -89,6 +89,11 @@ export const ASSIGNMENT_TABS = ["details", "hand-in", "dates"] as const;
 export type AssignmentTab = (typeof ASSIGNMENT_TABS)[number];
 export const isAssignmentTab = (value: unknown): value is AssignmentTab => ASSIGNMENT_TABS.includes(value as AssignmentTab);
 
+/** What the Gradebook shows (D-110): one grading period's grades, or the Final Grade. In the URL as `?view=`. */
+export const GRADE_VIEWS = ["midterm", "finals", "final"] as const;
+export type GradeView = (typeof GRADE_VIEWS)[number];
+export const gradeViewOf = (value: string | null | undefined): GradeView => GRADE_VIEWS.find((item) => item === value) ?? "midterm";
+
 /** A month as the calendar's `?month=` value: "2026-12". */
 export const monthParam = (month: Date) => `${month.getFullYear()}-${String(month.getMonth() + 1).padStart(2, "0")}`;
 
@@ -164,5 +169,12 @@ export const instructorPaths = {
    * focus must stay where it is.
    */
   pageKey: (pathname: string) => pathname.replace(/\/(assessments|assignments)\/\d+\/edit$/, "/$1/new"),
-  gradebook: (classId?: string) => (classId ? `/instructor/gradebook?class=${encodeURIComponent(classId)}` : "/instructor/gradebook"),
+  /** The Gradebook (D-110) at a class and a view; Midterm is the view when none is named. */
+  gradebook: (classId?: string, view: GradeView = "midterm") => {
+    const params = new URLSearchParams();
+    if (classId) params.set("class", classId);
+    if (view !== "midterm") params.set("view", view);
+    const query = params.toString();
+    return `/instructor/gradebook${query ? `?${query}` : ""}`;
+  },
 };

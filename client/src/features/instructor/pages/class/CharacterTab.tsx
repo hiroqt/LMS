@@ -64,7 +64,7 @@ export function CharacterTab({ store, room, content }: ClassTabProps) {
     <form noValidate onSubmit={(event) => void save(event)} className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
         <SectionHeading title="Character" />
-        <p className="m-0 text-body text-muted">One score from 0 to 100 for each student and grading period. Students do not see these scores, and they are not counted in grades yet.</p>
+        <p className="m-0 text-body text-muted">One score from 0 to 100 for each student and grading period. Students do not see these scores. Character is 5% of the official grade.</p>
       </div>
       <Card className="grid grid-cols-1 gap-4 p-5 @xl:grid-cols-2">
         <Field label="Grading period">

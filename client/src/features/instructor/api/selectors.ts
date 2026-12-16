@@ -7,8 +7,6 @@ import type { Activity, Classroom, Exam, ExamSubmission, ActivitySubmission, Mat
  * (removed at cutover) so counts, queues, and defaults stayed identical (C-012).
  */
 
-export const DEFAULT_GRADEBOOK = { activityWeight: 40, examWeight: 60, passingScore: 60 } as const;
-
 export function activeInstructors(store: RoleStore): User[] {
   return store.users.filter((item) => item.role === "instructor" && item.status === "active");
 }
@@ -213,26 +211,6 @@ export function reviewQueue(store: RoleStore, rooms: Classroom[]): ReviewItem[] 
     });
 
   return [...activities, ...exams];
-}
-
-export interface CategoryAverage {
-  graded: number;
-  /** Percentage 0–100, or null when nothing is graded. */
-  average: number | null;
-}
-
-const averageOf = (values: number[]) => (values.length ? Math.round(values.reduce((sum, value) => sum + value, 0) / values.length) : null);
-
-/** Illustrative category averages from graded work only (classic rule). */
-export function gradebookAverages(store: RoleStore, roomId: string): { activities: CategoryAverage; exams: CategoryAverage } {
-  // Excused work is not counted, graded or not (D-062).
-  const activityGrades = store.activitySubmissions.filter((item) => item.classroomId === roomId && item.grade !== null && item.grade !== undefined && !item.excused);
-  const examGrades = store.examSubmissions.filter((item) => item.classroomId === roomId && item.status === "graded");
-  const maxOf = (activityId: string) => store.activities.find((item) => item.id === activityId)?.maxScore || 1;
-  return {
-    activities: { graded: activityGrades.length, average: averageOf(activityGrades.map((item) => ((item.grade ?? 0) / maxOf(item.activityId)) * 100)) },
-    exams: { graded: examGrades.length, average: averageOf(examGrades.map((item) => ((item.totalScore ?? 0) / (store.exams.find((exam) => exam.id === item.examId)?.totalMarks || 1)) * 100)) },
-  };
 }
 
 export interface InstructorSearchResult {

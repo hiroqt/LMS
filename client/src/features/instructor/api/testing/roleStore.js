@@ -85,5 +85,5 @@ export function createRoleStore() {
     },
   ];
   const exams = assessments.map((exam) => ({ id: exam.id, classroomId: exam.courseId, moduleId: modules[courses.findIndex((course) => course.id === exam.courseId)]?.id, title: exam.title, instructions: exam.instructions, dueAt: exam.dueAt, totalMarks: exam.points, timeLimitMinutes: Number.parseInt(exam.timeLimit, 10) || 0, attempts: 1, status: "active", questions: (questionsByAssessment[exam.id] || []).map((question) => ({ prompt: question.prompt, options: question.options, correctIndex: question.correct, points: question.points })) }));
-  return { users, subjects, classrooms, enrollments, modules, materials: materialRecords, externalLinks, announcements: [], activities: [], activitySubmissions: [], exams, examSubmissions: [], gradebookSettings: Object.fromEntries(classrooms.map((room) => [room.id, { activityWeight: 40, examWeight: 60, passingScore: 60 }])) };
+  return { users, subjects, classrooms, enrollments, modules, materials: materialRecords, externalLinks, announcements: [], activities: [], activitySubmissions: [], exams, examSubmissions: [] };
 }

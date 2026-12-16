@@ -50,7 +50,7 @@ export function GradeSetupTab({ room, content }: ClassTabProps) {
       <div className="flex flex-col gap-1">
         <SectionHeading title="Grading" />
         <p className="m-0 text-body text-muted">
-          Choose the term each piece of work belongs to and the part of the official grade it counts toward. Grades are not computed from this yet.
+          Choose the term each piece of work belongs to and the part of the official grade it counts toward. The Gradebook works the grades out from this.
         </p>
         <p className="m-0 text-body text-ink">
           {missing === 0 ? "Every piece of work has a grading period and a component." : `${missing} of ${work.length} still ${missing === 1 ? "needs" : "need"} a grading period or a component.`}
