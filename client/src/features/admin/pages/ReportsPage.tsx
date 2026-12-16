@@ -1,7 +1,7 @@
 import { Download } from "lucide-react";
 import { PageHeader } from "../../../shared/layout/PageHeader";
 import { Button } from "../../../shared/ui/Button";
-import { LoadError, Loading } from "../components/LoadState";
+import { LoadError, Loading } from "../../../shared/components/LoadState";
 import { useAdminReports } from "../hooks/useAdminQueries";
 import { useReportDownload } from "../hooks/useReportDownload";
 import { plural } from "../lib/format";

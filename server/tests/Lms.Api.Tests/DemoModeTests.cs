@@ -50,6 +50,21 @@ public sealed class DemoModeTests : IDisposable
     }
 
     [Fact]
+    public async Task School_news_is_split_by_role_and_birthdays_are_for_instructors_only()
+    {
+        static string[] Titles(JsonElement answer) => answer.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("title").GetString()!).ToArray();
+
+        // The other branch's post (Library hours at the North Campus) reaches neither.
+        Assert.Equal(["Foundation Day program", "Scholarship applications are open"], Titles(await Json(await As("s0", CurrentUser.Student).GetAsync("/api/me/school-announcements"))));
+        Assert.Equal(["Foundation Day program", "Faculty meeting on Monday"], Titles(await Json(await As("instructor-1", CurrentUser.Instructor).GetAsync("/api/me/school-announcements"))));
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await As("s0", CurrentUser.Student).GetAsync("/api/me/birthdays")).StatusCode);
+        var week = await Json(await As("instructor-1", CurrentUser.Instructor).GetAsync("/api/me/birthdays"));
+        Assert.Equal("2026-10-19", week.GetProperty("weekStart").GetString());
+        Assert.Equal(["2026-10-19", "2026-10-23", "2026-10-25"], week.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("date").GetString()!).ToArray());
+    }
+
+    [Fact]
     public async Task A_student_overview_has_every_class_and_published_quiz_but_no_answers()
     {
         var response = await As("s0", CurrentUser.Student).GetAsync("/api/me/overview");

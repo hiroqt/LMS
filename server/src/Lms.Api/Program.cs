@@ -139,6 +139,8 @@ app.MapAttendanceEndpoints();
 // Character scores per grading period (D-108).
 app.MapCharacterEndpoints();
 app.MapOverviewEndpoints();
+// School announcements and birthdays, read from ISMS (D-107).
+app.MapSchoolNewsEndpoints();
 // Class meetings and the media server's webhooks (D-072).
 app.MapCommentEndpoints();
 app.MapMeetingEndpoints();

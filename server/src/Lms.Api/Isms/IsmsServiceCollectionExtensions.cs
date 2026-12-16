@@ -18,7 +18,7 @@ public static class IsmsServiceCollectionExtensions
         services.TryAddSingleton(TimeProvider.System);
         // Bounded: every cached ISMS read counts as 1, so request parameters cannot grow memory.
         services.AddMemoryCache(o => o.SizeLimit = 512);
-        services.AddSingleton<IsmsFetchLocks>();
+        services.AddIsmsCaches();
         services.AddScoped<IIsmsCatalog, MemoryIsmsCatalog>();
         // The admin workspace's school-wide reads (head counts, term lists, directories).
         services.AddScoped<IIsmsDirectory, IsmsDirectory>();
@@ -43,6 +43,10 @@ public static class IsmsServiceCollectionExtensions
             services.AddHttpClient<IIsmsDirectoryClient, GatewayDirectoryClient>(ConfigureHttp)
                 .AddHttpMessageHandler<IsmsRetryHandler>()
                 .AddHttpMessageHandler<IsmsThrottleHandler>();
+            // School announcements and birthdays: only the gateway has them.
+            services.AddHttpClient<IIsmsSchoolNewsClient, GatewaySchoolNewsClient>(ConfigureHttp)
+                .AddHttpMessageHandler<IsmsRetryHandler>()
+                .AddHttpMessageHandler<IsmsThrottleHandler>();
             // Sign-in (Phase B): only the gateway has it. Sent once, never retried; it paces itself
             // with the same throttle (see GatewayAuthClient).
             services.AddHttpClient<IIsmsAuthClient, GatewayAuthClient>((sp, http) =>
@@ -59,6 +63,15 @@ public static class IsmsServiceCollectionExtensions
         }
 
         return services;
+    }
+
+    /// <summary>The caching shared by every ISMS read, and the school news on top of it. Demo mode uses these too.</summary>
+    internal static void AddIsmsCaches(this IServiceCollection services)
+    {
+        services.AddSingleton<IsmsFetchLocks>();
+        services.AddSingleton<IsmsSnapshotCache>();
+        services.AddSingleton<SchoolNewsCache>();
+        services.AddScoped<ISchoolNews, SchoolNews>();
     }
 
     private static void ConfigureHttp(IServiceProvider sp, HttpClient http)

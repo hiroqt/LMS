@@ -72,6 +72,8 @@ export interface Material {
   fileSize?: string;
   /** The uploaded file, with its preview state. */
   file?: MaterialFile | null;
+  /** One YouTube video (D-101). */
+  videoUrl?: string;
   uploadedAt?: string;
   status?: string;
   createdAt?: string;

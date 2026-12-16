@@ -11,6 +11,7 @@ flowchart TD
     B --> C{Choose a workspace action}
     C -->|News and announcements| N[Switch dashboard to News & announcements]
     N --> N1[Read teacher announcements]
+    N --> N2[Read school announcements from ISMS]
 
     C -->|Calendar icon| CAL[Calendar: class deadlines]
     C -->|Tasks| T[Tasks list]
@@ -68,7 +69,7 @@ flowchart TD
     Q1 -->|Timer expires| Q2[Advance to next question]
     Q1 -->|Submit assessment| CONF{Confirm submission}
     Q -->|Review and submit| CONF
-    Q -->|Exit assessment| AD
+    Q -->|Exit assessment, confirmed| AD
     Q -->|Previous, next, or question list| Q
     CONF -->|Keep working| Q
     CONF -->|Confirm submit| R[Result and answer review]
@@ -76,7 +77,7 @@ flowchart TD
     R -->|Back to classwork| CW
     R -->|Practice again| Q
 
-    MD[Material detail] -->|Preview the file, download it, read the description| MD1[Previous or next material in module order]
+    MD[Material detail] -->|Play its YouTube video, preview the file, download it, read the description| MD1[Back; no previous or next material, D-102]
     MD1 -->|Back to class| MAT
 
     P -->|Reset immediately| B
@@ -85,7 +86,7 @@ flowchart TD
 ## How to read this flow
 
 - **Today** is the starting point and the workspace breadcrumb returns to it. The dashboard can switch between Overview and News & announcements; its due, completed, activity, class, assessment, and material shortcuts open the corresponding workspace path.
-- The **calendar** is opened from the top bar or the dashboard. It lists the due dates of the student's classwork only, and each leads to its assessment details. ISMS sends no school calendar, so there are no school dates or school news (D-104).
+- The **calendar** is opened from the top bar or the dashboard. It lists the due dates of the student's classwork only, and each leads to its assessment details. ISMS sends no school calendar, so there are no school dates (D-104).
 - **Tasks** groups assessments by due status. Selecting an assessment opens the same details view as calendar, notifications, search, and classwork.
 - A **class** opens on Stream. Its tabs provide Stream, Classwork, Modules, Materials, People, Attendance, and Meetings. Modules (D-033) shows each module with its submodules nested under it and the materials and assessments placed in each. Attendance lists the student's own months, newest first: days present, school days, and attendance % (days present ÷ school days × 100), or "Not recorded" when the instructor has not entered their days. A month shows its grading period once the instructor has chosen one, and a month that covers both Midterm and Finals has a row for each (D-108). It is not counted in grades yet (D-035). Assessment and material detail back buttons return to their matching class tab, or to the module page when opened from one (D-077).
 - **Class meetings** (D-072): while the instructor has a meeting on, a **Live now** banner above the class tabs has **Join meeting** (it replaces the Discord link). The meeting page opens in the same tab on a pre-join screen: the camera preview, Microphone (off to start, and not available when the instructor hasn't let students speak) and Camera, then **Join now**. A meeting that hasn't started shows **Waiting for the instructor** and joins by itself when it starts. In the meeting: **Raise hand** (shown first in People, to everyone), **Reactions** (six, on your tile for a few seconds), **Chat** (with an unread count; everyone sees when the instructor saves it; links open), **People**, **Share screen** on a computer when the instructor allows it, and **More** for **Data saver** (stops other people's video, keeps sound and shared screens) and Grid or Speaker layout; anyone can be pinned. A shared screen fills the meeting with everyone in a strip. On a phone, Chat and People open as a sheet. When the instructor asks you to unmute, a prompt offers **Turn on mic** or **Not now**; changes to what students may do, the lock, and chat saving are said above the meeting. The Today dashboard lists live and coming meetings when there are any; a live one joins from its row. A past meeting in the Meetings tab opens its page with the saved chat, when the instructor saved it. On a computer, **Blur background** is on the pre-join screen and in More; it is remembered. **Leave** ends with **Join again** and **Back to class**. The **Meetings** tab lists upcoming and past meetings, read-only.
@@ -107,6 +108,7 @@ The journeys above are unchanged and are verified by `e2e/student-flow.spec.ts` 
 - **Exams show the instructor's grade and feedback** on the assessment page once graded, plus "View your result" (D-015).
 - **Quiz:** number keys 1–4 pick answers, the timer and progress stay visible while scrolling, and timer milestones are announced politely. Per-question timers keep the same rules but are timestamp-based, so a sleeping phone cannot slow them.
 - **Navigation (D-023):** Dashboard (formerly Today), My Classes, Tasks & Assessments, Calendar, and News & Announcements, which is now its own page instead of a toggle on the dashboard. On phones these are in the bottom bar (Dashboard, Classes, Tasks, Calendar, News), with a search sheet.
+- **School announcements (D-107):** News & Announcements shows the school's announcements from ISMS above the teachers' ones: those for everyone and for students, for every branch or the student's own. Five show first, then **Show all**. When ISMS can't be reached the section says so, with **Try again**; teacher announcements still show. Employee birthdays are never shown to students.
 - **Dashboard (D-066, D-071):** greeting with the date and term week, the Next due tile with the latest announcements beside it, then Tasks & Assessments (status buttons that count the work due this week, missing, and done, over the next deadlines with due-date pills) beside an Academic Calendar timeline, and My Classes as one row of cards that scrolls sideways when they outnumber the width.
 - **Offline:** after one visit the app opens without a connection, and answers keep saving on the device.
 - **Closed activities** (D-036): once the instructor closes an assignment or assessment it shows **Closed** and offers no hand-in or start; a grade the instructor gave without anything handed in reads **Not handed in** with the score (`e2e/close-activities.spec.ts`).

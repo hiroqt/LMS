@@ -245,9 +245,10 @@ public static class DemoServices
         // The normal cached catalog, in front of the fake ISMS instead of the HTTP client.
         services.AddOptions<IsmsOptions>();
         services.AddMemoryCache(o => o.SizeLimit = 512);
-        services.AddSingleton<IsmsFetchLocks>();
+        services.AddIsmsCaches();
         services.AddScoped<IIsmsCatalog, MemoryIsmsCatalog>();
         services.AddSingleton<IIsmsClient, DemoIsmsClient>();
+        services.AddSingleton<IIsmsSchoolNewsClient, DemoSchoolNewsClient>();
         // No gateway in Demo mode: the admin workspace reads the sandbox's own classes and class lists.
         services.AddScoped<IIsmsDirectory, IsmsDirectory>();
 

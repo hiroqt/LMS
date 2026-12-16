@@ -51,6 +51,7 @@
 | `src/shared/components/HelpSupport.tsx` | `HelpSupport` |
 | `src/shared/components/IdleSignOut.tsx` | `IdleSignOut` |
 | `src/shared/components/ListRow.tsx` | `ListRow`, `RowList`, `IconTile`, `InitialsAvatar` |
+| `src/shared/components/LoadState.tsx` | `Loading`, `LoadError` |
 | `src/shared/components/LogoutButton.tsx` | `LogoutButton` |
 | `src/shared/components/MonthGrid.tsx` | `MonthGrid` |
 | `src/shared/components/NotificationsPopover.tsx` | `NotificationsPopover` |
@@ -72,6 +73,7 @@
 | `src/shared/components/materials/MaterialLayout.tsx` | `MaterialLayout` |
 | `src/shared/components/materials/MaterialPreview.tsx` | `MaterialPreview`, `PreviewNotice` |
 | `src/shared/components/materials/PdfPages.tsx` | `PdfPages` |
+| `src/shared/components/materials/VideoEmbed.tsx` | `VideoEmbed` |
 | `src/shared/components/quiz/AnswerLabel.tsx` | `AnswerLabel` |
 | `src/shared/components/quiz/ChoiceAnswer.tsx` | `ChoiceAnswer` |
 | `src/shared/components/quiz/EnumerationAnswer.tsx` | `EnumerationAnswer` |
@@ -82,6 +84,8 @@
 | `src/shared/components/quiz/QuestionAnswer.tsx` | `QuestionAnswer` |
 | `src/shared/components/quiz/QuestionPrompt.tsx` | `QuestionPrompt` |
 | `src/shared/components/quiz/QuestionResult.tsx` | `QuestionResult` |
+| `src/shared/components/schoolNews/SchoolAnnouncements.tsx` | `SchoolAnnouncements` |
+| `src/shared/components/schoolNews/StaleNote.tsx` | `StaleNote` |
 
 ## Features
 
@@ -92,7 +96,6 @@
 | `src/features/admin/AdminApp.tsx` | `AdminApp` |
 | `src/features/admin/components/CountBars.tsx` | `CountBars` |
 | `src/features/admin/components/DataTable.tsx` | `DataTable`, `EmptyRow` |
-| `src/features/admin/components/LoadState.tsx` | `Loading`, `LoadError` |
 | `src/features/admin/components/Pagination.tsx` | `Pagination` |
 | `src/features/admin/components/SourceNote.tsx` | `SourceNote` |
 | `src/features/admin/components/StatusBadge.tsx` | `StatusBadge` |
@@ -120,6 +123,7 @@
 | `src/features/instructor/InstructorApp.tsx` | `InstructorApp` |
 | `src/features/instructor/components/AnswerBesideKey.tsx` | `QuestionPrompt`, `AnswerBesideKey` |
 | `src/features/instructor/components/AnswerKeyDialog.tsx` | `AnswerKeyDialog` |
+| `src/features/instructor/components/BirthdaysPanel.tsx` | `BirthdaysPanel` |
 | `src/features/instructor/components/CommentsDialog.tsx` | `CommentsButton` |
 | `src/features/instructor/components/CourseworkCommentsTab.tsx` | `CourseworkCommentsTab` |
 | `src/features/instructor/components/CourseworkManualGradingTab.tsx` | `CourseworkManualGradingTab` |
@@ -133,6 +137,7 @@
 | `src/features/instructor/components/QuestionSetEditor.tsx` | `QuestionSetEditor`, `QuestionSetView` |
 | `src/features/instructor/components/QuestionSetPicker.tsx` | `QuestionSetPicker` |
 | `src/features/instructor/components/QuestionSetUses.tsx` | `QuestionSetUses` |
+| `src/features/instructor/components/VideoLinkDialog.tsx` | `VideoLinkDialog` |
 | `src/features/instructor/components/YearFilter.tsx` | `YearFilter` |
 | `src/features/instructor/components/questionEditor/AddQuestionMenu.tsx` | `AddQuestionMenu` |
 | `src/features/instructor/components/questionEditor/ImportDialog.tsx` | `ImportDialog` |
@@ -142,6 +147,7 @@
 | `src/features/instructor/components/questionEditor/SaveImportDialog.tsx` | `SaveImportDialog` |
 | `src/features/instructor/components/reports/Bars.tsx` | `PercentBars`, `SpreadColumns` |
 | `src/features/instructor/components/reports/ReportTable.tsx` | `ReportTable` |
+| `src/features/instructor/pages/AnnouncementsPage.tsx` | `AnnouncementsPage` |
 | `src/features/instructor/pages/AssessmentBuilderPage.tsx` | `AssessmentBuilderPage` |
 | `src/features/instructor/pages/AssessmentPreviewPage.tsx` | `AssessmentPreviewPage` |
 | `src/features/instructor/pages/AssignmentBuilderPage.tsx` | `AssignmentBuilderPage` |
@@ -224,6 +230,7 @@
 | `src/features/student/components/AssessmentRow.tsx` | `AssessmentRow` |
 | `src/features/student/components/ClassCard.tsx` | `ClassCard` |
 | `src/features/student/components/ClassList.tsx` | `ClassList` |
+| `src/features/student/components/LeaveGuardProvider.tsx` | `LeaveGuardProvider` |
 | `src/features/student/components/ListSearch.tsx` | `ListSearch` |
 | `src/features/student/components/MaterialFolders.tsx` | `FolderNameDialog`, `FolderView` |
 | `src/features/student/components/MaterialList.tsx` | `MaterialRows`, `ClassMaterials` |
