@@ -481,33 +481,38 @@ test.describe("Class meetings @all", () => {
     await done();
   });
 
-  test("MT: the attendance table and CSV show who came, for how long, and who didn't", async ({ page, sandbox }) => {
-    // A meeting's attendance comes from LiveKit's signed webhooks (server MeetingTests); here the report is given to the page.
-    const id = await apiMeeting(page, sandbox, { title: "Lecture 7", startNow: true });
-    await page.request.post(`${API}/api/classes/biology/meetings/${id}/end`, { headers: headers(sandbox, "instructor-1", "instructor") });
-    const at = (h: number, m: number) => new Date(Date.UTC(2026, 9, 23, h - 8, m)).toISOString();
-    await page.route(`**/api/classes/biology/meetings/${id}/attendance`, (route) => route.fulfill({ json: {
-      meetingId: id, studentsJoined: 1, studentsOnClassList: 2,
-      people: [
-        { personId: "instructor-1", name: "Angela Reyes", role: "instructor", onClassList: true, joined: true, firstJoinedAt: at(9, 0), lastLeftAt: at(10, 35), stays: 1, minutesIn: 95 },
-        { personId: "s0", name: "Alex Rivera", role: "student", onClassList: true, joined: true, firstJoinedAt: at(9, 2), lastLeftAt: at(10, 30), stays: 2, minutesIn: 80 },
-        { personId: "s1", name: "=Jamie Lee", role: "student", onClassList: true, joined: false, firstJoinedAt: null, lastLeftAt: null, stays: 0, minutesIn: 0 },
-      ],
-    } }));
-    await openRole(page, "instructor");
-    await page.goto(`/instructor/classes/biology/meetings/${id}`);
-    const panel = page.getByRole("region", { name: "Attendance", exact: true });
-    await expect(panel).toContainText("1 of 2 students joined. Not counted in monthly attendance.");
-    const alex = panel.getByRole("row").filter({ has: page.getByRole("rowheader", { name: "Alex Rivera" }) });
-    await expect(alex.getByRole("cell")).toHaveText(["Yes", "9:02 AM", "10:30 AM", "2", "80"]);
-    const jamie = panel.getByRole("row").filter({ has: page.getByRole("rowheader", { name: "=Jamie Lee" }) });
-    await expect(jamie.getByRole("cell")).toHaveText(["No", "—", "—", "0", "0"]);
-    const download = page.waitForEvent("download");
-    await page.getByRole("button", { name: "Download CSV" }).click();
-    const csv = (await (await import("node:fs/promises")).readFile(await (await download).path(), "utf8")).replace("\uFEFF", "").split("\r\n");
-    expect(csv[2]).toBe("Alex Rivera,Student,Yes,Yes,2026-10-23 09:02,2026-10-23 10:30,2,80");
-    // A name that looks like a formula can't run in a spreadsheet.
-    expect(csv[3]).toBe("'=Jamie Lee,Student,Yes,No,,,0,0");
+  test.describe("with the attendance report given to the page", () => {
+    // In WebKit the production build's service worker lets requests past page.route (L-124).
+    test.use({ serviceWorkers: "block" });
+
+    test("MT: the attendance table and CSV show who came, for how long, and who didn't", async ({ page, sandbox }) => {
+      // A meeting's attendance comes from LiveKit's signed webhooks (server MeetingTests); here the report is given to the page.
+      const id = await apiMeeting(page, sandbox, { title: "Lecture 7", startNow: true });
+      await page.request.post(`${API}/api/classes/biology/meetings/${id}/end`, { headers: headers(sandbox, "instructor-1", "instructor") });
+      const at = (h: number, m: number) => new Date(Date.UTC(2026, 9, 23, h - 8, m)).toISOString();
+      await page.route(`**/api/classes/biology/meetings/${id}/attendance`, (route) => route.fulfill({ json: {
+        meetingId: id, studentsJoined: 1, studentsOnClassList: 2,
+        people: [
+          { personId: "instructor-1", name: "Angela Reyes", role: "instructor", onClassList: true, joined: true, firstJoinedAt: at(9, 0), lastLeftAt: at(10, 35), stays: 1, minutesIn: 95 },
+          { personId: "s0", name: "Alex Rivera", role: "student", onClassList: true, joined: true, firstJoinedAt: at(9, 2), lastLeftAt: at(10, 30), stays: 2, minutesIn: 80 },
+          { personId: "s1", name: "=Jamie Lee", role: "student", onClassList: true, joined: false, firstJoinedAt: null, lastLeftAt: null, stays: 0, minutesIn: 0 },
+        ],
+      } }));
+      await openRole(page, "instructor");
+      await page.goto(`/instructor/classes/biology/meetings/${id}`);
+      const panel = page.getByRole("region", { name: "Attendance", exact: true });
+      await expect(panel).toContainText("1 of 2 students joined. Not counted in monthly attendance.");
+      const alex = panel.getByRole("row").filter({ has: page.getByRole("rowheader", { name: "Alex Rivera" }) });
+      await expect(alex.getByRole("cell")).toHaveText(["Yes", "9:02 AM", "10:30 AM", "2", "80"]);
+      const jamie = panel.getByRole("row").filter({ has: page.getByRole("rowheader", { name: "=Jamie Lee" }) });
+      await expect(jamie.getByRole("cell")).toHaveText(["No", "—", "—", "0", "0"]);
+      const download = page.waitForEvent("download");
+      await page.getByRole("button", { name: "Download CSV" }).click();
+      const csv = (await (await import("node:fs/promises")).readFile(await (await download).path(), "utf8")).replace("\uFEFF", "").split("\r\n");
+      expect(csv[2]).toBe("Alex Rivera,Student,Yes,Yes,2026-10-23 09:02,2026-10-23 10:30,2,80");
+      // A name that looks like a formula can't run in a spreadsheet.
+      expect(csv[3]).toBe("'=Jamie Lee,Student,Yes,No,,,0,0");
+    });
   });
 
   test("CL-MT: background blur runs from the LMS itself and follows the person into the meeting", async ({ page, sandbox, browserName, isMobile }) => {
