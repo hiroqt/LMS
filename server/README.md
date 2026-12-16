@@ -330,7 +330,7 @@ start an attempt for that coursework (409).
 
 **Official grade inputs (D-108).** The school's grade is Term exam 30%, Quizzes 15%, Output 40%,
 Attendance 10% and Character 5%, for Midterm and for Finals; the Final Grade is the average of the
-two. The LMS stores what it needs and does not compute it yet: `gradingPeriod` (`midterm`,
+two. The LMS stores what it needs: `gradingPeriod` (`midterm`,
 `finals`) and `gradeComponent` (`term_exam`, `quiz`, `output`) on coursework, a period on each
 attendance record, character scores, and the school ID number (`studentNo`) the class list sync
 brings. New work without a `gradeComponent` gets a suggested one: assignments are `output`, exams
@@ -343,6 +343,44 @@ the `class_id` foreign key (error 1553).
 |---|---|---|
 | GET | `/api/classes/{classId}/character` | Instructor only: every score (`studentId`, `gradingPeriod`, `score`) |
 | PUT | `/api/classes/{classId}/character/{midterm or finals}` | `{ entries: [{ studentId, score }] }`: 0 to 100, at most 2 decimals; null removes a score, students left out keep theirs |
+
+**Official grades (D-109).** `GET /api/classes/{classId}/official-grades` works the grade out from
+those inputs, for the class's own instructor only (a student gets 403, another instructor 404; it
+still answers after ISMS stops offering the class). Nothing is stored, and no page shows it yet: the
+Gradebook and Reports move to it in the next release. Every rule and number is in
+`Submissions/OfficialGrades.cs`, which has no database access; `OfficialGradeEndpoints.InputsAsync`
+reads what it needs. The plan and the questions still open with the school are in
+`client/docs/OFFICIAL_GRADES_PLAN.md`.
+
+- **A piece of work** counts once it is published or closed. Its score is the gradebook's
+  (`CountedScoresAsync`: after late penalties, the latest graded assignment, the highest graded
+  attempt), in percent of its points. Each piece in a part counts the same.
+- **A part** (Term exam, Quizzes, Output) is the average of its work, kept to 2 decimals.
+  **Attendance** is days present ÷ school days × 100 over the period's records. **Character** is the
+  score entered.
+- **A period grade** is the parts times 30, 15, 40, 10 and 5, rounded to a whole number with .5 going
+  up (`MidpointRounding.AwayFromZero`). The **Final Grade** is the average of the two rounded period
+  grades, rounded the same way. 75 and up is PASSED, 70 to 74 CONDITIONAL, below 70 FAILED; the
+  equivalents (1.00 to 5.00) are ISMS's.
+- **A grade is null until it is complete**, and `reasons` says why. Nothing missing becomes 0, and
+  nothing missing is left out. Excused work is left out.
+
+| `reasons[].code` | Meaning |
+|---|---|
+| `unplaced_work` | `count` pieces have no grading period, or belong to this period and have no component |
+| `unplaced_attendance` | `count` attendance records have no grading period |
+| `nothing_to_count` | `part` (`term_exam`, `quiz`, `output`) has no work, or the student is excused from all of it |
+| `missing_scores` | `count` pieces in `part` have no score for the student |
+| `no_attendance` | The period has no attendance record |
+| `attendance_missing` | The student is not in `count` of the period's records |
+| `no_character` | No character score for the period |
+
+The answer is `{ classId, rules, unplacedWork, unplacedAttendance, students }`. `rules` has the
+`weights`, `passingGrade`, `conditionalGrade` and the `equivalents` table, so the client never
+writes them. Each student has `studentId`, `studentNo`, `name`, `midterm`, `finals` and
+`finalGrade`. A period has `termExam`, `quizzes` and `output` (`percent`, `counted`, `missing`,
+`excused`), `attendance` (`percent`, `daysPresent`, `schoolDays`), `character`, `grade`,
+`equivalent`, `remarks` and `reasons`; `finalGrade` has `grade`, `equivalent` and `remarks`.
 
 **Monthly attendance.** Monthly totals, not a daily roll call: attendance % = days present ÷
 school days × 100. Recorded only; it does not count in the gradebook yet.

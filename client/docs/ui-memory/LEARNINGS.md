@@ -1211,3 +1211,10 @@ like Classwork › Grading.
 `2026-12-15` · saheejuu2 (D-108) · scope: testing · confidence: high
 `npx playwright test official-grades` in a worktree named `official-grades` ran the whole suite, because
 the filter is a pattern on the absolute path. Anchor it: `"e2e.official-grades\.spec"`.
+
+### L-151 · `Math.Round` in C# rounds .5 to the even number, so 74.5 becomes 74
+`2026-12-16` · saheejuu2 (D-109) · scope: api · confidence: high
+Plain `Math.Round(74.5m)` is 74, and 75.5 is 76: half goes to the nearest even number. For a grade that
+turns a pass (75) into a conditional. Use `MidpointRounding.AwayFromZero`, as `OfficialGrades.Round` does,
+and test an edge that sits just above an even number: 69.5 and 97.5 round up either way and prove
+nothing; 74.5 does.

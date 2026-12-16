@@ -1850,3 +1850,22 @@ component and no character score. This phase stores them. Scores will be plain p
 - Existing journeys keep their steps: the forms gained two optional choices and the two view switches a
   third option. The TABS spec lists the views by name, so it now names Grading and Character.
 - `SegmentedControl` options have less side padding on phones, so three of them fit at 320px.
+
+### D-109 · The official grade is worked out on the server, by the school's rules, in one file
+`2026-12-16` · saheejuu2 (user request) · scope: api (instructor pages follow in the next PR) · confidence: medium
+Builds on D-108. Plan: `docs/OFFICIAL_GRADES_PLAN.md`. This part adds the calculation and
+`GET /api/classes/{classId}/official-grades` only; no page shows it yet, and the Gradebook's Activity
+weight, Exam weight and Passing score still stand until the next PR removes them.
+- **One file holds every rule and number:** `server/src/Lms.Api/Submissions/OfficialGrades.cs`. Term exam
+  30, Quizzes 15, Output 40, Attendance 10, Character 5; 75 passes, 70 to 74 is conditional; the
+  equivalents are ISMS's. They are constants, not a setting, so no instructor can change them.
+- **The client never works out a grade.** The API sends the result and the rules it used.
+- **Whole numbers, .5 up.** Each period grade is rounded, and the Final Grade is the average of the two
+  rounded grades, rounded again, so it can be checked by hand from the sheets in ISMS.
+- **Each piece of work in a part counts the same**, whatever its points. Scores are the gradebook's
+  (`CountedScoresAsync`).
+- **No grade until it is complete.** The API answers null with the reasons. Nothing missing becomes 0, and
+  nothing missing is left out. Work or attendance with no grading period holds back both periods.
+- **For the class's own instructor only.** Students see nothing new (D-108).
+- **Not confirmed by the school yet.** Questions 1 to 6 of the plan have suggested answers only. The pages
+  that show these grades must not be released until the school answers.
