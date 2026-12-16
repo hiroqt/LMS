@@ -20,7 +20,7 @@ type Errors = { schoolDays?: string; days: Record<string, string> };
 
 /**
  * Monthly attendance (D-035): school days for the month and each student's
- * days present, saved together. Recorded only; not part of the gradebook. Each record counts
+ * days present, saved together. It is 10% of the official grade (D-109). Each record counts
  * toward Midterm or Finals; a month that covers both has one record for each (D-108).
  */
 export function AttendanceTab({ store, room, content }: ClassTabProps) {
@@ -136,7 +136,7 @@ export function AttendanceTab({ store, room, content }: ClassTabProps) {
     <form noValidate onSubmit={(event) => void save(event)} className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
         <SectionHeading title="Attendance" />
-        <p className="m-0 text-body text-muted">Monthly totals: attendance is days present ÷ school days. It is not counted in grades yet.</p>
+        <p className="m-0 text-body text-muted">Monthly totals: attendance is days present ÷ school days. It is 10% of the official grade of its grading period.</p>
       </div>
       <Card className="grid grid-cols-1 gap-4 p-5 @xl:grid-cols-2">
         <Field label="Month">

@@ -2,8 +2,8 @@ import { formatMonth } from "./format";
 
 /*
  * Monthly attendance (D-035): totals per month, not a daily roll call.
- * Attendance % = days present ÷ school days × 100. Recorded only; it is not
- * part of the gradebook yet. The server applies the same limits.
+ * Attendance % = days present ÷ school days × 100. It is 10% of the
+ * official grade, which the server works out (D-109). The server applies the same limits.
  */
 
 export interface MonthRef {

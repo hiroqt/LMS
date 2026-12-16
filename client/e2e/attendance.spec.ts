@@ -1,7 +1,7 @@
 import { expect, openClassTab, openRole, test, type Page } from "./fixtures";
 
 // Monthly attendance (D-035): INSTRUCTOR_USER_FLOW AT and STUDENT_USER_FLOW CL-AT.
-// Recorded only; attendance is not part of the gradebook yet.
+// Recording attendance. What it counts for in the official grade is in official-grades.spec.ts (D-110).
 
 const row = (page: Page, name: string) => page.getByRole("row").filter({ has: page.getByRole("rowheader", { name }) });
 

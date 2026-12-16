@@ -130,9 +130,7 @@ public sealed record GradeInput(decimal? Points, string? Feedback, IReadOnlyDict
 
 public sealed record CategoryAverage(int Graded, decimal? Average);
 
-/// <param name="Overall">Null until every category with weight above zero has a grade (graded work only).</param>
-public sealed record GradebookRow(string StudentId, string Name, CategoryAverage Activities, CategoryAverage Exams, decimal? Overall, bool? Passed);
+/// <summary>A student's averages, from graded work only. No overall and no pass or fail: see OfficialGrades (D-109).</summary>
+public sealed record GradebookRow(string StudentId, string Name, CategoryAverage Activities, CategoryAverage Exams);
 
-public sealed record GradebookDto(int ActivityWeight, int ExamWeight, int PassingScore, IReadOnlyList<GradebookRow> Students);
-
-public sealed record GradebookSettingsInput(int? ActivityWeight, int? ExamWeight, int? PassingScore);
+public sealed record GradebookDto(IReadOnlyList<GradebookRow> Students);

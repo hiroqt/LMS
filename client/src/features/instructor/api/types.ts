@@ -211,12 +211,6 @@ export interface Announcement {
   status?: string;
 }
 
-export interface GradebookSetting {
-  activityWeight: number;
-  examWeight: number;
-  passingScore: number;
-}
-
 export interface CharacterScore {
   classroomId: string;
   studentId: string;
@@ -257,7 +251,6 @@ export interface RoleStore {
   activitySubmissions: ActivitySubmission[];
   examSubmissions: ExamSubmission[];
   announcements?: Announcement[];
-  gradebookSettings: Record<string, GradebookSetting>;
   attendance: AttendanceRecord[];
   characterScores: CharacterScore[];
   /** Each student's own dates or excuse for an assignment (contract §11). */

@@ -149,12 +149,4 @@ test.describe("Rebuilt Instructor behavior", () => {
     await page.goto(CLASS);
     await expect(classSectionTab(page, /^To review\s?0/)).toBeVisible();
   });
-
-  test("gradebook warns when weights do not add up to 100%", async ({ page }) => {
-    await useNewInstructorUi(page);
-    await page.goto("/instructor/gradebook");
-    await expect(page.getByText(/add up to/)).toHaveCount(0);
-    await page.getByRole("spinbutton", { name: "Activity weight" }).fill("50");
-    await expect(page.getByText("Activity and exam weights add up to 110%.", { exact: false })).toBeVisible();
-  });
 });

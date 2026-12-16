@@ -37,9 +37,11 @@ function Section({ id, title, description, children }: { id: string; title: stri
 /**
  * The class's report (D-078), for its instructor: scores per assessment, completion, students at
  * risk, attendance, and the instructor's other sections beside this one. The server works every
- * number out with the gradebook's rules; this tab only shows them. Prints without the app around it.
+ * number out; this tab only shows them. Where a student stands is the "standing so far" (D-110):
+ * the official grade's weights over the parts that have scores. It is not a grade, so it is never
+ * shown without "so far". Prints without the app around it.
  */
-export function ReportsTab({ room, subject }: ClassTabProps) {
+export function ReportsTab({ room, subject, goTab }: ClassTabProps) {
   const report = useClassReport(room.id);
   const className = [subject?.code, subject?.title, room.section].filter(Boolean).join(" · ");
 
@@ -55,11 +57,12 @@ export function ReportsTab({ room, subject }: ClassTabProps) {
     const { title, detail } = describeApiError(report.error);
     return <EmptyState icon={<BarChart3 />} title={title} description={detail} action={<Button variant="secondary" onClick={() => void report.refetch()}>Try again</Button>} />;
   }
-  return <Report data={report.data} className={className} roomId={room.id} />;
+  return <Report data={report.data} className={className} roomId={room.id} onOpenGrading={() => goTab("Classwork", { view: "grading" })} />;
 }
 
-function Report({ data, className, roomId }: { data: ClassReport; className: string; roomId: string }) {
+function Report({ data, className, roomId, onOpenGrading }: { data: ClassReport; className: string; roomId: string; onOpenGrading: () => void }) {
   const s = data.summary;
+  const passing = data.passingGrade;
   const graded = data.work.filter((w) => w.graded > 0);
   const [spreadOf, setSpreadOf] = useState<number | undefined>(graded[0]?.id);
   const shown = data.work.find((w) => w.id === spreadOf) ?? graded[0];
@@ -70,7 +73,7 @@ function Report({ data, className, roomId }: { data: ClassReport; className: str
     <div className="flex flex-col gap-4">
       <SectionHeading
         title="Class report"
-        description={`${className}. Passing score ${data.passingScore}%. Scores count as in the Gradebook: late penalties applied, excused work left out.`}
+        description={`${className}. Passing grade ${passing}, set by the school. Scores count as in the Gradebook: late penalties applied, excused work left out.`}
         action={
           <div className="flex flex-wrap gap-2 print:hidden">
             <Button variant="secondary" icon={<Download aria-hidden className="size-4" />} onClick={() => saveBlob(new Blob([reportCsv(data, className)], { type: "text/csv;charset=utf-8" }), reportFileName(className, new Date()))}>
@@ -81,17 +84,27 @@ function Report({ data, className, roomId }: { data: ClassReport; className: str
         }
       />
 
+      {data.unplacedWork > 0 && (
+        <div role="note" className="flex flex-col items-start gap-3 rounded-card border border-warning/30 bg-warning-soft p-3 text-body text-warning sm:flex-row sm:items-center sm:justify-between">
+          <p className="m-0 flex items-start gap-2">
+            <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
+            {data.unplacedWork} {data.unplacedWork === 1 ? "piece of work has" : "pieces of work have"} no grading period or component. Work with no component is left out of the standing so far.
+          </p>
+          <Button variant="secondary" className="shrink-0 print:hidden" onClick={onOpenGrading}>Open Classwork, Grading</Button>
+        </div>
+      )}
+
       <SummaryStrip
         label="Class summary"
         items={[
-          { icon: <Users />, tone: classTones[0]!, value: percent(s.average), label: "Class average", note: `${s.students} students · ${percent(s.passRate)} passing` },
+          { icon: <Users />, tone: classTones[0]!, value: percent(s.average), label: "Class standing so far", note: `${s.students} students · ${percent(s.passRate)} at ${passing} or above` },
           { icon: <ClipboardCheck />, tone: classTones[1]!, value: percent(s.completion), label: "Work handed in", note: "Of the work due so far" },
           { icon: <CalendarCheck />, tone: classTones[2]!, value: percent(s.attendanceRate), label: "Attendance", note: data.attendance.length ? `${data.attendance.length} months recorded` : "Not recorded yet" },
-          { icon: <TriangleAlert />, tone: classTones[3]!, value: s.atRisk, label: "Students at risk", note: "Below passing, 2+ missing, or under 80% attendance" },
+          { icon: <TriangleAlert />, tone: classTones[3]!, value: s.atRisk, label: "Students at risk", note: `Below ${passing} so far, 2+ missing, or under 80% attendance` },
         ]}
       />
 
-      <Section id="report-scores" title="Scores per assessment" description="Each student's score that counts, in percent of the points.">
+      <Section id="report-scores" title="Scores per assessment" description={`Each student's score that counts, in percent of the points. Pass rate is the share of graded students at ${passing}% or above.`}>
         {data.work.length === 0 ? (
           <p className="m-0 text-body text-muted">No published work yet.</p>
         ) : (
@@ -148,7 +161,7 @@ function Report({ data, className, roomId }: { data: ClassReport; className: str
         )}
       </Section>
 
-      <Section id="report-risk" title={`Students at risk (${atRisk.length})`} description={`Overall below ${data.passingScore}%, 2 or more missing works, or attendance under 80%.`}>
+      <Section id="report-risk" title={`Students at risk (${atRisk.length})`} description={`Standing so far below ${passing}, 2 or more missing works, or attendance under 80%. The standing so far is the official weights over the parts that have scores. It is not a grade.`}>
         {atRisk.length === 0 ? (
           <p className="m-0 text-body text-muted">No student is at risk.</p>
         ) : (
@@ -156,7 +169,7 @@ function Report({ data, className, roomId }: { data: ClassReport; className: str
             {atRisk.map((st) => (
               <li key={st.studentId} className="flex flex-col gap-0.5 py-2">
                 <span className="font-semibold">{st.name}</span>
-                <span className="text-body text-muted">{riskReasons(st, data.passingScore).join(" · ")}</span>
+                <span className="text-body text-muted">{riskReasons(st, passing).join(" · ")}</span>
               </li>
             ))}
           </ul>
@@ -199,11 +212,11 @@ function CompareSections({ roomId }: { roomId: string }) {
         <p className="m-0 text-body text-muted">You teach one class this term, so there is nothing to compare.</p>
       ) : (
         <>
-          <p className="m-0 text-body font-semibold">Class average</p>
+          <p className="m-0 text-body font-semibold">Class standing so far</p>
           <PercentBars highlight={roomId} items={reports.data.map((c) => ({ key: c.classId, label: c.sectionName ?? name(c), value: c.summary.average }))} />
           <ReportTable
             caption="Your classes side by side"
-            head={["Class", "Students", "Average", "Pass rate", "Work handed in", "Attendance", "At risk"]}
+            head={["Class", "Students", "Standing so far", `At ${reports.data[0]!.passingGrade} or above`, "Work handed in", "Attendance", "At risk"]}
             rows={reports.data.map((c) => ({
               key: c.classId,
               name: <>{name(c)}{c.classId === roomId && <span className="font-normal text-muted"> (this class)</span>}</>,

@@ -1,96 +1,121 @@
 import { TriangleAlert } from "lucide-react";
-import { useState } from "react";
-import { useNavigate, useSearchParams } from "react-router";
+import { useEffect, useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router";
+import { Loading, LoadError } from "../../../shared/components/LoadState";
+import { SectionHeading } from "../../../shared/components/SectionHeading";
 import { PageHeader } from "../../../shared/layout/PageHeader";
 import { Card } from "../../../shared/ui/Card";
 import { EmptyState } from "../../../shared/ui/EmptyState";
-import { Field, Input, Select } from "../../../shared/ui/Field";
-import { useInstructorActions } from "../api/actions";
-import { useToast } from "../../../shared/ui/toast/useToast";
-import { DEFAULT_GRADEBOOK, gradebookAverages, subjectOf } from "../api/selectors";
-import type { GradebookSetting } from "../api/types";
+import { Field, Select } from "../../../shared/ui/Field";
+import { SegmentedControl } from "../../../shared/ui/SegmentedControl";
+import { GRADE_VIEW_LABELS, gradedCount, rulesLine, type OfficialGrades } from "../api/officialGrades";
+import { subjectOf } from "../api/selectors";
+import { OfficialGradesTable } from "../components/gradebook/OfficialGradesTable";
 import { useInstructorWorkspace } from "../hooks/useInstructorWorkspace";
-import { instructorPaths } from "../paths";
+import { useOfficialGrades } from "../hooks/useOfficialGrades";
+import { GRADE_VIEWS, gradeViewOf, instructorPaths, type GradeView } from "../paths";
 
-const SETTINGS: Array<{ key: keyof GradebookSetting; label: string; hint: string }> = [
-  { key: "activityWeight", label: "Activity weight", hint: "% of the overall from assignments" },
-  { key: "examWeight", label: "Exam weight", hint: "% of the overall from assessments" },
-  { key: "passingScore", label: "Passing score", hint: "Minimum overall % to pass" },
-];
+const VIEW_OPTIONS = GRADE_VIEWS.map((value) => ({ value, label: GRADE_VIEW_LABELS[value] }));
+const noticeLink = "font-semibold text-warning underline focus-visible:outline-3 focus-visible:outline-focus";
 
+/** Work or attendance the server could not place, so the grades it could change are held back. */
+function Unplaced({ grades }: { grades: OfficialGrades }) {
+  const { classId, unplacedWork: work, unplacedAttendance: attendance } = grades;
+  if (work === 0 && attendance === 0) return null;
+  return (
+    <div role="note" className="flex items-start gap-2 rounded-card border border-warning/30 bg-warning-soft p-3 text-body text-warning">
+      <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
+      <div className="flex flex-col gap-1">
+        {work > 0 && (
+          <p className="m-0">
+            {work} {work === 1 ? "piece of work has" : "pieces of work have"} no grading period or component, so the grades {work === 1 ? "it" : "they"} could change are not shown.{" "}
+            <Link to={instructorPaths.classPage(classId, "Classwork", { view: "grading" })} className={noticeLink}>Set them in Classwork, Grading</Link>
+          </p>
+        )}
+        {attendance > 0 && (
+          <p className="m-0">
+            {attendance} {attendance === 1 ? "attendance record has" : "attendance records have"} no grading period.{" "}
+            <Link to={instructorPaths.classPage(classId, "People", { view: "attendance" })} className={noticeLink}>Choose it in People, Attendance</Link>
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The Gradebook (D-110): the school's official grade for each student of a class, for Midterm,
+ * for Finals, or the Final Grade. The class and the view are in the URL. The server works every
+ * number out (D-109); this page shows them and says what is still missing. Nothing is edited here.
+ */
 export default function GradebookPage() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const { store, rooms } = useInstructorWorkspace();
-  const actions = useInstructorActions();
-  const toast = useToast();
-  const room = rooms.find((item) => item.id === params.get("class")) ?? rooms[0];
-  // Edits stay here until the weights add up to 100, which the server requires before saving.
-  const [draft, setDraft] = useState<{ classId: string; values: GradebookSetting } | null>(null);
-  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved">("idle");
-  const header = <PageHeader title="Gradebook" description="Set category weights and follow progress across your class." />;
-  if (!room) return <>{header}<EmptyState title="No classrooms yet" description="Create a class to set up its gradebook." /></>;
+  const urlClass = rooms.find((item) => item.id === params.get("class"))?.id ?? rooms[0]?.id ?? "";
+  const urlView = gradeViewOf(params.get("view"));
+  // Show the choice at once; the URL follows (L-028).
+  const [pending, setPending] = useState<{ classId: string; view: GradeView } | null>(null);
+  useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- clears the optimistic choice once the URL catches up
+    if (pending && pending.classId === urlClass && pending.view === urlView) setPending(null);
+  }, [pending, urlClass, urlView]);
+  const classId = pending?.classId ?? urlClass;
+  const view = pending?.view ?? urlView;
+  const grades = useOfficialGrades(classId);
 
-  const saved = store.gradebookSettings[room.id] ?? DEFAULT_GRADEBOOK;
-  const settings = draft?.classId === room.id ? draft.values : saved;
-  const change = async (key: keyof GradebookSetting, value: number) => {
-    const values = { ...settings, [key]: value };
-    setDraft({ classId: room.id, values });
-    const valid = [values.activityWeight, values.examWeight, values.passingScore].every((n) => Number.isFinite(n) && n >= 0 && n <= 100);
-    if (!valid || values.activityWeight + values.examWeight !== 100) {
-      setSaveState("idle");
-      return;
-    }
-    setSaveState("saving");
-    const result = await actions.saveGradebook(room.id, values);
-    setSaveState(result.ok ? "saved" : "idle");
-    if (!result.ok) toast.show({ title: "Could not save the gradebook", description: result.message, tone: "danger" });
+  const header = <PageHeader title="Gradebook" description="The school's official grade for each student, worked out from the scores, attendance and character you record." />;
+  const room = rooms.find((item) => item.id === classId);
+  if (!room) return <>{header}<EmptyState title="No classes yet" description="Your classes appear here once the school assigns them to you." /></>;
+
+  const show = (next: Partial<{ classId: string; view: GradeView }>) => {
+    const target = { classId, view, ...next };
+    setPending(target);
+    navigate(instructorPaths.gradebook(target.classId, target.view), { replace: true });
   };
-  const averages = gradebookAverages(store, room.id);
-  const weightTotal = settings.activityWeight + settings.examWeight;
-  const subject = subjectOf(store, room);
-  const percent = (value: number | null) => (value === null ? "—" : `${value}%`);
+  const className = (item: typeof room) => [subjectOf(store, item)?.title, item.section].filter(Boolean).join(" · ");
+  const title = view === "final" ? "Final Grade" : `${GRADE_VIEW_LABELS[view]} grades`;
+  // A copy kept from an earlier visit is not shown: a score entered since would be missing from it (L-152).
+  const data = grades.isFetchedAfterMount ? grades.data : undefined;
 
   return (
     <>
       {header}
-      <Card className="grid grid-cols-1 gap-4 p-5 sm:grid-cols-2 lg:grid-cols-4">
-        <Field label="Classroom">
-          <Select value={room.id} onChange={(event) => navigate(instructorPaths.gradebook(event.target.value), { replace: true })}>
-            {rooms.map((item) => <option key={item.id} value={item.id}>{subjectOf(store, item)?.title} · {item.section}</option>)}
+      <Card className="flex flex-col gap-4 p-5 @2xl:flex-row @2xl:items-end @2xl:justify-between">
+        <Field label="Class" className="w-full @2xl:max-w-xl">
+          <Select value={classId} onChange={(event) => show({ classId: event.target.value })}>
+            {rooms.map((item) => <option key={item.id} value={item.id}>{className(item)}</option>)}
           </Select>
         </Field>
-        {SETTINGS.map(({ key, label, hint }) => (
-          <Field key={key} label={label} hint={hint}>
-            <Input type="number" inputMode="numeric" min={0} max={100} value={settings[key]} onChange={(event) => void change(key, Number(event.target.value))} />
-          </Field>
-        ))}
+        <SegmentedControl label="Grade shown" value={view} options={VIEW_OPTIONS} onChange={(next) => show({ view: next })} className="self-start @2xl:self-auto" />
       </Card>
-      <p role="status" className="m-0 min-h-6 text-body text-muted">{saveState === "saving" ? "Saving…" : saveState === "saved" ? "Saved" : ""}</p>
-      {weightTotal !== 100 && (
-        <p role="status" className="m-0 flex items-start gap-2 rounded-card border border-warning/30 bg-warning-soft p-3 text-body text-warning">
-          <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
-          Activity and exam weights add up to {weightTotal}%. They must add up to 100% before the gradebook is saved.
-        </p>
+      {data ? (
+        <>
+          <p className="m-0 text-body text-ink">{rulesLine(data.rules)}</p>
+          <Unplaced grades={data} />
+          {/* One landmark for the grades: the table's own frame, named by the view and the class. */}
+          <section className="flex min-w-0 flex-col gap-3">
+            <SectionHeading
+              title={title}
+              description={data.students.length ? `${gradedCount(data, view)} of ${data.students.length} students have ${view === "final" ? "a Final Grade" : `a ${GRADE_VIEW_LABELS[view]} grade`}. A grade shows once everything it is made of is recorded.` : undefined}
+            />
+            {data.students.length ? (
+              <OfficialGradesTable
+                grades={data}
+                view={view}
+                caption={`${title} · ${className(room)}`}
+                isAssessment={(workId) => store.exams.some((exam) => exam.id === workId)}
+              />
+            ) : (
+              <p className="m-0 rounded-card border border-dashed border-line-strong p-4 text-body text-muted">No students are on this class list yet.</p>
+            )}
+          </section>
+        </>
+      ) : grades.isError ? (
+        <LoadError error={grades.error} what="The grades" onRetry={() => void grades.refetch()} />
+      ) : (
+        <Loading label="Loading the grades" lines={5} />
       )}
-      <section aria-labelledby="weighted-progress" className="flex flex-col gap-3">
-        <div className="flex flex-col gap-0.5">
-          <h2 id="weighted-progress" className="m-0 font-sans text-section font-semibold">{subject?.title} · weighted progress</h2>
-          <p className="m-0 text-body text-muted">Only graded work contributes to these illustrative averages. {averages.activities.graded + averages.exams.graded} graded items.</p>
-        </div>
-        {/* Focusable so keyboard users can scroll the table on narrow screens. */}
-        <div role="region" aria-labelledby="weighted-progress" tabIndex={0} className="overflow-x-auto rounded-card border border-line bg-surface focus-visible:outline-3 focus-visible:outline-focus">
-          <table className="w-full min-w-[32rem] border-collapse text-left font-sans text-body">
-            <thead className="bg-canvas text-muted">
-              <tr>{["Category", "Graded records", "Average", "Weight"].map((label) => <th key={label} scope="col" className="px-4 py-3 font-medium">{label}</th>)}</tr>
-            </thead>
-            <tbody>
-              <tr className="border-t border-line"><th scope="row" className="px-4 py-3 font-semibold">Activities</th><td className="px-4 py-3">{averages.activities.graded}</td><td className="px-4 py-3">{percent(averages.activities.average)}</td><td className="px-4 py-3">{settings.activityWeight}%</td></tr>
-              <tr className="border-t border-line"><th scope="row" className="px-4 py-3 font-semibold">Exams</th><td className="px-4 py-3">{averages.exams.graded}</td><td className="px-4 py-3">{percent(averages.exams.average)}</td><td className="px-4 py-3">{settings.examWeight}%</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
     </>
   );
 }

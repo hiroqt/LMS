@@ -229,7 +229,8 @@ comes from.
 
 Validation errors are 400 with field errors. Every change writes an `audit_log` row (who, action,
 what, id) in the same transaction, never the text itself. The ISMS sync gives every offered class
-default gradebook weights, once, and no module: a class has none until its instructor makes one.
+a `gradebook_settings` row, once (unused since D-110, kept for one release), and no module: a class has
+none until its instructor makes one.
 Earlier syncs added a starter module ("Unit 1 · Foundations") to every class; each sync now
 removes one the system created that nobody has renamed or moved and that holds no submodule,
 material or coursework. Demo mode still seeds that module, as the demo instructors' own content.
@@ -317,16 +318,23 @@ including their draft and any version they took back.
 | PUT | `…/coursework/{id}/submissions/{submissionId}/grade` | Assignments `{ points, feedback? }`. Exams `{ answerPoints: { questionId: points }, feedback? }`; every written essay needs points, and the score is the sum of all answers |
 | PUT | `…/coursework/{id}/students/{studentId}/grade` | `{ points, feedback? }` for a student who handed in nothing: creates a "not handed in" record (graded, no work, `submittedAt` null, `notHandedIn: true`) or corrects it. 409 when the student handed in or has an attempt in progress |
 | POST | `…/coursework/{id}/grade-missing` | `{ points, feedback? }` for every active student with no submission at all, in one transaction and one audit row; returns `{ graded }`. Never overwrites |
-| GET | `/api/classes/{classId}/gradebook` | Weights and each student's averages; a student sees only their own row |
-| PUT | `/api/classes/{classId}/gradebook` | `{ activityWeight, examWeight, passingScore }`; the weights must add up to 100 |
-| GET | `/api/classes/{classId}/report` | The class report (D-078), instructor only: `summary` (average, pass rate, work handed in, attendance, at risk), `work` (per quiz, exam and assignment: average, median, highest, lowest, pass rate, a ten-band `spread`, and turned in, late, missing, to grade, excused, not due yet), `students` (overall, missing, attendance, `reasons`: `below_passing`, `missing_work` (2 or more), `low_attendance` (under 80%)), and `attendance` per month. Scores are the gradebook's (`GradebookEndpoints.CountedScoresAsync`), so the two agree. Nothing is stored |
+| GET | `/api/classes/{classId}/gradebook` | `{ students }`: each student's averages for assignments and for assessments (`graded`, `average`); a student sees only their own row. No weights, overall or passed since D-110, and no `PUT` |
+| GET | `/api/classes/{classId}/report` | The class report (D-078), instructor only: `passingGrade` (75), `unplacedWork`, `summary` (`average`: the class's standing so far; `passRate`: the share of students at 75 or above; work handed in, attendance, at risk), `work` (per quiz, exam and assignment: average, median, highest, lowest, pass rate, a ten-band `spread`, and turned in, late, missing, to grade, excused, not due yet), `students` (`standing`, missing, attendance, `reasons`: `below_passing` (standing so far under 75), `missing_work` (2 or more), `low_attendance` (under 80%)), and `attendance` per month. Scores are the gradebook's (`GradebookEndpoints.CountedScoresAsync`), so the two agree. Nothing is stored |
 | GET | `/api/me/class-reports` | Each of the instructor's current classes with its report summary, to compare sections |
 
-Gradebook rules are the prototype's: graded work only, the latest graded assignment submission,
-the highest graded exam attempt, and an overall only once every weighted category has a grade.
-Phase 3 replaces the two fixed categories with teacher-defined grade components. A "not handed
-in" grade counts like any graded work, and once a student has one they can no longer hand in or
-start an attempt for that coursework (409).
+The score that counts is from graded work only: the latest graded assignment submission or the
+highest graded exam attempt, after any late penalty; excused work is left out
+(`GradebookEndpoints.CountedScoresAsync`). A "not handed in" grade counts like any graded work, and
+once a student has one they can no longer hand in or start an attempt for that coursework (409). A
+class has no weights or passing score of its own (D-110): the grade is the school's, below.
+
+**Standing so far (D-110).** The class report needs a number during the term, before any grade is
+complete. A student's `standing` is the official weights over the parts that have a score, across
+both periods, divided by the weights of those parts, to 1 decimal
+(`OfficialGrades.StandingSoFar`). Work needs a component to count, not a grading period; work with
+no score yet and excused work are left out. It is null until a quiz, an exam or an output has a
+score. It is not a grade, and every label in the client says "so far". `unplacedWork` counts the
+published or closed work with no period or no component, so the report can say what it left out.
 
 **Official grade inputs (D-108).** The school's grade is Term exam 30%, Quizzes 15%, Output 40%,
 Attendance 10% and Character 5%, for Midterm and for Finals; the Final Grade is the average of the
@@ -346,8 +354,8 @@ the `class_id` foreign key (error 1553).
 
 **Official grades (D-109).** `GET /api/classes/{classId}/official-grades` works the grade out from
 those inputs, for the class's own instructor only (a student gets 403, another instructor 404; it
-still answers after ISMS stops offering the class). Nothing is stored, and no page shows it yet: the
-Gradebook and Reports move to it in the next release. Every rule and number is in
+still answers after ISMS stops offering the class). Nothing is stored. The instructor's Gradebook
+shows it (D-110). Every rule and number is in
 `Submissions/OfficialGrades.cs`, which has no database access; `OfficialGradeEndpoints.InputsAsync`
 reads what it needs. The plan and the questions still open with the school are in
 `client/docs/OFFICIAL_GRADES_PLAN.md`.
@@ -370,7 +378,7 @@ reads what it needs. The plan and the questions still open with the school are i
 | `unplaced_work` | `count` pieces have no grading period, or belong to this period and have no component |
 | `unplaced_attendance` | `count` attendance records have no grading period |
 | `nothing_to_count` | `part` (`term_exam`, `quiz`, `output`) has no work, or the student is excused from all of it |
-| `missing_scores` | `count` pieces in `part` have no score for the student |
+| `missing_scores` | `count` pieces in `part` have no score for the student; `work` lists their coursework ids |
 | `no_attendance` | The period has no attendance record |
 | `attendance_missing` | The student is not in `count` of the period's records |
 | `no_character` | No character score for the period |
@@ -383,7 +391,7 @@ writes them. Each student has `studentId`, `studentNo`, `name`, `midterm`, `fina
 `equivalent`, `remarks` and `reasons`; `finalGrade` has `grade`, `equivalent` and `remarks`.
 
 **Monthly attendance.** Monthly totals, not a daily roll call: attendance % = days present ÷
-school days × 100. Recorded only; it does not count in the gradebook yet.
+school days × 100. It is 10% of the official grade of the grading period it is recorded for (D-109).
 
 | Method | Route | Notes |
 |---|---|---|
@@ -422,7 +430,7 @@ ASPNETCORE_ENVIRONMENT=Demo dotnet run --project src/Lms.Api --no-launch-profile
 Never run demo mode on a server other people can reach: anyone can say who they are.
 
 `GET /api/me/overview` returns everything a workspace shows in one call: classes with class size,
-modules, materials, announcements, coursework, submissions, class lists, gradebook settings, attendance months and (instructors only) character scores and school ID numbers.
+modules, materials, announcements, coursework, submissions, class lists, gradebook settings (unused since D-110; sent for one more release), attendance months and (instructors only) character scores and school ID numbers.
 Students get only published, available work, active content, their own submissions and their own attendance.
 `GET /api/people` lists who the client can view as, when the demo identity is on.
 

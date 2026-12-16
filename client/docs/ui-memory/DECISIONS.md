@@ -1869,3 +1869,39 @@ weight, Exam weight and Passing score still stand until the next PR removes them
 - **For the class's own instructor only.** Students see nothing new (D-108).
 - **Not confirmed by the school yet.** Questions 1 to 6 of the plan have suggested answers only. The pages
   that show these grades must not be released until the school answers.
+
+### D-110 · The Gradebook shows the official grade; a class has no weights or passing score of its own
+`2026-12-16` · saheejuu2 (user request) · scope: instructor Gradebook, class Reports, api · confidence: medium
+Builds on D-109 (the calculation) and D-108 (its inputs). Plan: `docs/OFFICIAL_GRADES_PLAN.md`.
+- **The Gradebook shows; it does not set.** Choose a class, then Midterm, Finals or Final Grade
+  (`SegmentedControl`); both are in the URL (`?class=…&view=finals`, Midterm when none is named). One row
+  per student: the five parts, the grade, the equivalent and the remarks, or Midterm, Finals and the Final
+  Grade. The weights and the passing grade are a line of text written from the API's `rules`.
+- **A row with no grade says what is missing**, as one sentence of links ("Missing: 1 quiz score, a
+  character score"). Each opens where it is entered: the work's grading page, People › Attendance, People
+  › Character, or Classwork › Grading. A notice above the table says when work or attendance has no
+  grading period, because that holds back every grade it could change.
+- **Removed:** Activity weight, Exam weight, Passing score and the category averages table.
+  `PUT /api/classes/{classId}/gradebook` is gone; the `GET` keeps each student's averages and loses the
+  weights, the overall and passed, for students too. The `gradebook_settings` table stays, unused, and the
+  overview still sends `gradebooks` for one more release, because a client cached from before fails without
+  it. The client no longer reads it.
+- **Reports use "standing so far", never a grade.** It is the official weights over the parts that have a
+  score, across both periods, divided by the weights of those parts (`OfficialGrades.StandingSoFar`); null
+  until a quiz, an exam or an output has a score. Every label says "so far". Work with no component has no
+  weight to count under, so it is left out and the Reports tab says so. The API's `overall` and
+  `passingScore` are now `standing`, `passingGrade` and `unplacedWork`.
+- **Passing is 75 everywhere**, not each class's own number: the pass rate of each piece of work, the share
+  of the class at 75 or above, and "below passing" in Students at risk. More students are flagged than
+  before, when a class's passing score was 60.
+- **Remarks are shown in sentence case** ("Passed", C-019). The API keeps ISMS's "PASSED" for the export.
+- **Both pages read again every time they open** (L-152).
+- **The client never works out a grade** (D-109). `api/officialGrades.ts` only puts the answer into words.
+- **Journeys that changed.** `instructor-more` SETTINGS (edit the weights and passing score) is removed:
+  there is nothing to edit, and RULES checks the line of text and the view in the URL instead.
+  `instructor-new` "gradebook warns when weights do not add up to 100%" is removed: there are no weights
+  to add up. `instructor-flow` G now looks for the class chooser and the grades table, not a number field.
+  New: `official-grades` OG (the grade appears when the last missing score is entered; the notice; keyboard,
+  axe and 320px).
+- **Not confirmed by the school yet.** Questions 1 to 6 of the plan have suggested answers only. Do not
+  release this to the school until they answer.

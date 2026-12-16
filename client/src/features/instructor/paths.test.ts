@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CLASS_TABS, createTarget, instructorPaths, monthParam, placeOf, sectionFromSlug, sectionSlug } from "./paths";
+import { CLASS_TABS, createTarget, gradeViewOf, instructorPaths, monthParam, placeOf, sectionFromSlug, sectionSlug } from "./paths";
 
 describe("class page places (D-084)", () => {
   it("lands every tab name from before on its new section and view", () => {
@@ -58,5 +58,15 @@ describe("create links from before D-096", () => {
     expect(createTarget("it 101", "activity")).toBe("/instructor/classes/it%20101/assignments/new");
     expect(createTarget("it 101", "exam")).toBe("/instructor/classes/it%20101/assessments/new");
     expect(createTarget("it 101", null)).toBe("/instructor/classes/it%20101?tab=Classwork");
+  });
+});
+
+describe("gradebook path (D-110)", () => {
+  it("names the class and the view, and leaves Midterm out as the view shown first", () => {
+    expect(instructorPaths.gradebook()).toBe("/instructor/gradebook");
+    expect(instructorPaths.gradebook("it 101")).toBe("/instructor/gradebook?class=it+101");
+    expect(instructorPaths.gradebook("it-101", "finals")).toBe("/instructor/gradebook?class=it-101&view=finals");
+    expect(instructorPaths.gradebook("it-101", "final")).toBe("/instructor/gradebook?class=it-101&view=final");
+    expect([gradeViewOf("finals"), gradeViewOf("final"), gradeViewOf("weights"), gradeViewOf(null)]).toEqual(["finals", "final", "midterm", "midterm"]);
   });
 });

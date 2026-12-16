@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createRoleStore } from "./testing/roleStore.js";
-import { activeInstructors, calendarEntries, classMark, classroomsOf, classWork, contentByModule, gradebookAverages, gradedLabel, notHandedInGrades, publishedWork, reviewQueue, searchInstructor, studentsWithoutWork, subjectOf, yearLevels, yearOf } from "./selectors";
+import { activeInstructors, calendarEntries, classMark, classroomsOf, classWork, contentByModule, gradedLabel, notHandedInGrades, publishedWork, reviewQueue, searchInstructor, studentsWithoutWork, subjectOf, yearLevels, yearOf } from "./selectors";
 import type { User } from "./types";
 import type { RoleStore } from "./types";
 
@@ -53,14 +53,6 @@ describe("instructor selectors", () => {
     expect(queue.map((item) => [item.id, item.kind, item.courseworkId])).toEqual([["21", "activity", "7"], ["31", "exam", "biology-1"]]);
     expect(queue[0]?.student?.id).toBe("s1");
     expect(queue[1]?.maxScore).toBe(40);
-  });
-
-  it("averages graded assignments by the activity's maximum (classic showed NaN%)", () => {
-    const store = seed();
-    store.activities.push({ id: "act", moduleId: "module-1", title: "Lab", maxScore: 20 });
-    store.activitySubmissions.push({ id: "s", activityId: "act", classroomId: "biology", studentId: "s0", status: "graded", grade: 15 });
-    expect(gradebookAverages(store, "biology").activities).toEqual({ graded: 1, average: 75 });
-    expect(gradebookAverages(store, "biology").exams).toEqual({ graded: 0, average: null });
   });
 
   it("searches classes, materials, and assessments like the classic top bar", () => {

@@ -1,7 +1,7 @@
 /*
  * The school's official grade (D-108): Term exam 30%, Quizzes 15%, Output 40%, Attendance 10% and
- * Character 5%, for Midterm and for Finals; the Final Grade is the average of the two. This phase
- * only records what each piece of work counts toward; nothing is computed from it yet.
+ * Character 5%, for Midterm and for Finals; the Final Grade is the average of the two. This file
+ * only names what each piece of work counts toward; the server works the grade out (D-109).
  */
 
 export type GradingPeriod = "midterm" | "finals";

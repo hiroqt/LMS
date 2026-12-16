@@ -126,19 +126,21 @@ test.describe("Instructor · class content (B, C, D, E)", () => {
 });
 
 test.describe("Instructor · gradebook (G)", () => {
-  test("SETTINGS: weights and passing score are saved per classroom", async ({ page }) => {
+  // D-110: SETTINGS (a class's own weights and passing score) is gone. The weights and the passing
+  // grade are the school's, shown as a line of text, and the class and view are kept in the URL.
+  test("RULES: the school's weights and passing grade are shown, with nothing to set", async ({ page }) => {
     await openRole(page, "instructor");
     await page.getByRole("navigation", { name: "instructor navigation" }).getByRole("button", { name: "Gradebook" }).click();
-    const activity = page.getByRole("spinbutton", { name: "Activity weight" });
-    await expect(activity).toHaveValue("40");
-    await activity.fill("30");
-    await page.getByRole("spinbutton", { name: "Exam weight" }).fill("70");
-    // Saved once the weights add up to 100 (D-032).
-    await expect(page.getByRole("status").filter({ hasText: /^Saved$/ })).toBeVisible();
+    const main = page.getByRole("main");
+    await expect(main.getByText("Term exam 30%, Quizzes 15%, Output 40%, Attendance 10%, Character 5%. Set by the school. Passing grade: 75.")).toBeVisible();
+    await expect(main.getByRole("spinbutton")).toHaveCount(0);
+    await expect(main.getByRole("textbox")).toHaveCount(0);
+
+    await main.getByRole("group", { name: "Grade shown" }).getByRole("button", { name: "Final Grade" }).click();
+    await expect(main.getByRole("heading", { level: 2, name: "Final Grade" })).toBeVisible();
+    await expect(page).toHaveURL(/view=final$/);
     await page.reload();
-    await page.getByRole("navigation", { name: "instructor navigation" }).getByRole("button", { name: "Gradebook" }).click();
-    await expect(page.getByRole("spinbutton", { name: "Activity weight" })).toHaveValue("30");
-    await expect(page.getByRole("spinbutton", { name: "Exam weight" })).toHaveValue("70");
-    await expect(page.getByRole("spinbutton", { name: "Passing score" })).toHaveValue("60");
+    await expect(main.getByRole("group", { name: "Grade shown" }).getByRole("button", { name: "Final Grade" })).toHaveAttribute("aria-pressed", "true");
+    await expect(main.getByRole("table", { name: /^Final Grade · / })).toBeVisible();
   });
 });

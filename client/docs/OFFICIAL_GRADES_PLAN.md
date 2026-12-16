@@ -1,6 +1,6 @@
 # Official grade, Phase 2: compute it and show it in the Gradebook
 
-Status: **draft, 2026-12-16. PR 1 (the calculation and its endpoint) is being built; PR 2 is not started.**
+Status: **draft, 2026-12-16. PR 1 (the calculation and its endpoint) is open. PR 2 (the Gradebook and Reports, D-110) is built on top of it and must not be released until the school answers the questions below.**
 Builds on Phase 1 (D-108, pull request 122, merged into `main` on 2026-12-16).
 The decision is D-109.
 
@@ -104,8 +104,8 @@ How PR 1 applies this where the plan did not say:
   Set by the school. Passing grade: 75."
 - **Midterm and Finals:** one row per student with the five parts, the grade, equivalent and remarks.
 - **Final Grade:** one row per student with Midterm, Finals, Final Grade, equivalent and remarks.
-- **An incomplete row** says what is missing ("2 scores missing", "No character score") and links to where
-  it is entered.
+- **An incomplete row** says what is missing ("Missing: 2 quiz scores, a character score") and links to
+  where it is entered.
 - **Removed:** Activity weight, Exam weight, Passing score and the category averages table.
 
 ### Class reports (instructor)
@@ -118,6 +118,17 @@ by the weights of those parts. It needs at least one scored quiz, exam or output
 - Pass rate and "below passing" use 75 instead of each class's own number. **More students will be flagged
   than today**, because the default was 60. Tell instructors before release.
 - Work with no component is left out of the standing, so the notice above also shows in Reports.
+
+How PR 2 applies this where the plan did not say (D-110):
+
+- **The standing needs a component, not a period.** Work with a component counts toward its part before
+  it has a grading period; attendance counts whatever its period. Work with no score yet and excused work
+  are left out, so the standing is never lowered by what is only missing. A 0 that was given is a score.
+- **The standing is kept to 1 decimal, .5 up.** The class's standing is the average of its students'.
+- **Pass rate per piece of work** is the share of graded students at 75% of its points or above.
+- **A missing score names its work** (`reasons[].work`), so the row's link opens that work's grading page.
+- **Both pages read again every time they open**, so a score just entered is never missing from them.
+- **Remarks are shown as "Passed", "Conditional", "Failed"**; the API keeps ISMS's capitals for Phase 3.
 
 ### Students and admins
 

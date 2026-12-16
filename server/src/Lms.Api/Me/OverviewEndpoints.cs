@@ -115,6 +115,8 @@ public static class OverviewEndpoints
                 ? await db.CharacterScores.AsNoTracking().Where(s => ids.Contains(s.ClassId)).OrderBy(s => s.Id)
                     .Select(s => new CharacterItem(s.ClassId, s.StudentId, s.GradingPeriod, s.Score)).ToListAsync(ct)
                 : [];
+            // Nothing reads these any more (D-110). They are still sent for one release: a client cached
+            // from before fails without them. Then this, GradebookItem and the table can go.
             var gradebooks = await db.GradebookSettings.AsNoTracking().Where(g => ids.Contains(g.ClassId)).ToListAsync(ct);
             // One instructor often teaches several classes, so keep the first name per id.
             var names = classes.DistinctBy(c => c.InstructorId).ToDictionary(c => c.InstructorId, c => c.InstructorName);
