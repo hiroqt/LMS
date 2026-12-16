@@ -23,14 +23,19 @@ namespace Lms.Api.Coursework;
 /// <param name="LatePenaltyPercentPerDay">Assignments: percent off the earned score per calendar day late; 0 is none (contract §10).</param>
 /// <param name="LatePenaltyMaxPercent">Assignments: the most a late penalty takes off.</param>
 /// <param name="RubricId">Assignments: the rubric it is graded with (contract §12).</param>
+/// <param name="GradingPeriod">Instructors: midterm or finals (see <see cref="Data.GradingPeriod"/>; D-108); null when not chosen, and for students.</param>
+/// <param name="GradeComponent">Instructors: the part of the official grade it counts toward (see <see cref="Data.GradeComponent"/>); null when not chosen, and for students.</param>
 public sealed record CourseworkDto(long Id, long ModuleId, string Type, string Title, string? Description, string? Category, string? Instructions, decimal MaxPoints,
     DateTime? DueAt, DateTime? AvailableFrom, bool AllowLate, bool AllowResubmission, int? MaxAttempts, int? TimeLimitMinutes,
     long? QuestionnaireId, int QuestionCount, string Status, string AnswerReview, string SpellingMode, bool ShuffleQuestions, bool ShuffleChoices,
     int? GradedCount = null, int? RosterCount = null, DateTime? CloseAt = null, string GradeRelease = Data.GradeRelease.Immediate, TurnInStatus? TurnIn = null,
     IReadOnlyList<string>? SubmissionKinds = null, IReadOnlyList<string>? AllowedFileTypes = null, int MaxFiles = FileLimits.MaxFilesPerTurnIn, bool HonorStatement = false,
-    int LatePenaltyPercentPerDay = 0, int LatePenaltyMaxPercent = 100, long? RubricId = null);
+    int LatePenaltyPercentPerDay = 0, int LatePenaltyMaxPercent = 100, long? RubricId = null, string? GradingPeriod = null, string? GradeComponent = null);
 
-/// <summary>Create: every field. Update: only the fields sent change (type cannot change).</summary>
+/// <summary>
+/// Create: every field. Update: only the fields sent change (type cannot change). An empty
+/// <c>GradingPeriod</c> or <c>GradeComponent</c> clears it; on create, a component that is not sent is suggested.
+/// </summary>
 public sealed record CourseworkInput(string? Type, long? ModuleId, string? Title, string? Description, string? Category, string? Instructions, decimal? MaxPoints,
     DateTimeOffset? DueAt, DateTimeOffset? AvailableFrom, bool? AllowLate, bool? AllowResubmission, int? MaxAttempts,
     int? TimeLimitMinutes, long? QuestionnaireId, string? Status,
@@ -38,7 +43,8 @@ public sealed record CourseworkInput(string? Type, long? ModuleId, string? Title
     bool? ClearDueAt = null, bool? ClearAvailableFrom = null,
     DateTimeOffset? CloseAt = null, bool? ClearCloseAt = null, string? GradeRelease = null,
     IReadOnlyList<string>? SubmissionKinds = null, IReadOnlyList<string>? AllowedFileTypes = null, int? MaxFiles = null, bool? HonorStatement = null,
-    int? LatePenaltyPercentPerDay = null, int? LatePenaltyMaxPercent = null, long? RubricId = null, bool? ClearRubric = null);
+    int? LatePenaltyPercentPerDay = null, int? LatePenaltyMaxPercent = null, long? RubricId = null, bool? ClearRubric = null,
+    string? GradingPeriod = null, string? GradeComponent = null);
 
 /// <summary>
 /// Assignments and exams given to one class. Instructors create drafts and publish them; students
@@ -95,6 +101,7 @@ public static class CourseworkEndpoints
 
             var row = new CourseworkRow { ClassId = classId, Type = input.Type!, Status = CourseworkStatus.Draft };
             if (await ApplyAsync(db, user, classId, row, input, errors, ct) is { } invalid) return invalid;
+            if (input.GradeComponent is null) row.GradeComponent = GradeComponent.Suggest(row.Type, row.Category);
             await ContentEndpoints.SaveWithAuditAsync(db, user, row, row.Status == CourseworkStatus.Published ? "published" : "created", Label(row), () => row.Id, ct, "coursework");
             return TypedResults.Created($"/api/classes/{classId}/coursework/{row.Id}", await DtoAsync(db, user, row, ct));
         }).WithName("CreateCoursework");
@@ -195,6 +202,8 @@ public static class CourseworkEndpoints
         if (input.Title is not null) row.Title = errors.Required("title", input.Title, ContentRules.TitleMax, "a title") ?? row.Title;
         if (input.Description is not null) row.Description = errors.Optional("description", input.Description, 1000);
         if (input.Category is not null) row.Category = errors.Optional("category", input.Category, 40);
+        if (input.GradingPeriod is not null) row.GradingPeriod = errors.Choice("gradingPeriod", input.GradingPeriod, GradingPeriod.All);
+        if (input.GradeComponent is not null) row.GradeComponent = errors.Choice("gradeComponent", input.GradeComponent, GradeComponent.All);
         if (input.Instructions is not null) row.Instructions = errors.Optional("instructions", input.Instructions, ContentRules.DescriptionMax);
         if (input.ModuleId is { } moduleId)
         {
@@ -323,6 +332,7 @@ public static class CourseworkEndpoints
             c.QuestionnaireId is { } q && counts.TryGetValue(q, out var n) ? n : 0, c.Status, c.AnswerReview, c.SpellingMode, c.ShuffleQuestions, c.ShuffleChoices, p?.Graded, p?.Roster,
             c.CloseAt, c.GradeRelease, user.IsInstructor ? null : turnIn?.GetValueOrDefault(c.Id),
             SubmissionKind.Parse(c.SubmissionKinds), FileTypes.Parse(c.AllowedFileTypes), c.MaxFiles, c.HonorStatement,
-            c.LatePenaltyPercentPerDay, c.LatePenaltyMaxPercent, c.RubricId);
+            c.LatePenaltyPercentPerDay, c.LatePenaltyMaxPercent, c.RubricId,
+            user.IsInstructor ? c.GradingPeriod : null, user.IsInstructor ? c.GradeComponent : null);
     }
 }

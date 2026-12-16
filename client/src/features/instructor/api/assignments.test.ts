@@ -94,6 +94,11 @@ describe("the API body", () => {
     expect(body).not.toHaveProperty("clearDueAt");
   });
 
+  it("sends the grading period and component, and an empty one to clear it (D-108)", () => {
+    expect(assignmentBody(form(), { existing: false })).toMatchObject({ gradingPeriod: "", gradeComponent: "output" });
+    expect(assignmentBody(form({ gradingPeriod: "finals", gradeComponent: "" }), { existing: true })).toMatchObject({ gradingPeriod: "finals", gradeComponent: "" });
+  });
+
   it("an update clears empty dates and a last day that no longer applies, and keeps the status when none is given", () => {
     const body = assignmentBody(form({ dueAt: "2026-11-02T08:00", allowLate: false, closeAt: "2026-11-04T08:00" }), { existing: true });
     expect(body).toMatchObject({ clearAvailableFrom: true, clearCloseAt: true });

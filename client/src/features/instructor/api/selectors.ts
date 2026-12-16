@@ -1,3 +1,4 @@
+import type { GradeComponent, GradingPeriod } from "../../../shared/lib/officialGrades";
 import type { CalendarMark } from "../../../shared/lib/calendar";
 import type { Activity, Classroom, Exam, ExamSubmission, ActivitySubmission, Material, RoleStore, Subject, User } from "./types";
 
@@ -77,6 +78,9 @@ export interface WorkItem {
   kind: "Assignment" | "Assessment";
   dueAt?: string;
   points: number;
+  /** "" when not chosen yet (D-108). */
+  gradingPeriod: GradingPeriod | "";
+  gradeComponent: GradeComponent | "";
   status?: string;
   /** Closed once every student was graded (D-036). */
   closed: boolean;
@@ -88,12 +92,15 @@ export interface WorkItem {
 
 /** Assignments and assessments of a class, soonest due first; undated last. */
 export function classWork(content: Pick<ClassContent, "activities" | "exams">): WorkItem[] {
-  const progress = (item: Activity | Exam) => ({ closed: Boolean(item.closed), draft: Boolean(item.draft), gradedCount: item.gradedCount ?? 0, rosterCount: item.rosterCount ?? 0 });
+  const progress = (item: Activity | Exam) => ({ closed: Boolean(item.closed), draft: Boolean(item.draft), gradedCount: item.gradedCount ?? 0, rosterCount: item.rosterCount ?? 0, gradingPeriod: item.gradingPeriod ?? ("" as const), gradeComponent: item.gradeComponent ?? ("" as const) });
   return [
     ...content.activities.map((item) => ({ id: item.id, title: item.title, kind: "Assignment" as const, dueAt: item.dueAt, points: item.maxScore, status: item.status, ...progress(item) })),
     ...content.exams.map((item) => ({ id: item.id, title: item.title, kind: "Assessment" as const, dueAt: item.dueAt, points: item.totalMarks, status: item.status, ...progress(item) })),
   ].sort((a, b) => (a.dueAt || "9999").localeCompare(b.dueAt || "9999"));
 }
+
+/** How many pieces of work still need a grading period or a component (D-108). */
+export const gradeSetupMissing = (work: ReadonlyArray<Pick<WorkItem, "gradingPeriod" | "gradeComponent">>) => work.filter((item) => !item.gradingPeriod || !item.gradeComponent).length;
 
 /**
  * The work students can see: drafts (assignments and assessments, D-040, D-059) are left out

@@ -152,6 +152,14 @@ namespace Lms.Api.Data.Migrations
                         .HasColumnType("varchar(64)")
                         .HasColumnName("created_by");
 
+                    b.Property<string>("GradingPeriod")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)")
+                        .HasDefaultValue("")
+                        .HasColumnName("grading_period");
+
                     b.Property<int>("Month")
                         .HasColumnType("int")
                         .HasColumnName("month");
@@ -176,7 +184,7 @@ namespace Lms.Api.Data.Migrations
                     b.HasKey("Id")
                         .HasName("PK_attendance_months");
 
-                    b.HasIndex("ClassId", "Year", "Month")
+                    b.HasIndex("ClassId", "Year", "Month", "GradingPeriod")
                         .IsUnique();
 
                     b.ToTable("attendance_months", (string)null);
@@ -242,6 +250,63 @@ namespace Lms.Api.Data.Migrations
                     b.HasIndex("Category", "CreatedAt");
 
                     b.ToTable("audit_log", (string)null);
+                });
+
+            modelBuilder.Entity("Lms.Api.Data.CharacterScore", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    b.Property<string>("ClassId")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)")
+                        .HasColumnName("class_id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(64)
+                        .HasColumnType("varchar(64)")
+                        .HasColumnName("created_by");
+
+                    b.Property<string>("GradingPeriod")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)")
+                        .HasColumnName("grading_period");
+
+                    b.Property<decimal>("Score")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)")
+                        .HasColumnName("score");
+
+                    b.Property<string>("StudentId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("varchar(64)")
+                        .HasColumnName("student_id");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("updated_at");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(64)
+                        .HasColumnType("varchar(64)")
+                        .HasColumnName("updated_by");
+
+                    b.HasKey("Id")
+                        .HasName("PK_character_scores");
+
+                    b.HasIndex("ClassId", "StudentId", "GradingPeriod")
+                        .IsUnique();
+
+                    b.ToTable("character_scores", (string)null);
                 });
 
             modelBuilder.Entity("Lms.Api.Data.Comment", b =>
@@ -389,6 +454,11 @@ namespace Lms.Api.Data.Migrations
                         .HasColumnType("datetime(6)")
                         .HasColumnName("due_at");
 
+                    b.Property<string>("GradeComponent")
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)")
+                        .HasColumnName("grade_component");
+
                     b.Property<string>("GradeRelease")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
@@ -396,6 +466,11 @@ namespace Lms.Api.Data.Migrations
                         .HasColumnType("varchar(20)")
                         .HasDefaultValue("immediate")
                         .HasColumnName("grade_release");
+
+                    b.Property<string>("GradingPeriod")
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)")
+                        .HasColumnName("grading_period");
 
                     b.Property<bool>("HonorStatement")
                         .HasColumnType("tinyint(1)")
@@ -830,6 +905,11 @@ namespace Lms.Api.Data.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("varchar(100)")
                         .HasColumnName("middle_name");
+
+                    b.Property<string>("StudentNo")
+                        .HasMaxLength(64)
+                        .HasColumnType("varchar(64)")
+                        .HasColumnName("student_no");
 
                     b.Property<DateTime>("SyncedAt")
                         .HasColumnType("datetime(6)")
@@ -2092,6 +2172,15 @@ namespace Lms.Api.Data.Migrations
                 });
 
             modelBuilder.Entity("Lms.Api.Data.AttendanceMonth", b =>
+                {
+                    b.HasOne("Lms.Api.Data.IsmsClass", null)
+                        .WithMany()
+                        .HasForeignKey("ClassId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Lms.Api.Data.CharacterScore", b =>
                 {
                     b.HasOne("Lms.Api.Data.IsmsClass", null)
                         .WithMany()

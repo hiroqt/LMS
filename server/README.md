@@ -114,7 +114,7 @@ without a migration.
 | Group | Tables |
 |---|---|
 | ISMS reference (written only by the sync) | `isms_classes`, `isms_class_students` |
-| LMS-owned | `modules` (optional parent for submodules), `materials`, `announcements`, `questionnaires`, `questions`, `question_options`, `question_expected_answers`, `coursework`, `submissions`, `submission_answers`, `stored_files`, `submission_files`, `grades`, `grade_rubric_scores`, `coursework_exceptions`, `rubrics`, `rubric_criteria`, `rubric_levels`, `saved_comments`, `gradebook_settings`, `attendance_months`, `attendance_entries`, `meetings`, `meeting_attendance`, `meeting_chat_messages`, `audit_log` |
+| LMS-owned | `modules` (optional parent for submodules), `materials`, `announcements`, `questionnaires`, `questions`, `question_options`, `question_expected_answers`, `coursework`, `submissions`, `submission_answers`, `stored_files`, `submission_files`, `grades`, `grade_rubric_scores`, `coursework_exceptions`, `rubrics`, `rubric_criteria`, `rubric_levels`, `saved_comments`, `gradebook_settings`, `attendance_months`, `attendance_entries`, `character_scores`, `meetings`, `meeting_attendance`, `meeting_chat_messages`, `audit_log` |
 
 Every LMS-owned row records `created_at`, `created_by`, `updated_at` and `updated_by`. ISMS people
 are stored by their ISMS reference ids, never as LMS accounts.
@@ -261,8 +261,8 @@ Every question has `prompt`, `points` (more than 0, at most 1000) and an optiona
 | PUT | `/api/questionnaires/{id}/questions` | `{ questions: [...] }` replaces the whole list in one transaction; errors name the position, e.g. `questions[2].pairs` |
 | GET | `/api/classes/{classId}/coursework?type=&page=&pageSize=` | Soonest due first. Students see published and closed work whose `availableFrom` has passed. Instructors also get `gradedCount` and `rosterCount` |
 | GET | `/api/classes/{classId}/coursework/{id}` | Same visibility |
-| POST | `/api/classes/{classId}/coursework` | `{ type (assignment or exam), moduleId, title, instructions?, maxPoints (assignments), dueAt?, availableFrom?, allowLate?, allowResubmission?, maxAttempts? (1–20), timeLimitMinutes? (0–600), questionnaireId (exams), status? }` |
-| PATCH | `/api/classes/{classId}/coursework/{id}` | Any of the fields above except `type`; `status` is draft, published or archived. It cannot set or leave `closed` (400 pointing to the actions below) |
+| POST | `/api/classes/{classId}/coursework` | `{ type (assignment or exam), moduleId, title, instructions?, maxPoints (assignments), dueAt?, availableFrom?, allowLate?, allowResubmission?, maxAttempts? (1–20), timeLimitMinutes? (0–600), questionnaireId (exams), gradingPeriod?, gradeComponent?, status? }` |
+| PATCH | `/api/classes/{classId}/coursework/{id}` | Any of the fields above except `type`; `""` clears `gradingPeriod` or `gradeComponent`, which can change whatever the status. `status` is draft, published or archived. It cannot set or leave `closed` (400 pointing to the actions below) |
 | POST | `/api/classes/{classId}/coursework/{id}/close` | Published work only. 409 with `ungraded: [{ studentId, name }]` until every student active on the class list is graded |
 | POST | `/api/classes/{classId}/coursework/{id}/reopen` | Closed work back to published |
 
@@ -328,13 +328,34 @@ Phase 3 replaces the two fixed categories with teacher-defined grade components.
 in" grade counts like any graded work, and once a student has one they can no longer hand in or
 start an attempt for that coursework (409).
 
+**Official grade inputs (D-108).** The school's grade is Term exam 30%, Quizzes 15%, Output 40%,
+Attendance 10% and Character 5%, for Midterm and for Finals; the Final Grade is the average of the
+two. The LMS stores what it needs and does not compute it yet: `gradingPeriod` (`midterm`,
+`finals`) and `gradeComponent` (`term_exam`, `quiz`, `output`) on coursework, a period on each
+attendance record, character scores, and the school ID number (`studentNo`) the class list sync
+brings. New work without a `gradeComponent` gets a suggested one: assignments are `output`, exams
+follow their category. Students get null for both. Migration: `OfficialGradeInputs`; it adds the
+columns and `character_scores`, suggests components for existing work, and widens the attendance
+index. On MySQL the new index must exist before the old one is dropped, because the old one backs
+the `class_id` foreign key (error 1553).
+
+| Method | Route | Notes |
+|---|---|---|
+| GET | `/api/classes/{classId}/character` | Instructor only: every score (`studentId`, `gradingPeriod`, `score`) |
+| PUT | `/api/classes/{classId}/character/{midterm or finals}` | `{ entries: [{ studentId, score }] }`: 0 to 100, at most 2 decimals; null removes a score, students left out keep theirs |
+
 **Monthly attendance.** Monthly totals, not a daily roll call: attendance % = days present ÷
 school days × 100. Recorded only; it does not count in the gradebook yet.
 
 | Method | Route | Notes |
 |---|---|---|
 | GET | `/api/classes/{classId}/attendance` | Months, newest first, with `entries` (`studentId`, `daysPresent`); a student gets only their own entry |
-| PUT | `/api/classes/{classId}/attendance/{year}/{month}` | `{ schoolDays, entries: [{ studentId, daysPresent }] }`; creates or updates the month in one transaction. Students left out keep their saved days |
+| PUT | `/api/classes/{classId}/attendance/{year}/{month}` | `{ schoolDays, entries: [{ studentId, daysPresent }], gradingPeriod?, recordId? }`; creates or updates one record in one transaction. Students left out keep their saved days |
+
+A month has one record, or one for each grading period when it covers both; together they cannot
+exceed the days in the month. Without a `gradingPeriod` the month's only record is updated and keeps
+its own; a month with two records needs one. A period is given to a record that has none, or makes a
+second record beside the other term's. `recordId` moves that record to the given period instead.
 
 The class's instructor writes, only while ISMS offers the class (409 after). School days are 1 to
 the days in that month; days present are 0 to the school days, for students active on the class
@@ -363,7 +384,7 @@ ASPNETCORE_ENVIRONMENT=Demo dotnet run --project src/Lms.Api --no-launch-profile
 Never run demo mode on a server other people can reach: anyone can say who they are.
 
 `GET /api/me/overview` returns everything a workspace shows in one call: classes with class size,
-modules, materials, announcements, coursework, submissions, class lists, gradebook settings and attendance months.
+modules, materials, announcements, coursework, submissions, class lists, gradebook settings, attendance months and (instructors only) character scores and school ID numbers.
 Students get only published, available work, active content, their own submissions and their own attendance.
 `GET /api/people` lists who the client can view as, when the demo identity is on.
 

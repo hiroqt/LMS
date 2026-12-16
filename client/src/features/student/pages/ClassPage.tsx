@@ -1,7 +1,8 @@
 import { ArrowRight, BookOpen, CalendarDays, ChevronRight, ClipboardList, Clock3, FileText, FolderTree, GraduationCap, MapPin, UsersRound } from "lucide-react";
 import { useState } from "react";
 import { Navigate, useNavigate, useParams, useSearchParams } from "react-router";
-import { attendancePercent, formatPercent, monthKey, monthLabel } from "../../../shared/lib/attendance";
+import { attendancePercent, formatPercent, monthLabel } from "../../../shared/lib/attendance";
+import { PERIOD_LABELS } from "../../../shared/lib/officialGrades";
 import { FilterChip, FilterChipGroup } from "../../../shared/ui/FilterChip";
 import { formatDue } from "../../../shared/lib/format";
 import { Button } from "../../../shared/ui/Button";
@@ -241,8 +242,8 @@ function Attendance({ course, catalog }: { course: Course; catalog: StudentCatal
             </thead>
             <tbody>
               {months.map((item) => (
-                <tr key={monthKey(item)} className="border-t border-line">
-                  <th scope="row" className="px-4 py-3 font-semibold">{monthLabel(item)}</th>
+                <tr key={item.id} className="border-t border-line">
+                  <th scope="row" className="px-4 py-3 font-semibold">{monthLabel(item)}{item.gradingPeriod ? ` · ${PERIOD_LABELS[item.gradingPeriod]}` : ""}</th>
                   <td className="px-4 py-3">{item.daysPresent ?? "Not recorded"}</td>
                   <td className="px-4 py-3">{item.schoolDays}</td>
                   <td className="px-4 py-3 font-semibold">{item.daysPresent === null ? "—" : formatPercent(attendancePercent(item.daysPresent, item.schoolDays))}</td>

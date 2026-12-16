@@ -158,6 +158,8 @@ public sealed class IsmsReferenceSync(IIsmsCatalog catalog, LmsDbContext db, Tim
                 rows[student.StudentId] = row;
             }
             row.EnrollmentId = student.EnrollmentId;
+            // The v1 ISMS API does not send the school ID number; never blank out one already known.
+            if (!string.IsNullOrWhiteSpace(student.StudentNo)) row.StudentNo = student.StudentNo.Trim();
             row.FirstName = student.FirstName ?? "";
             row.MiddleName = student.MiddleName ?? "";
             row.LastName = student.LastName ?? "";

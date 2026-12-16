@@ -6,14 +6,18 @@ using Microsoft.EntityFrameworkCore;
 namespace Lms.Api.Attendance;
 
 public sealed record AttendanceEntryDto(string StudentId, int DaysPresent);
-public sealed record AttendanceMonthDto(int Year, int Month, int SchoolDays, IReadOnlyList<AttendanceEntryDto> Entries);
+/// <param name="GradingPeriod">midterm or finals (D-108); null when the instructor has not chosen.</param>
+public sealed record AttendanceMonthDto(int Year, int Month, int SchoolDays, IReadOnlyList<AttendanceEntryDto> Entries, long Id, string? GradingPeriod);
 public sealed record AttendanceEntryInput(string? StudentId, int? DaysPresent);
-public sealed record AttendanceMonthInput(int? SchoolDays, IReadOnlyList<AttendanceEntryInput>? Entries);
+/// <param name="GradingPeriod">The period these days count toward. Not sent: the record keeps its own.</param>
+/// <param name="RecordId">The saved record being changed, needed only to move it to the other period.</param>
+public sealed record AttendanceMonthInput(int? SchoolDays, IReadOnlyList<AttendanceEntryInput>? Entries, string? GradingPeriod = null, long? RecordId = null);
 
 /// <summary>
 /// Monthly attendance totals of a class: the school days in a month and each student's days
 /// present. Recorded only: attendance is not part of the gradebook yet. The class's instructor
-/// sets a whole month in one call; students read only their own days.
+/// sets a whole month in one call; students read only their own days. A month can have one record
+/// for Midterm and one for Finals (D-108), which together never exceed the days in the month.
 /// </summary>
 public static class AttendanceEndpoints
 {
@@ -65,8 +69,29 @@ public static class AttendanceEndpoints
                     errors.Add($"entries[{i}].daysPresent", $"Enter days present from 0 to {schoolDays}.");
             }
 
-            var row = await db.AttendanceMonths.Include(m => m.Entries)
-                .SingleOrDefaultAsync(m => m.ClassId == classId && m.Year == year && m.Month == month, ct);
+            var period = errors.Choice("gradingPeriod", input.GradingPeriod, GradingPeriod.All);
+            var saved = await db.AttendanceMonths.Include(m => m.Entries)
+                .Where(m => m.ClassId == classId && m.Year == year && m.Month == month).ToListAsync(ct);
+            AttendanceMonth? row;
+            if (input.RecordId is { } recordId)
+            {
+                row = saved.SingleOrDefault(m => m.Id == recordId);
+                if (row is null) return ContentEndpoints.NotFound("Attendance record");
+                if (period is not null && saved.Any(m => m.Id != recordId && m.GradingPeriod == period))
+                    errors.Add("gradingPeriod", "This month already has a record for that grading period.");
+            }
+            // Without a period the month's only record is meant; a split month has to say which.
+            else if (period is null)
+            {
+                row = saved.Count == 1 ? saved[0] : null;
+                if (saved.Count > 1) errors.Add("gradingPeriod", "This month is recorded for both Midterm and Finals. Choose one.");
+            }
+            // With one: its record, or the one saved before a period was chosen, which then belongs to it.
+            else row = saved.SingleOrDefault(m => m.GradingPeriod == period) ?? saved.SingleOrDefault(m => m.GradingPeriod == "");
+            if (errors.Any) return errors.Result();
+            var otherDays = saved.Where(m => m != row).Sum(m => m.SchoolDays);
+            if (schoolDays + otherDays > daysInMonth)
+                errors.Add("schoolDays", $"The month's other record has {otherDays} school days, so enter at most {daysInMonth - otherDays}.");
             // Lowering the school days must not leave a saved entry above them.
             if (row is not null)
             {
@@ -81,9 +106,10 @@ public static class AttendanceEndpoints
             var action = row is null ? "recorded" : "updated";
             if (row is null)
             {
-                row = new AttendanceMonth { ClassId = classId, Year = year, Month = month };
+                row = new AttendanceMonth { ClassId = classId, Year = year, Month = month, GradingPeriod = period ?? "" };
                 db.AttendanceMonths.Add(row);
             }
+            else if (period is not null) row.GradingPeriod = period;
             row.SchoolDays = schoolDays;
             foreach (var entry in entries)
             {
@@ -109,12 +135,15 @@ public static class AttendanceEndpoints
     internal static async Task<List<AttendanceMonth>> LoadAsync(LmsDbContext db, IReadOnlyCollection<string> classIds, CancellationToken ct) =>
         await db.AttendanceMonths.AsNoTracking().Include(m => m.Entries)
             .Where(m => classIds.Contains(m.ClassId))
-            .OrderByDescending(m => m.Year).ThenByDescending(m => m.Month).ToListAsync(ct);
+            .OrderByDescending(m => m.Year).ThenByDescending(m => m.Month)
+            // "midterm" sorts after "finals", so ascending puts the later period first, as the months are.
+            .ThenBy(m => m.GradingPeriod).ToListAsync(ct);
 
     /// <summary>Instructors get every entry; a student gets only their own.</summary>
     internal static AttendanceMonthDto ToDto(AttendanceMonth m, CurrentUser user) =>
         new(m.Year, m.Month, m.SchoolDays, m.Entries
             .Where(e => user.IsInstructor || e.StudentId == user.Id)
             .OrderBy(e => e.StudentId, StringComparer.Ordinal)
-            .Select(e => new AttendanceEntryDto(e.StudentId, e.DaysPresent)).ToList());
+            .Select(e => new AttendanceEntryDto(e.StudentId, e.DaysPresent)).ToList(),
+            m.Id, m.GradingPeriod == "" ? null : m.GradingPeriod);
 }

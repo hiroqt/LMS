@@ -48,6 +48,8 @@ public sealed class IsmsClassStudent
     public string ClassId { get; set; } = "";
     public string StudentId { get; set; } = "";
     public string EnrollmentId { get; set; } = "";
+    /// <summary>The school ID number people write on forms, e.g. "2026-0001" (D-108). Null until ISMS sends one.</summary>
+    public string? StudentNo { get; set; }
     public string FirstName { get; set; } = "";
     public string MiddleName { get; set; } = "";
     public string LastName { get; set; } = "";
@@ -75,6 +77,39 @@ public static class CourseworkType
 {
     public const string Assignment = "assignment";
     public const string Exam = "exam";
+}
+
+/// <summary>The two terms the school grades separately (D-108). The Final Grade is the average of both.</summary>
+public static class GradingPeriod
+{
+    public const string Midterm = "midterm";
+    public const string Finals = "finals";
+    public static readonly IReadOnlyList<string> All = [Midterm, Finals];
+}
+
+/// <summary>
+/// The part of the official grade a piece of coursework counts toward (D-108). Attendance and
+/// character are recorded on their own, so they are not choices here.
+/// </summary>
+public static class GradeComponent
+{
+    public const string TermExam = "term_exam";
+    public const string Quiz = "quiz";
+    public const string Output = "output";
+    public static readonly IReadOnlyList<string> All = [TermExam, Quiz, Output];
+
+    /// <summary>
+    /// The component work most likely belongs to, or null when its label does not say. The
+    /// OfficialGradeInputs migration applies the same rule to work made before D-108.
+    /// </summary>
+    public static string? Suggest(string type, string? category) => type == CourseworkType.Assignment
+        ? Output
+        : category?.Trim().ToLowerInvariant() switch
+        {
+            "exam" => TermExam,
+            "quiz" or "long quiz" => Quiz,
+            _ => null,
+        };
 }
 
 public static class QuestionType
@@ -300,6 +335,10 @@ public sealed class Coursework : Audited
     public string? Description { get; set; }
     /// <summary>The instructor's own label, e.g. "Quiz", "Long Quiz", "Exam", "Activity".</summary>
     public string? Category { get; set; }
+    /// <summary>See <see cref="Data.GradingPeriod"/>; null until the instructor chooses (D-108).</summary>
+    public string? GradingPeriod { get; set; }
+    /// <summary>See <see cref="Data.GradeComponent"/>; null until the instructor chooses (D-108).</summary>
+    public string? GradeComponent { get; set; }
     public string? Instructions { get; set; }
     public decimal MaxPoints { get; set; } = 100;
     public DateTime? DueAt { get; set; }
@@ -500,7 +539,8 @@ public sealed class GradebookSetting : Audited
 
 /// <summary>
 /// One month of attendance for a class: how many school days it had. Recorded only; not counted
-/// in grades yet. Attendance % = days present / school days x 100.
+/// in grades yet. Attendance % = days present / school days x 100. A month that covers the end of
+/// Midterm and the start of Finals has one row for each (D-108).
 /// </summary>
 public sealed class AttendanceMonth : Audited
 {
@@ -508,6 +548,11 @@ public sealed class AttendanceMonth : Audited
     public string ClassId { get; set; } = "";
     public int Year { get; set; }
     public int Month { get; set; }
+    /// <summary>
+    /// See <see cref="Data.GradingPeriod"/>; empty until the instructor chooses. Empty, not null,
+    /// because a unique index lets any number of nulls through.
+    /// </summary>
+    public string GradingPeriod { get; set; } = "";
     public int SchoolDays { get; set; }
     public List<AttendanceEntry> Entries { get; set; } = [];
 }
@@ -519,6 +564,17 @@ public sealed class AttendanceEntry : Audited
     public long AttendanceMonthId { get; set; }
     public string StudentId { get; set; } = "";
     public int DaysPresent { get; set; }
+}
+
+/// <summary>A student's character score for one grading period, 0 to 100 (D-108). Recorded only; not counted in grades yet.</summary>
+public sealed class CharacterScore : Audited
+{
+    public long Id { get; set; }
+    public string ClassId { get; set; } = "";
+    public string StudentId { get; set; } = "";
+    /// <summary>See <see cref="Data.GradingPeriod"/>.</summary>
+    public string GradingPeriod { get; set; } = "";
+    public decimal Score { get; set; }
 }
 
 public static class CommentTarget

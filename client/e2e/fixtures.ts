@@ -158,11 +158,11 @@ export async function openClassSection(page: Page, section: ClassSection) {
  * view of Classwork, Attendance a view of People, Announcements are in Stream, and Submissions
  * is To review. Materials are in their modules (D-096).
  */
-export async function openClassTab(page: Page, name: "Stream" | "Classwork" | "Modules" | "Announcements" | "People" | "Attendance" | "Meetings" | "Submissions" | "Reports") {
+export async function openClassTab(page: Page, name: "Stream" | "Classwork" | "Modules" | "Announcements" | "People" | "Attendance" | "Meetings" | "Submissions" | "Reports" | "Grading" | "Character") {
   const place: Record<typeof name, [ClassSection, string?]> = {
     Stream: ["Stream"], Announcements: ["Stream"], Meetings: ["Meetings"], Reports: ["Reports"], Submissions: ["To review"],
-    Classwork: ["Classwork", "Coursework"], Modules: ["Classwork", "Modules"],
-    People: ["People", "Class list"], Attendance: ["People", "Attendance"],
+    Classwork: ["Classwork", "Coursework"], Modules: ["Classwork", "Modules"], Grading: ["Classwork", "Grading"],
+    People: ["People", "Class list"], Attendance: ["People", "Attendance"], Character: ["People", "Character"],
   };
   const [section, view] = place[name];
   await openClassSection(page, section);

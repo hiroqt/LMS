@@ -1,3 +1,4 @@
+import { componentOf, periodOf, type GradeComponent, type GradingPeriod } from "../../../shared/lib/officialGrades";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
 import { FILE_TYPE_KEYS, MAX_FILES } from "../../../shared/api/assignments";
@@ -44,6 +45,9 @@ export interface AssignmentForm {
   gradeRelease: GradeRelease;
   /** The rubric it is graded with, as an id; "" for none (contract §12). */
   rubricId: string;
+  /** The term and the part of the official grade it counts toward (D-108); "" when not chosen. */
+  gradingPeriod: GradingPeriod | "";
+  gradeComponent: GradeComponent | "";
 }
 
 export type AssignmentField = keyof AssignmentForm;
@@ -82,6 +86,8 @@ export function defaultForm(moduleId: string): AssignmentForm {
     allowResubmission: false,
     gradeRelease: "immediate",
     rubricId: "",
+    gradingPeriod: "",
+    gradeComponent: "output",
   };
 }
 
@@ -111,6 +117,8 @@ export function formFromDto(dto: Coursework): AssignmentForm {
     allowResubmission: Boolean(dto.allowResubmission),
     gradeRelease: dto.gradeRelease === "returned" ? "returned" : "immediate",
     rubricId: dto.rubricId ? String(dto.rubricId) : "",
+    gradingPeriod: periodOf(dto.gradingPeriod),
+    gradeComponent: componentOf(dto.gradeComponent),
   };
 }
 
@@ -125,7 +133,7 @@ interface Preset {
    * alone, and so are the late penalty and the rubric (D-063): a preset is a starting point for
    * how work is handed in, and a rubric belongs to the class.
    */
-  settings: Omit<AssignmentForm, "title" | "moduleId" | "description" | "instructions" | "availableFrom" | "dueAt" | "closeAt" | "latePenalty" | "latePenaltyPercentPerDay" | "latePenaltyMaxPercent" | "rubricId">;
+  settings: Omit<AssignmentForm, "title" | "moduleId" | "description" | "instructions" | "availableFrom" | "dueAt" | "closeAt" | "latePenalty" | "latePenaltyPercentPerDay" | "latePenaltyMaxPercent" | "rubricId" | "gradingPeriod" | "gradeComponent">;
   /** Due this many days from today at 11:59 PM (0 is today). */
   dueInDays: number;
   /** The last day for late work, this many days after the due date; null for none. */
@@ -242,6 +250,8 @@ export const FIELD_TABS: Record<AssignmentField, AssignmentTab> = {
   description: "details",
   instructions: "details",
   points: "details",
+  gradingPeriod: "details",
+  gradeComponent: "details",
   submissionKinds: "hand-in",
   allowedFileTypes: "hand-in",
   maxFiles: "hand-in",
@@ -264,6 +274,8 @@ export const FIELD_LABELS: Record<AssignmentField, string> = {
   description: "Short description",
   instructions: "Instructions",
   points: "Points",
+  gradingPeriod: "Grading period",
+  gradeComponent: "Counts toward",
   submissionKinds: "What students hand in",
   allowedFileTypes: "File types",
   maxFiles: "Files per turn-in",
@@ -317,6 +329,9 @@ export function assignmentBody(form: AssignmentForm, options: { existing: boolea
     title: form.title.trim(),
     description: form.description.trim(),
     instructions: form.instructions,
+    // "" clears a choice (D-108).
+    gradingPeriod: form.gradingPeriod,
+    gradeComponent: form.gradeComponent,
     // With a rubric the server sets the points to its total (and ignores any sent).
     ...(rubricId === undefined ? { maxPoints: Number(form.points) } : { rubricId }),
     ...(options.existing && rubricId === undefined ? { clearRubric: true } : {}),

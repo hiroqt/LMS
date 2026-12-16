@@ -87,6 +87,49 @@ public sealed class CourseworkTests : IDisposable
         Assert.Equal(HttpStatusCode.Forbidden, (await AsStudent().GetAsync("/api/questionnaires")).StatusCode);
     }
 
+    private async Task<JsonElement> CreateAsync(object body)
+    {
+        var created = await AsInstructor().PostAsJsonAsync("/api/classes/class-a/coursework", body);
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        return await Json(created);
+    }
+
+    private static (string? Period, string? Component) Counts(JsonElement c) => (c.GetProperty("gradingPeriod").GetString(), c.GetProperty("gradeComponent").GetString());
+
+    [Theory]
+    [InlineData("assignment", "Assignment", "output")]
+    [InlineData("exam", "Quiz", "quiz")]
+    [InlineData("exam", " long QUIZ ", "quiz")]
+    [InlineData("exam", "Exam", "term_exam")]
+    [InlineData("exam", "Practical exam", null)]
+    [InlineData("exam", null, null)]
+    public async Task New_coursework_gets_the_component_its_label_suggests(string type, string? category, string? component)
+    {
+        await SeedAsync();
+        object body = type == "exam"
+            ? new { type, moduleId = _moduleId, title = "Work", category, questionnaireId = await QuestionnaireAsync() }
+            : new { type, moduleId = _moduleId, title = "Work", category, maxPoints = 10 };
+        Assert.Equal((null, component), Counts(await CreateAsync(body)));
+    }
+
+    [Fact]
+    public async Task The_instructor_chooses_the_period_and_component_and_students_do_not_see_them()
+    {
+        await SeedAsync();
+        var work = await CreateAsync(new { type = "assignment", moduleId = _moduleId, title = "Paper quiz", maxPoints = 20, status = "published", gradingPeriod = "midterm", gradeComponent = "quiz" });
+        Assert.Equal(("midterm", "quiz"), Counts(work));
+        var path = $"/api/classes/class-a/coursework/{work.GetProperty("id").GetInt64()}";
+
+        // Fields that are not sent stay; an empty one is cleared; an unknown one is refused.
+        Assert.Equal(("midterm", "quiz"), Counts(await Json(await AsInstructor().PatchAsJsonAsync(path, new { title = "Seatwork" }))));
+        Assert.Equal(("finals", null), Counts(await Json(await AsInstructor().PatchAsJsonAsync(path, new { gradingPeriod = "finals", gradeComponent = "" }))));
+        var bad = await AsInstructor().PatchAsJsonAsync(path, new { gradingPeriod = "prelim", gradeComponent = "attendance" });
+        Assert.Equal(HttpStatusCode.BadRequest, bad.StatusCode);
+        Assert.Equal(["gradeComponent", "gradingPeriod"], (await Json(bad)).GetProperty("errors").EnumerateObject().Select(p => p.Name).Order(StringComparer.Ordinal).ToArray());
+
+        Assert.Equal((null, null), Counts(await Json(await AsStudent().GetAsync(path))));
+    }
+
     [Fact]
     public async Task Invalid_questions_are_rejected_with_their_position_and_nothing_is_saved()
     {

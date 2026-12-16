@@ -1,11 +1,13 @@
 import { useState, type FormEvent } from "react";
 import { SectionHeading } from "../../../../shared/components/SectionHeading";
 import { attendancePercent, daysInMonth, daysPresentError, formatPercent, monthKey, monthLabel, parseMonthKey, recentMonths, schoolDaysError, wholeNumber, type MonthRef } from "../../../../shared/lib/attendance";
+import { PERIOD_LABELS, otherPeriod, periodOf, type GradingPeriod } from "../../../../shared/lib/officialGrades";
 import { Button } from "../../../../shared/ui/Button";
 import { Card } from "../../../../shared/ui/Card";
 import { Field, Input, Select } from "../../../../shared/ui/Field";
 import { useToast } from "../../../../shared/ui/toast/useToast";
 import { useInstructorActions } from "../../api/actions";
+import { PeriodOptions } from "../../components/GradeSetupFields";
 import type { ClassTabProps } from "./shared";
 
 interface Draft {
@@ -18,7 +20,8 @@ type Errors = { schoolDays?: string; days: Record<string, string> };
 
 /**
  * Monthly attendance (D-035): school days for the month and each student's
- * days present, saved together. Recorded only; not part of the gradebook.
+ * days present, saved together. Recorded only; not part of the gradebook. Each record counts
+ * toward Midterm or Finals; a month that covers both has one record for each (D-108).
  */
 export function AttendanceTab({ store, room, content }: ClassTabProps) {
   const actions = useInstructorActions();
@@ -32,32 +35,64 @@ export function AttendanceTab({ store, room, content }: ClassTabProps) {
 
   const [selected, setSelected] = useState(() => monthKey(months[0]!));
   const ref = parseMonthKey(selected) ?? months[0]!;
-  const saved = records.find((item) => monthKey(item) === selected);
+  const inMonth = records.filter((item) => monthKey(item) === selected);
+  // Null until the instructor picks one: then the month's own record decides (its later one when it has two).
+  const [pickedPeriod, setPickedPeriod] = useState<GradingPeriod | "" | null>(null);
+  const [moving, setMoving] = useState(false);
+  const own = inMonth.find((item) => item.gradingPeriod === "finals") ?? inMonth[0];
+  const period = pickedPeriod ?? own?.gradingPeriod ?? "";
+  const forPeriod = period ? inMonth.find((item) => item.gradingPeriod === period) : undefined;
+  const undecided = inMonth.find((item) => !item.gradingPeriod);
+  // The month is saved only for the other term: either these are more days, or that record is in the wrong term.
+  const misplaced = period && !forPeriod && !undecided ? inMonth.find((item) => item.gradingPeriod === otherPeriod(period)) : undefined;
+  const saved = forPeriod ?? undecided ?? (moving ? misplaced : undefined);
+  const otherDays = inMonth.filter((item) => item !== saved).reduce((sum, item) => sum + item.schoolDays, 0);
+  const maxDays = daysInMonth(ref) - otherDays;
+  const draftKey = `${selected}:${saved?.id ?? period}`;
   const fromSaved = (): Draft => ({
-    key: selected,
+    key: draftKey,
     schoolDays: saved ? String(saved.schoolDays) : "",
     days: Object.fromEntries(content.students.map((student) => [student.id, saved?.daysPresent[student.id] !== undefined ? String(saved.daysPresent[student.id]) : ""])),
   });
   const [draft, setDraft] = useState<Draft | null>(null);
   const [errors, setErrors] = useState<Errors>({ days: {} });
+  const [periodError, setPeriodError] = useState<string>();
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved">("idle");
-  const current = draft?.key === selected ? draft : fromSaved();
-  const schoolDays = schoolDaysError(current.schoolDays, ref) ? null : wholeNumber(current.schoolDays);
+  const current = draft?.key === draftKey ? draft : fromSaved();
+  const schoolDays = schoolDaysError(current.schoolDays, ref, otherDays) ? null : wholeNumber(current.schoolDays);
 
   const edit = (change: (value: Draft) => Draft) => {
     setDraft(change(current));
     setSaveState("idle");
   };
+  const reset = () => {
+    setErrors({ days: {} });
+    setPeriodError(undefined);
+    setSaveState("idle");
+  };
   const pickMonth = (key: string) => {
     setSelected(key);
+    setPickedPeriod(null);
+    setMoving(false);
     setDraft(null);
-    setErrors({ days: {} });
-    setSaveState("idle");
+    reset();
+  };
+  const pickPeriod = (next: GradingPeriod | "") => {
+    // Days typed before the first save stay for whichever term is chosen; a saved record brings its own.
+    if (draft && !inMonth.length) setDraft({ ...current, key: `${selected}:${next}` });
+    setPickedPeriod(next);
+    setMoving(false);
+    reset();
+  };
+  const moveWholeMonth = (move: boolean) => {
+    setMoving(move);
+    setDraft(null);
+    reset();
   };
 
   const save = async (event: FormEvent) => {
     event.preventDefault();
-    const found: Errors = { schoolDays: schoolDaysError(current.schoolDays, ref), days: {} };
+    const found: Errors = { schoolDays: schoolDaysError(current.schoolDays, ref, otherDays), days: {} };
     const entries: Array<{ studentId: string; daysPresent: number }> = [];
     for (const student of content.students) {
       const text = current.days[student.id] ?? "";
@@ -71,9 +106,16 @@ export function AttendanceTab({ store, room, content }: ClassTabProps) {
       return;
     }
     setSaveState("saving");
-    const result = await actions.saveAttendance(room.id, ref.year, ref.month, { schoolDays, entries });
+    const result = await actions.saveAttendance(room.id, ref.year, ref.month, {
+      schoolDays,
+      entries,
+      ...(period ? { gradingPeriod: period } : {}),
+      ...(moving && misplaced ? { recordId: misplaced.id } : {}),
+    });
     if (result.ok) {
       setDraft(null);
+      setMoving(false);
+      setPeriodError(undefined);
       setSaveState("saved");
       return;
     }
@@ -84,6 +126,7 @@ export function AttendanceTab({ store, room, content }: ClassTabProps) {
       if (message) server.days[entry.studentId] = message;
     });
     setErrors(server);
+    setPeriodError(result.fieldErrors?.gradingPeriod?.[0]);
     setSaveState("idle");
     toast.show({ title: "Could not save attendance", description: result.message, tone: "danger" });
   };
@@ -105,12 +148,29 @@ export function AttendanceTab({ store, room, content }: ClassTabProps) {
             ))}
           </Select>
         </Field>
-        <Field label="School days" hint={`1 to ${daysInMonth(ref)} in ${label}`} error={errors.schoolDays}>
+        <Field label="Grading period" hint="The term these days count toward." error={periodError}>
+          <Select value={period} onChange={(event) => pickPeriod(periodOf(event.target.value))}>
+            <PeriodOptions unset={!inMonth.some((item) => item.gradingPeriod)} />
+          </Select>
+        </Field>
+        {misplaced && period && (
+          <div className="flex flex-col gap-1 rounded-control border border-line bg-canvas p-3 text-body @xl:col-span-2">
+            <p className="m-0">
+              {label} is recorded for {PERIOD_LABELS[otherPeriod(period)]} ({misplaced.schoolDays} school {misplaced.schoolDays === 1 ? "day" : "days"}).{" "}
+              {moving ? `Saving moves that record to ${PERIOD_LABELS[period]}.` : `Enter only the days that count toward ${PERIOD_LABELS[period]}.`}
+            </p>
+            <label className="flex min-h-touch cursor-pointer items-center gap-3">
+              <input type="checkbox" checked={moving} onChange={(event) => moveWholeMonth(event.target.checked)} className="size-5 shrink-0 accent-primary-600" />
+              <span>The whole month belongs to {PERIOD_LABELS[period]}</span>
+            </label>
+          </div>
+        )}
+        <Field label="School days" hint={`1 to ${maxDays} in ${label}${otherDays ? `, besides the ${otherDays} already recorded` : ""}`} error={errors.schoolDays}>
           <Input
             type="number"
             inputMode="numeric"
             min={1}
-            max={daysInMonth(ref)}
+            max={maxDays}
             value={current.schoolDays}
             onChange={(event) => edit((value) => ({ ...value, schoolDays: event.target.value }))}
           />
@@ -120,7 +180,7 @@ export function AttendanceTab({ store, room, content }: ClassTabProps) {
       {content.students.length ? (
         <div role="region" aria-labelledby="attendance-caption" tabIndex={0} className="overflow-x-auto rounded-card border border-line bg-surface focus-visible:outline-3 focus-visible:outline-focus">
           <table className="w-full min-w-[30rem] border-collapse text-left font-sans text-body">
-            <caption id="attendance-caption" className="px-4 pt-3 text-left font-semibold">Days present · {label}</caption>
+            <caption id="attendance-caption" className="px-4 pt-3 text-left font-semibold">Days present · {label}{period ? ` · ${PERIOD_LABELS[period]}` : ""}</caption>
             <thead className="text-muted">
               <tr>{["Student", "Days present", "Attendance"].map((heading) => <th key={heading} scope="col" className="px-4 py-3 font-medium">{heading}</th>)}</tr>
             </thead>

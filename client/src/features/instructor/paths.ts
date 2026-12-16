@@ -4,14 +4,15 @@ export const CLASS_SECTIONS = ["Stream", "Classwork", "To review", "People", "Me
 export type ClassSection = (typeof CLASS_SECTIONS)[number];
 
 /**
- * Classwork's views: assignments and assessments ("work"), and the modules (D-096). "materials"
+ * Classwork's views: assignments and assessments ("work"), the modules (D-096), and the grading
+ * period and component of each piece of work ("grading", D-108). "materials"
  * and "create" are only read from links made before D-096: materials now live in their modules,
  * and the create forms are pages of their own.
  */
-export const CLASSWORK_VIEWS = ["work", "materials", "modules", "create"] as const;
+export const CLASSWORK_VIEWS = ["work", "materials", "modules", "grading", "create"] as const;
 export type ClassworkView = (typeof CLASSWORK_VIEWS)[number];
-/** People's views: the class list and attendance. */
-export const PEOPLE_VIEWS = ["list", "attendance"] as const;
+/** People's views: the class list, attendance, and character scores (D-108). */
+export const PEOPLE_VIEWS = ["list", "attendance", "character"] as const;
 export type PeopleView = (typeof PEOPLE_VIEWS)[number];
 
 /**

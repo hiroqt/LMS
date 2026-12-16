@@ -13,6 +13,8 @@ import { useInstructorWorkspace } from "../hooks/useInstructorWorkspace";
 import { createTarget, instructorPaths, isClassTab, placeOf, sectionFromSlug, sectionSlug, type ClassPlace, type ClassTab, type ClassworkView, type ContentType, type CreateKind, type PeopleView } from "../paths";
 import { ClassNav } from "./class/ClassNav";
 import { AttendanceTab } from "./class/AttendanceTab";
+import { CharacterTab } from "./class/CharacterTab";
+import { GradeSetupTab } from "./class/GradeSetupTab";
 import { ReportsTab } from "./class/ReportsTab";
 import { ClassworkTab } from "./class/ClassworkTab";
 import { reviewTarget } from "./class/reviewTarget";
@@ -23,13 +25,15 @@ import { SubmissionsTab } from "./class/SubmissionsTab";
 
 const samePlace = (a: ClassPlace, b: ClassPlace) => a.section === b.section && a.view === b.view;
 
-const CLASSWORK_OPTIONS: Array<{ value: "work" | "modules"; label: string }> = [
+const CLASSWORK_OPTIONS: Array<{ value: "work" | "modules" | "grading"; label: string }> = [
   { value: "work", label: "Coursework" },
   { value: "modules", label: "Modules" },
+  { value: "grading", label: "Grading" },
 ];
 const PEOPLE_OPTIONS: Array<{ value: PeopleView; label: string }> = [
   { value: "list", label: "Class list" },
   { value: "attendance", label: "Attendance" },
+  { value: "character", label: "Character" },
 ];
 
 export default function ClassPage() {
@@ -125,8 +129,8 @@ export default function ClassPage() {
         <TabsContent value={sectionSlug("Stream")}><StreamTab {...props} compose={params.get("compose") === "announcement"} /></TabsContent>
         <TabsContent value={sectionSlug("Classwork")}>
           <div className="flex flex-col gap-4">
-            <SegmentedControl label="Classwork view" value={place.view === "modules" ? "modules" : "work"} options={CLASSWORK_OPTIONS} onChange={(view) => goTab("Classwork", { view })} className="self-start print:hidden" />
-            {place.view === "modules" ? <ModulesTab {...props} /> : <ClassworkTab {...props} />}
+            <SegmentedControl label="Classwork view" value={place.view === "modules" || place.view === "grading" ? place.view : "work"} options={CLASSWORK_OPTIONS} onChange={(view) => goTab("Classwork", { view })} className="self-start print:hidden" />
+            {place.view === "modules" ? <ModulesTab {...props} /> : place.view === "grading" ? <GradeSetupTab {...props} /> : <ClassworkTab {...props} />}
           </div>
         </TabsContent>
         <TabsContent value={sectionSlug("To review")}>
@@ -135,7 +139,7 @@ export default function ClassPage() {
         <TabsContent value={sectionSlug("People")}>
           <div className="flex flex-col gap-4">
             <SegmentedControl label="People view" value={place.view as PeopleView} options={PEOPLE_OPTIONS} onChange={(view) => goTab("People", { view })} className="self-start print:hidden" />
-            {place.view === "attendance" ? <AttendanceTab {...props} /> : <PeopleTab {...props} />}
+            {place.view === "attendance" ? <AttendanceTab {...props} /> : place.view === "character" ? <CharacterTab {...props} /> : <PeopleTab {...props} />}
           </div>
         </TabsContent>
         <TabsContent value={sectionSlug("Meetings")}>

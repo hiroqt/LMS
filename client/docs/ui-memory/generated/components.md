@@ -127,6 +127,7 @@
 | `src/features/instructor/components/CommentsDialog.tsx` | `CommentsButton` |
 | `src/features/instructor/components/CourseworkCommentsTab.tsx` | `CourseworkCommentsTab` |
 | `src/features/instructor/components/CourseworkManualGradingTab.tsx` | `CourseworkManualGradingTab` |
+| `src/features/instructor/components/GradeSetupFields.tsx` | `PeriodOptions`, `ComponentOptions`, `GradeSetupFields` |
 | `src/features/instructor/components/InstructorClassCard.tsx` | `InstructorClassCard` |
 | `src/features/instructor/components/InstructorClassList.tsx` | `InstructorClassList` |
 | `src/features/instructor/components/IsmsSourceNote.tsx` | `IsmsSourceNote` |
@@ -189,8 +190,10 @@
 | `src/features/instructor/pages/assignmentGrading/WorkFiles.tsx` | `WorkFiles` |
 | `src/features/instructor/pages/class/AnnouncementsTab.tsx` | `AnnouncementsTab` |
 | `src/features/instructor/pages/class/AttendanceTab.tsx` | `AttendanceTab` |
+| `src/features/instructor/pages/class/CharacterTab.tsx` | `CharacterTab` |
 | `src/features/instructor/pages/class/ClassNav.tsx` | `ClassNav` |
 | `src/features/instructor/pages/class/ClassworkTab.tsx` | `ClassworkTab` |
+| `src/features/instructor/pages/class/GradeSetupTab.tsx` | `GradeSetupTab` |
 | `src/features/instructor/pages/class/ModulesTab.tsx` | `ModulesTab` |
 | `src/features/instructor/pages/class/PeopleTab.tsx` | `PeopleTab` |
 | `src/features/instructor/pages/class/ReportsTab.tsx` | `ReportsTab` |

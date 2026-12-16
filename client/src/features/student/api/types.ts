@@ -1,3 +1,4 @@
+import type { GradingPeriod } from "../../../shared/lib/officialGrades";
 import type { MaterialFile } from "../../../shared/api/materials";
 import type { TurnIn } from "../../../shared/api/overview";
 import type { HandInSettings } from "../../../shared/lib/assignmentRules";
@@ -137,7 +138,10 @@ export interface ExamGrade {
 
 /** One month of the student's own attendance (D-035). */
 export interface AttendanceMonth {
+  id: number;
   courseId: string;
+  /** The term these days count toward, when the instructor has chosen (D-108). */
+  gradingPeriod: GradingPeriod | null;
   year: number;
   month: number;
   schoolDays: number;

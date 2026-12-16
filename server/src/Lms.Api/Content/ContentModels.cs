@@ -101,4 +101,12 @@ public sealed class Errors
         if (text is not null && text.Length > max) Add(field, $"Use at most {max} characters.");
         return text;
     }
+
+    /// <summary>One of <paramref name="allowed"/>, or null when the text is empty.</summary>
+    public string? Choice(string field, string? value, IReadOnlyList<string> allowed)
+    {
+        var text = string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+        if (text is not null && !allowed.Contains(text)) Add(field, $"Choose one of: {string.Join(", ", allowed)}.");
+        return text;
+    }
 }

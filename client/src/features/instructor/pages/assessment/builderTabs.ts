@@ -10,6 +10,8 @@ const FIELD_TABS: Record<ErrorField, BuilderTab> = {
   title: "details",
   moduleId: "details",
   category: "details",
+  gradingPeriod: "details",
+  gradeComponent: "details",
   instructions: "details",
   questions: "questions",
   availableFrom: "settings",

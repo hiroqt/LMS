@@ -175,7 +175,9 @@ export function toStudentCatalog(overview: Overview): StudentCatalog {
     attempts,
     completed,
     attendance: overview.attendance.map(({ classId, month }) => ({
+      id: month.id,
       courseId: classId,
+      gradingPeriod: month.gradingPeriod,
       year: month.year,
       month: month.month,
       schoolDays: month.schoolDays,

@@ -93,7 +93,7 @@ internal sealed class GatewayIsmsClient(HttpClient http, IOptions<IsmsOptions> o
         var roster = await GetAsync<GatewayRoster>(path, "api/classes/{scheduleRefId}/subjects/{subjectId}/roster", ct)
             ?? throw new IsmsException(IsmsFailure.NotFound, "The ISMS API has no such record (404).", 404);
         return (roster.Items ?? [])
-            .Select(s => new IsmsStudent(s.StudentRefId ?? "", s.EnrollmentId ?? "", s.FirstName, s.MiddleName, s.LastName))
+            .Select(s => new IsmsStudent(s.StudentRefId ?? "", s.EnrollmentId ?? "", s.FirstName, s.MiddleName, s.LastName, s.StudentNo))
             .ToList();
     }
 
