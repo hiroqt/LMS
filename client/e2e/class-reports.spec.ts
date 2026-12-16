@@ -16,7 +16,16 @@ test.describe("Instructor · class report", () => {
     await page.goto(REPORTS);
     await expectClassSection(page, "Reports");
     await expect(page.getByRole("heading", { level: 2, name: "Class report" })).toBeVisible();
-    await expect(page.getByRole("list", { name: "Class summary" })).toBeVisible();
+    // Where the class stands is the official weights over what has a score so far (D-110): the
+    // assignment counts as Output, 8 of 10. It is never called an average, an overall or a grade.
+    const standing = page.getByRole("list", { name: "Class summary" }).getByRole("listitem").first();
+    await expect(standing).toContainText("80%");
+    await expect(standing).toContainText("Class standing so far");
+    await expect(standing).toContainText("100% at 75 or above");
+    await expect(page.getByText(/Passing grade 75, set by the school\./)).toBeVisible();
+    // The demo's own work has no period or component yet, so the report says it is left out.
+    const note = page.getByRole("note");
+    await expect(note).toContainText(/\d+ pieces of work have no grading period or component\. Work with no component is left out of the standing so far\./);
 
     const scores = page.getByRole("table", { name: "Scores per assessment" });
     const row = scores.getByRole("row").filter({ has: page.getByRole("rowheader", { name: new RegExp(title) }) });
@@ -34,7 +43,11 @@ test.describe("Instructor · class report", () => {
     await page.getByRole("button", { name: "Download CSV" }).click();
     const file = await download;
     expect(file.suggestedFilename()).toMatch(/^it101-introduction-to-programming-bsit-year-1-section-a-report-\d{4}-\d{2}-\d{2}\.csv$/);
-    expect(await readFile(await file.path(), "utf8")).toContain(`${title},Assignment`);
+    const csv = await readFile(await file.path(), "utf8");
+    expect(csv).toContain(`${title},Assignment`);
+    expect(csv).toContain("Class standing so far (%),80\r\n");
+    expect(csv).toContain("Passing grade,75\r\n");
+    expect(csv).toContain("Student,Standing so far (%),");
 
     // Printing shows the report alone: no sidebar, top bar, tabs, or buttons.
     await page.emulateMedia({ media: "print" });
@@ -42,5 +55,12 @@ test.describe("Instructor · class report", () => {
     await expect(page.getByRole("tablist", { name: "Classroom sections" })).toBeHidden();
     await expect(page.getByRole("button", { name: "Download CSV" })).toBeHidden();
     await expect(scores).toBeVisible();
+    // The printed page keeps the note about what is left out, without its button.
+    await expect(note).toBeVisible();
+    await expect(note.getByRole("button", { name: "Open Classwork, Grading" })).toBeHidden();
+
+    await page.emulateMedia({ media: "screen" });
+    await note.getByRole("button", { name: "Open Classwork, Grading" }).click();
+    await expect(page.getByRole("table", { name: "Period and component" })).toBeVisible();
   });
 });

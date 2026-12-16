@@ -2,10 +2,15 @@ import { getJson } from "../../../shared/api/http";
 import type { Viewer } from "../../../shared/api/viewer";
 import { toCsv } from "../../../shared/lib/csv";
 
-/** A class's report (D-078), worked out by the server from the gradebook's rules. Percents are 0–100. */
+/**
+ * A class's report (D-078), worked out by the server from the scores the Gradebook counts and the
+ * official grade's weights and passing grade (D-110). Percents are 0–100.
+ */
 export interface ReportSummary {
   students: number;
+  /** The class's average standing so far; null until a student has one. */
   average: number | null;
+  /** The percent of students with a standing so far who are at the passing grade or above. */
   passRate: number | null;
   /** Work due so far that was handed in. */
   completion: number | null;
@@ -41,7 +46,12 @@ export type RiskReason = "below_passing" | "missing_work" | "low_attendance";
 export interface StudentReport {
   studentId: string;
   name: string;
-  overall: number | null;
+  /**
+   * Where the student stands so far (D-110): the official weights over the parts that have a score,
+   * across both periods. Not a grade, so every label says "so far". Null until a quiz, an exam or an
+   * output has a score.
+   */
+  standing: number | null;
   missing: number;
   attendance: number | null;
   reasons: RiskReason[];
@@ -57,7 +67,10 @@ export interface MonthReport {
 
 export interface ClassReport {
   classId: string;
-  passingScore: number;
+  /** The school's passing grade, the same for every class. */
+  passingGrade: number;
+  /** Work with no grading period or component; work with no component is left out of the standing. */
+  unplacedWork: number;
   summary: ReportSummary;
   work: WorkReport[];
   students: StudentReport[];
@@ -69,7 +82,7 @@ export interface ClassReportSummary {
   subjectCode: string | null;
   subjectName: string;
   sectionName: string | null;
-  passingScore: number;
+  passingGrade: number;
   summary: ReportSummary;
 }
 
@@ -92,11 +105,11 @@ export const workTypeLabel = (type: WorkReport["type"]) => (type === "exam" ? "A
 export const monthLabel = (month: Pick<MonthReport, "year" | "month">) =>
   new Date(month.year, month.month - 1, 1).toLocaleDateString("en-US", { month: "long", year: "numeric" });
 
-/** Why a student is at risk, in words: "Overall 52%, below the passing score of 60%", "3 missing works", "Attendance 74%". */
-export function riskReasons(student: StudentReport, passingScore: number): string[] {
+/** Why a student is at risk, in words: "Standing so far 52%, below the passing grade of 75", "3 missing works", "Attendance 74%". */
+export function riskReasons(student: StudentReport, passingGrade: number): string[] {
   return student.reasons.map((reason) =>
     reason === "below_passing"
-      ? `Overall ${percent(student.overall)}, below the passing score of ${passingScore}%`
+      ? `Standing so far ${percent(student.standing)}, below the passing grade of ${passingGrade}`
       : reason === "missing_work"
         ? `${student.missing} missing ${student.missing === 1 ? "work" : "works"}`
         : `Attendance ${percent(student.attendance)}`,
@@ -121,12 +134,12 @@ export function reportCsv(report: ClassReport, className: string): string {
   return toCsv([
     ["Class report", className],
     ["Students", s.students],
-    ["Class average (%)", cell(s.average)],
-    ["Pass rate (%)", cell(s.passRate)],
+    ["Class standing so far (%)", cell(s.average)],
+    ["At the passing grade or above so far (%)", cell(s.passRate)],
     ["Work handed in (%)", cell(s.completion)],
     ["Attendance (%)", cell(s.attendanceRate)],
     ["Students at risk", s.atRisk],
-    ["Passing score (%)", report.passingScore],
+    ["Passing grade", report.passingGrade],
     [],
     ["Work", "Type", "Due", "Points", "Graded", "Average (%)", "Median (%)", "Highest (%)", "Lowest (%)", "Pass rate (%)", "Turned in", "Late", "Missing", "To grade", "Excused", "Not due yet"],
     ...report.work.map((w) => [
@@ -135,8 +148,8 @@ export function reportCsv(report: ClassReport, className: string): string {
       w.turnedIn, w.late, w.missing, w.toGrade, w.excused, w.notDue,
     ]),
     [],
-    ["Student", "Overall (%)", "Missing works", "Attendance (%)", "At risk because"],
-    ...report.students.map((st) => [st.name, cell(st.overall), st.missing, cell(st.attendance), riskReasons(st, report.passingScore).join("; ")]),
+    ["Student", "Standing so far (%)", "Missing works", "Attendance (%)", "At risk because"],
+    ...report.students.map((st) => [st.name, cell(st.standing), st.missing, cell(st.attendance), riskReasons(st, report.passingGrade).join("; ")]),
     [],
     ["Month", "School days", "Students recorded", "Attendance (%)"],
     ...report.attendance.map((m) => [monthLabel(m), m.schoolDays, m.recorded, cell(m.rate)]),
